@@ -280,33 +280,33 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(find.byType(AppFloatingNavBar), findsOneWidget);
       expect(find.byType(NavigationRail), findsNothing);
 
       // Switch to Seva, select Roster sub-section, leave to Profile, return.
       final sevaTab = find.descendant(
-        of: find.byType(NavigationBar),
-        matching: find.text('Seva'),
+        of: find.byType(AppFloatingNavBar),
+        matching: find.byTooltip('Seva roster and requests'),
       );
       final profileTab = find.descendant(
-        of: find.byType(NavigationBar),
-        matching: find.text('Profile'),
+        of: find.byType(AppFloatingNavBar),
+        matching: find.byTooltip('Profile and settings'),
       );
       await tester.tap(sevaTab);
       await tester.pumpAndSettle();
-      final rosterChip = find.widgetWithText(ChoiceChip, 'Roster');
-      await tester.ensureVisible(rosterChip);
+      final rosterTab = find.text('Roster');
+      await tester.ensureVisible(rosterTab);
       await tester.pumpAndSettle();
-      await tester.tap(rosterChip);
+      await tester.tap(rosterTab);
       await tester.pumpAndSettle();
-      expect(find.text('Monday – Sunday (IST)'), findsOneWidget);
+      expect(find.byType(AppMonthCalendar), findsOneWidget);
 
       await tester.tap(profileTab);
       await tester.pumpAndSettle();
       await tester.tap(sevaTab);
       await tester.pumpAndSettle();
 
-      expect(find.text('Monday – Sunday (IST)'), findsOneWidget);
+      expect(find.byType(AppMonthCalendar), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -329,7 +329,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(NavigationRail), findsOneWidget);
-      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.byType(AppFloatingNavBar), findsNothing);
 
       // Switch Devotee -> Preacher -> IM
       container.read(sessionControllerProvider.notifier).useMockPreacher();

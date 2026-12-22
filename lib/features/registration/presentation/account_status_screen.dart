@@ -97,6 +97,29 @@ class _AccountStatusScreenState extends ConsumerState<AccountStatusScreen> {
     final rejectionReason =
         user?.rejectionReason ?? _record?.rejectionReason;
 
+    final accents = context.accentColors;
+    final (statusAccent, statusBorder, statusIcon, statusIconColor) =
+        switch (effectiveStatus) {
+      RegistrationWorkflowStatus.approved => (
+          accents.green,
+          null,
+          Icons.check_circle_outline,
+          accents.green.foreground,
+        ),
+      RegistrationWorkflowStatus.rejected => (
+          null,
+          colorScheme.error.withValues(alpha: 0.4),
+          Icons.error_outline,
+          colorScheme.error,
+        ),
+      RegistrationWorkflowStatus.pending => (
+          accents.orange,
+          null,
+          Icons.hourglass_top_outlined,
+          accents.orange.foreground,
+        ),
+    };
+
     return Scaffold(
       appBar: AppBar(title: const Text('Account Status')),
       body: SafeArea(
@@ -119,103 +142,152 @@ class _AccountStatusScreenState extends ConsumerState<AccountStatusScreen> {
                           isOffline: _isOffline,
                           onRetry: _loadStatus,
                         )
-                      : Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(AppSpacing.lg),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Wrap(
-                                  spacing: AppSpacing.xs,
-                                  runSpacing: AppSpacing.xs,
-                                  children: [
-                                    AppStatusChip(
-                                      label: effectiveStatus.label,
-                                      tone: switch (effectiveStatus) {
-                                        RegistrationWorkflowStatus.approved =>
-                                          AppStatusTone.success,
-                                        RegistrationWorkflowStatus.rejected =>
-                                          AppStatusTone.error,
-                                        RegistrationWorkflowStatus.pending =>
-                                          AppStatusTone.warning,
-                                      },
+                      : AppBentoCard(
+                          accent: statusAccent,
+                          borderColor: statusBorder,
+                          padding: const EdgeInsets.all(AppSpacing.lg),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Wrap(
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: AppSpacing.sm,
+                                runSpacing: AppSpacing.xs,
+                                children: [
+                                  DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      color: statusIconColor.withValues(
+                                        alpha: 0.14,
+                                      ),
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: statusIconColor.withValues(
+                                          alpha: 0.35,
+                                        ),
+                                        width: AppBorder.hairline,
+                                      ),
                                     ),
-                                  ],
+                                    child: Padding(
+                                      padding:
+                                          const EdgeInsets.all(AppSpacing.xs),
+                                      child: Icon(
+                                        statusIcon,
+                                        size: 22,
+                                        color: statusIconColor,
+                                      ),
+                                    ),
+                                  ),
+                                  AppStatusChip(
+                                    label: effectiveStatus.label,
+                                    icon: statusIcon,
+                                    tone: switch (effectiveStatus) {
+                                      RegistrationWorkflowStatus.approved =>
+                                        AppStatusTone.success,
+                                      RegistrationWorkflowStatus.rejected =>
+                                        AppStatusTone.error,
+                                      RegistrationWorkflowStatus.pending =>
+                                        AppStatusTone.warning,
+                                    },
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              Text(
+                                switch (effectiveStatus) {
+                                  RegistrationWorkflowStatus.approved =>
+                                    'Registration Approved',
+                                  RegistrationWorkflowStatus.rejected =>
+                                    'Registration Needs Updates',
+                                  RegistrationWorkflowStatus.pending =>
+                                    'Awaiting Preacher Approval',
+                                },
+                                style: textTheme.headlineSmall,
+                              ),
+                              const SizedBox(height: AppSpacing.xs),
+                              Text(
+                                switch (effectiveStatus) {
+                                  RegistrationWorkflowStatus.approved =>
+                                    'Your account has been approved by a preacher of your centre.',
+                                  RegistrationWorkflowStatus.rejected =>
+                                    rejectionReason ??
+                                        'Your registration was rejected. Please review your details and resubmit.',
+                                  RegistrationWorkflowStatus.pending =>
+                                    'All authorised preachers of your selected centre can review your request. The first decision resolves it.',
+                                },
+                                style: textTheme.bodyMedium?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
                                 ),
+                              ),
+                              if (_record != null) ...[
                                 const SizedBox(height: AppSpacing.md),
-                                Text(
-                                  switch (effectiveStatus) {
-                                    RegistrationWorkflowStatus.approved =>
-                                      'Registration Approved',
-                                    RegistrationWorkflowStatus.rejected =>
-                                      'Registration Needs Updates',
-                                    RegistrationWorkflowStatus.pending =>
-                                      'Awaiting Preacher Approval',
-                                  },
-                                  style: textTheme.headlineSmall,
-                                ),
-                                const SizedBox(height: AppSpacing.xs),
-                                Text(
-                                  switch (effectiveStatus) {
-                                    RegistrationWorkflowStatus.approved =>
-                                      'Your account has been approved by a preacher of your centre.',
-                                    RegistrationWorkflowStatus.rejected =>
-                                      rejectionReason ??
-                                          'Your registration was rejected. Please review your details and resubmit.',
-                                    RegistrationWorkflowStatus.pending =>
-                                      'All authorised preachers of your selected centre can review your request. The first decision resolves it.',
-                                  },
-                                  style: textTheme.bodyMedium?.copyWith(
-                                    color: colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
-                                if (_record != null) ...[
-                                  const SizedBox(height: AppSpacing.md),
-                                  Text(
-                                    'Submitted: ${AppDateTimeUtils.formatDateTimeIst(_record!.submittedAt)}',
-                                    style: textTheme.bodySmall,
-                                  ),
-                                  if (_record!.reviewedAt != null) ...[
-                                    const SizedBox(height: AppSpacing.xxs),
-                                    Text(
-                                      'Reviewed: ${AppDateTimeUtils.formatDateTimeIst(_record!.reviewedAt!)}',
-                                      style: textTheme.bodySmall,
+                                DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    color: colorScheme.surfaceContainerLow,
+                                    borderRadius: BorderRadius.circular(
+                                      AppRadius.cardSm,
                                     ),
-                                  ],
-                                ],
-                                const SizedBox(height: AppSpacing.lg),
-                                if (effectiveStatus ==
-                                    RegistrationWorkflowStatus.rejected) ...[
-                                  AppPrimaryButton(
-                                    label: 'Edit & Resubmit',
-                                    icon: Icons.edit_outlined,
-                                    onPressed: () => context.push(
-                                      '${AppRoutes.registerPath}?mode=resubmit',
+                                    border: Border.all(
+                                      color: colorScheme.outlineVariant,
+                                      width: AppBorder.hairline,
                                     ),
                                   ),
-                                  const SizedBox(height: AppSpacing.xs),
-                                ],
-                                AppSecondaryButton(
-                                  label: 'Refresh Status',
-                                  icon: Icons.refresh,
-                                  isLoading: _isLoading,
-                                  onPressed: _loadStatus,
-                                ),
-                                const SizedBox(height: AppSpacing.xs),
-                                AppPrimaryButton(
-                                  label: 'Simulate Approval (Mock Devotee)',
-                                  icon: Icons.check_circle_outline,
-                                  onPressed: ref
-                                      .read(sessionControllerProvider.notifier)
-                                      .useMockDevotee,
-                                ),
-                                const SizedBox(height: AppSpacing.xs),
-                                TextButton(
-                                  onPressed: _signOut,
-                                  child: const Text('Back to Sign In'),
+                                  child: Padding(
+                                    padding:
+                                        const EdgeInsets.all(AppSpacing.sm),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Submitted: ${AppDateTimeUtils.formatDateTimeIst(_record!.submittedAt)}',
+                                          style: textTheme.bodySmall,
+                                        ),
+                                        if (_record!.reviewedAt != null) ...[
+                                          const SizedBox(
+                                            height: AppSpacing.xxs,
+                                          ),
+                                          Text(
+                                            'Reviewed: ${AppDateTimeUtils.formatDateTimeIst(_record!.reviewedAt!)}',
+                                            style: textTheme.bodySmall,
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
                                 ),
                               ],
-                            ),
+                              const SizedBox(height: AppSpacing.lg),
+                              if (effectiveStatus ==
+                                  RegistrationWorkflowStatus.rejected) ...[
+                                AppPrimaryButton(
+                                  label: 'Edit & Resubmit',
+                                  icon: Icons.edit_outlined,
+                                  onPressed: () => context.push(
+                                    '${AppRoutes.registerPath}?mode=resubmit',
+                                  ),
+                                ),
+                                const SizedBox(height: AppSpacing.xs),
+                              ],
+                              AppSecondaryButton(
+                                label: 'Refresh Status',
+                                icon: Icons.refresh,
+                                isLoading: _isLoading,
+                                onPressed: _loadStatus,
+                              ),
+                              const SizedBox(height: AppSpacing.xs),
+                              AppPrimaryButton(
+                                label: 'Simulate Approval (Mock Devotee)',
+                                icon: Icons.check_circle_outline,
+                                onPressed: ref
+                                    .read(sessionControllerProvider.notifier)
+                                    .useMockDevotee,
+                              ),
+                              const SizedBox(height: AppSpacing.xs),
+                              TextButton(
+                                onPressed: _signOut,
+                                child: const Text('Back to Sign In'),
+                              ),
+                            ],
                           ),
                         ),
             ),

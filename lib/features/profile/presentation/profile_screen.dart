@@ -128,214 +128,228 @@ class _OverviewSection extends ConsumerWidget {
     final themeController = ref.read(themeModeProvider.notifier);
     final sessionController = ref.read(sessionControllerProvider.notifier);
 
+    final groupAccent = profile.group != null
+        ? context.accentColors.forGroup(profile.group!.name)
+        : context.accentColors.blue;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 28,
-                      backgroundColor: colorScheme.primaryContainer,
-                      foregroundColor: colorScheme.onPrimaryContainer,
-                      child: Semantics(
-                        label: 'Avatar initials for ${profile.fullName}',
-                        child: Text(
-                          profile.initials,
-                          style: textTheme.titleLarge,
+        AppBentoCard(
+          accent: groupAccent,
+          radius: AppRadius.cardLg,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: groupAccent.tint,
+                      border: Border.all(
+                        color: groupAccent.foreground.withValues(alpha: 0.5),
+                        width: 2,
+                      ),
+                    ),
+                    child: SizedBox(
+                      width: 56,
+                      height: 56,
+                      child: Center(
+                        child: Semantics(
+                          label: 'Avatar initials for ${profile.fullName}',
+                          child: Text(
+                            profile.initials,
+                            style: textTheme.titleLarge?.copyWith(
+                              color: groupAccent.foreground,
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                    const SizedBox(width: AppSpacing.md),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(profile.fullName, style: textTheme.titleLarge),
-                          const SizedBox(height: AppSpacing.xxs),
-                          Text(
-                            'Member ID: ${profile.uniqueId}',
-                            style: textTheme.bodyMedium?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Wrap(
-                  spacing: AppSpacing.xs,
-                  runSpacing: AppSpacing.xs,
-                  children: [
-                    AppStatusChip(
-                      label: profile.role.label,
-                      tone: AppStatusTone.info,
-                      icon: Icons.badge_outlined,
-                    ),
-                    AppStatusChip(
-                      label: profile.accountStatus.label,
-                      tone: profile.accountStatus == AccountStatus.active
-                          ? AppStatusTone.success
-                          : AppStatusTone.warning,
-                    ),
-                    AppStatusChip(
-                      label: profile.residenceStatus.label,
-                      tone: profile.residenceStatus ==
-                              ResidenceStatus.temporarilyInactive
-                          ? AppStatusTone.warning
-                          : AppStatusTone.neutral,
-                      icon: Icons.home_outlined,
-                    ),
-                  ],
-                ),
-                const Divider(height: AppSpacing.lg),
-                _ProfileInfoRow(
-                  icon: Icons.phone_outlined,
-                  label: 'Mobile',
-                  value: profile.mobileNumber,
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                _ProfileInfoRow(
-                  icon: Icons.email_outlined,
-                  label: 'Email',
-                  value: profile.email,
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                _ProfileInfoRow(
-                  icon: Icons.location_city_outlined,
-                  label: 'Centre',
-                  value: profile.centre?.name ?? '—',
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                _ProfileInfoRow(
-                  icon: Icons.groups_outlined,
-                  label: 'Sadhana Group',
-                  value: profile.group?.name ?? '—',
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                _ProfileInfoRow(
-                  icon: Icons.supervisor_account_outlined,
-                  label: 'Counsellor',
-                  value: profile.counsellor?.name ?? '—',
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                _ProfileInfoRow(
-                  icon: Icons.event_outlined,
-                  label: 'Joined',
-                  value: AppDateTimeUtils.formatDateFriendly(
-                    AppDateTimeUtils.toIstWallClock(profile.createdAt),
                   ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Wrap(
-                  spacing: AppSpacing.xs,
-                  runSpacing: AppSpacing.xs,
-                  children: [
-                    AppPrimaryButton(
-                      label: 'Edit Profile',
-                      icon: Icons.edit_outlined,
-                      expand: false,
-                      onPressed: state.isMutating
-                          ? null
-                          : () => _showEditProfileSheet(
-                                context: context,
-                                profile: profile,
-                              ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(profile.fullName, style: textTheme.titleLarge),
+                        const SizedBox(height: AppSpacing.xxs),
+                        Text(
+                          'Member ID: ${profile.uniqueId}',
+                          style: textTheme.bodyMedium?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                     ),
-                    AppSecondaryButton(
-                      label: 'Change Mobile',
-                      icon: Icons.phonelink_setup_outlined,
-                      expand: false,
-                      onPressed: state.isMutating
-                          ? null
-                          : () => _showMobileChangeSheet(
-                                context: context,
-                                currentMobile: profile.mobileNumber,
-                              ),
-                    ),
-                  ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Wrap(
+                spacing: AppSpacing.xs,
+                runSpacing: AppSpacing.xs,
+                children: [
+                  AppStatusChip(
+                    label: profile.role.label,
+                    tone: AppStatusTone.info,
+                    icon: Icons.badge_outlined,
+                  ),
+                  AppStatusChip(
+                    label: profile.accountStatus.label,
+                    tone: profile.accountStatus == AccountStatus.active
+                        ? AppStatusTone.success
+                        : AppStatusTone.warning,
+                  ),
+                  AppStatusChip(
+                    label: profile.residenceStatus.label,
+                    tone: profile.residenceStatus ==
+                            ResidenceStatus.temporarilyInactive
+                        ? AppStatusTone.warning
+                        : AppStatusTone.neutral,
+                    icon: Icons.home_outlined,
+                  ),
+                ],
+              ),
+              const Divider(height: AppSpacing.lg),
+              _ProfileInfoRow(
+                icon: Icons.phone_outlined,
+                label: 'Mobile',
+                value: profile.mobileNumber,
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              _ProfileInfoRow(
+                icon: Icons.email_outlined,
+                label: 'Email',
+                value: profile.email,
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              _ProfileInfoRow(
+                icon: Icons.location_city_outlined,
+                label: 'Centre',
+                value: profile.centre?.name ?? '—',
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              _ProfileInfoRow(
+                icon: Icons.groups_outlined,
+                label: 'Sadhana Group',
+                value: profile.group?.name ?? '—',
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              _ProfileInfoRow(
+                icon: Icons.supervisor_account_outlined,
+                label: 'Counsellor',
+                value: profile.counsellor?.name ?? '—',
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              _ProfileInfoRow(
+                icon: Icons.event_outlined,
+                label: 'Joined',
+                value: AppDateTimeUtils.formatDateFriendly(
+                  AppDateTimeUtils.toIstWallClock(profile.createdAt),
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Wrap(
+                spacing: AppSpacing.xs,
+                runSpacing: AppSpacing.xs,
+                children: [
+                  AppPrimaryButton(
+                    label: 'Edit Profile',
+                    icon: Icons.edit_outlined,
+                    expand: false,
+                    onPressed: state.isMutating
+                        ? null
+                        : () => _showEditProfileSheet(
+                              context: context,
+                              profile: profile,
+                            ),
+                  ),
+                  AppSecondaryButton(
+                    label: 'Change Mobile',
+                    icon: Icons.phonelink_setup_outlined,
+                    expand: false,
+                    onPressed: state.isMutating
+                        ? null
+                        : () => _showMobileChangeSheet(
+                              context: context,
+                              currentMobile: profile.mobileNumber,
+                            ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: AppSpacing.md),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      Icons.lock_outline,
-                      size: 20,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                    const SizedBox(width: AppSpacing.xs),
-                    Expanded(
-                      child: Text(
-                        'Residence Status (Read-Only)',
-                        style: textTheme.titleSmall,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  'Current status: ${profile.residenceStatus.label}. '
-                  'Protected fields (role, Member ID, centre, counsellor, and '
-                  'residence status) cannot be edited directly. '
-                  'Residence status change endpoints are not yet included in '
-                  'the API contract (v0.2.0).',
-                  style: textTheme.bodySmall?.copyWith(
+        const SizedBox(height: AppSpacing.bentoGap),
+        AppBentoCard(
+          radius: AppRadius.cardSm,
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    Icons.lock_outline,
+                    size: 20,
                     color: colorScheme.onSurfaceVariant,
                   ),
+                  const SizedBox(width: AppSpacing.xs),
+                  Expanded(
+                    child: Text(
+                      'Residence Status (Read-Only)',
+                      style: textTheme.titleSmall,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'Current status: ${profile.residenceStatus.label}. '
+                'Protected fields (role, Member ID, centre, counsellor, and '
+                'residence status) cannot be edited directly. '
+                'Residence status change endpoints are not yet included in '
+                'the API contract (v0.2.0).',
+                style: textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: AppSpacing.md),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('Appearance', style: textTheme.titleMedium),
-                const SizedBox(height: AppSpacing.sm),
-                Wrap(
-                  spacing: AppSpacing.xs,
-                  runSpacing: AppSpacing.xs,
-                  children: [
-                    for (final mode in ThemeMode.values)
-                      ChoiceChip(
-                        label: Text(switch (mode) {
-                          ThemeMode.system => 'System',
-                          ThemeMode.light => 'Light',
-                          ThemeMode.dark => 'Dark',
-                        }),
-                        selected: themeMode == mode,
-                        onSelected: (_) => themeController.setMode(mode),
-                      ),
-                  ],
-                ),
-              ],
-            ),
+        const SizedBox(height: AppSpacing.bentoGap),
+        AppBentoCard(
+          radius: AppRadius.cardSm,
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Appearance', style: textTheme.titleMedium),
+              const SizedBox(height: AppSpacing.sm),
+              Wrap(
+                spacing: AppSpacing.xs,
+                runSpacing: AppSpacing.xs,
+                children: [
+                  for (final mode in ThemeMode.values)
+                    ChoiceChip(
+                      label: Text(switch (mode) {
+                        ThemeMode.system => 'System',
+                        ThemeMode.light => 'Light',
+                        ThemeMode.dark => 'Dark',
+                      }),
+                      selected: themeMode == mode,
+                      onSelected: (_) => themeController.setMode(mode),
+                    ),
+                ],
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: AppSpacing.md),
-        Card(
-          clipBehavior: Clip.antiAlias,
+        const SizedBox(height: AppSpacing.bentoGap),
+        AppBentoCard(
+          radius: AppRadius.cardSm,
+          padding: EdgeInsets.zero,
           child: ExpansionTile(
             title: Text(
               'Dev Tools (Emulator Testing)',
@@ -510,54 +524,53 @@ class _RequestsSection extends ConsumerWidget {
                     Icons.cancel_outlined,
                   ),
               };
-              return Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: AppSpacing.xs,
-                        runSpacing: AppSpacing.xs,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(
-                            req.requestedCounsellorName ??
-                                state.counsellorNameById(
-                                  req.requestedCounsellorId,
-                                ),
-                            style: textTheme.titleSmall,
-                          ),
-                          AppStatusChip(
-                            label: req.status.label,
-                            tone: tone,
-                            icon: icon,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.xxs),
-                      Text(
-                        'Submitted: ${AppDateTimeUtils.formatDateTimeIst(req.createdAt)}',
-                        style: textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      if (req.reason != null && req.reason!.isNotEmpty) ...[
-                        const SizedBox(height: AppSpacing.xs),
-                        Text('Reason: ${req.reason}', style: textTheme.bodyMedium),
-                      ],
-                      if (req.decisionReason != null &&
-                          req.decisionReason!.isNotEmpty) ...[
-                        const SizedBox(height: AppSpacing.xs),
+              return AppBentoCard(
+                radius: AppRadius.cardSm,
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: AppSpacing.xs,
+                      runSpacing: AppSpacing.xs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
                         Text(
-                          'Decision note: ${req.decisionReason}',
-                          style: textTheme.bodyMedium?.copyWith(
-                            color: colorScheme.error,
-                          ),
+                          req.requestedCounsellorName ??
+                              state.counsellorNameById(
+                                req.requestedCounsellorId,
+                              ),
+                          style: textTheme.titleSmall,
+                        ),
+                        AppStatusChip(
+                          label: req.status.label,
+                          tone: tone,
+                          icon: icon,
                         ),
                       ],
+                    ),
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(
+                      'Submitted: ${AppDateTimeUtils.formatDateTimeIst(req.createdAt)}',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    if (req.reason != null && req.reason!.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      Text('Reason: ${req.reason}', style: textTheme.bodyMedium),
                     ],
-                  ),
+                    if (req.decisionReason != null &&
+                        req.decisionReason!.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        'Decision note: ${req.decisionReason}',
+                        style: textTheme.bodyMedium?.copyWith(
+                          color: colorScheme.error,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               );
             },
@@ -624,42 +637,41 @@ class _RequestsSection extends ConsumerWidget {
                     Icons.cancel_outlined,
                   ),
               };
-              return Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: AppSpacing.xs,
-                        runSpacing: AppSpacing.xs,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(
-                            '${state.centreNameById(req.sourceCentreId)} → '
-                            '${state.centreNameById(req.destinationCentreId)}',
-                            style: textTheme.titleSmall,
-                          ),
-                          AppStatusChip(
-                            label: req.status.label,
-                            tone: tone,
-                            icon: icon,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.xxs),
-                      Text(
-                        'Submitted: ${AppDateTimeUtils.formatDateTimeIst(req.createdAt)}',
-                        style: textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
+              return AppBentoCard(
+                radius: AppRadius.cardSm,
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: AppSpacing.xs,
+                      runSpacing: AppSpacing.xs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          '${state.centreNameById(req.sourceCentreId)} → '
+                          '${state.centreNameById(req.destinationCentreId)}',
+                          style: textTheme.titleSmall,
                         ),
-                      ),
-                      if (req.reason != null && req.reason!.isNotEmpty) ...[
-                        const SizedBox(height: AppSpacing.xs),
-                        Text('Reason: ${req.reason}', style: textTheme.bodyMedium),
+                        AppStatusChip(
+                          label: req.status.label,
+                          tone: tone,
+                          icon: icon,
+                        ),
                       ],
+                    ),
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(
+                      'Submitted: ${AppDateTimeUtils.formatDateTimeIst(req.createdAt)}',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    if (req.reason != null && req.reason!.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      Text('Reason: ${req.reason}', style: textTheme.bodyMedium),
                     ],
-                  ),
+                  ],
                 ),
               );
             },
@@ -726,52 +738,51 @@ class _AuditHistoryList extends StatelessWidget {
       separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),
       itemBuilder: (context, index) {
         final item = items[index];
-        return Card(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  item.action.replaceAll('_', ' '),
-                  style: textTheme.titleSmall,
+        return AppBentoCard(
+          radius: AppRadius.cardSm,
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                item.action.replaceAll('_', ' '),
+                style: textTheme.titleSmall,
+              ),
+              const SizedBox(height: AppSpacing.xxs),
+              Text(
+                AppDateTimeUtils.formatDateTimeIst(item.timestamp),
+                style: textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
                 ),
+              ),
+              if (item.previousValue != null || item.newValue != null) ...[
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  item.previousValue != null
+                      ? '${item.previousValue} → ${item.newValue ?? '—'}'
+                      : (item.newValue ?? '—'),
+                  style: textTheme.bodyMedium,
+                ),
+              ],
+              if (item.actorName != null) ...[
                 const SizedBox(height: AppSpacing.xxs),
                 Text(
-                  AppDateTimeUtils.formatDateTimeIst(item.timestamp),
+                  'By: ${item.actorName}',
                   style: textTheme.bodySmall?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
                 ),
-                if (item.previousValue != null || item.newValue != null) ...[
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    item.previousValue != null
-                        ? '${item.previousValue} → ${item.newValue ?? '—'}'
-                        : (item.newValue ?? '—'),
-                    style: textTheme.bodyMedium,
-                  ),
-                ],
-                if (item.actorName != null) ...[
-                  const SizedBox(height: AppSpacing.xxs),
-                  Text(
-                    'By: ${item.actorName}',
-                    style: textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-                if (item.reason != null && item.reason!.isNotEmpty) ...[
-                  const SizedBox(height: AppSpacing.xxs),
-                  Text(
-                    'Reason: ${item.reason}',
-                    style: textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
               ],
-            ),
+              if (item.reason != null && item.reason!.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.xxs),
+                Text(
+                  'Reason: ${item.reason}',
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ],
           ),
         );
       },

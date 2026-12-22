@@ -1,30 +1,79 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_tokens.dart';
+import '../../../core/router/app_routes.dart';
 import '../../../core/session/session_controller.dart';
 import '../../../core/session/session_models.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_time_utils.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../shared/widgets/widgets.dart';
-import '../data/seva_dtos.dart';
 import '../domain/seva_models.dart';
 import 'seva_controller.dart';
+import 'seva_day_detail_screen.dart';
+import 'seva_ui_helpers.dart';
 
-/// Devotee Seva screen: My Sevas & Completions, Requests, and Weekly Roster.
-///
-/// Enforces:
-/// - Active IM is visibly exempt from Seva requests/assignments/completions.
-/// - `TEMPORARILY_INACTIVE` devotees see a paused-Seva banner.
-/// - Rejection reasons are displayed clearly alongside all 7 verification states.
-/// - Simple completion confirmation (no photo required).
-/// - Mandatory reason (min 3 chars) on confirmed assignment change requests.
-class SevaHomeScreen extends ConsumerWidget {
+/// Devotee Seva screen: calm, simple 3-line cards with tap-to-detail and a
+/// calendar-based Roster (side-by-side master-detail on medium/expanded widths).
+class SevaHomeScreen extends ConsumerStatefulWidget {
   const SevaHomeScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SevaHomeScreen> createState() => _SevaHomeScreenState();
+}
+
+class _SevaHomeScreenState extends ConsumerState<SevaHomeScreen> {
+  late DateTime _displayedMonth;
+  late DateTime _selectedRosterDate;
+
+  @override
+  void initState() {
+    super.initState();
+    final today = AppDateTimeUtils.todayIstDate();
+    _displayedMonth = DateTime(today.year, today.month, 1);
+    _selectedRosterDate = today;
+  }
+
+  void _changeMonth(int deltaMonths) {
+    setState(() {
+      _displayedMonth = DateTime(
+        _displayedMonth.year,
+        _displayedMonth.month + deltaMonths,
+        1,
+      );
+    });
+  }
+
+  void _onCalendarDateSelected(
+    DateTime date, {
+    required bool isWideLayout,
+  }) {
+    final state = ref.read(sevaControllerProvider);
+    final controller = ref.read(sevaControllerProvider.notifier);
+    final normalized = DateTime(date.year, date.month, date.day);
+
+    setState(() {
+      _selectedRosterDate = normalized;
+    });
+
+    if (!isDateInLoadedRoster(normalized, state.roster)) {
+      controller.loadRosterWeek(AppDateTimeUtils.weekStartMonday(normalized));
+    }
+
+    if (!isWideLayout) {
+      context.pushNamed(
+        AppRoutes.sevaDayDetailName,
+        pathParameters: <String, String>{
+          'date': AppDateTimeUtils.formatDateForApi(normalized),
+        },
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final state = ref.watch(sevaControllerProvider);
     final controller = ref.read(sevaControllerProvider.notifier);
     final user = ref.watch(currentUserProvider);
@@ -32,6 +81,7 @@ class SevaHomeScreen extends ConsumerWidget {
     final isTemporarilyInactive =
         user?.residenceStatus == ResidenceStatus.temporarilyInactive;
     final isExemptOrPaused = isIm || isTemporarilyInactive;
+    final isWideLayout = !context.isCompact;
 
     return RefreshIndicator(
       onRefresh: controller.refresh,
@@ -39,12 +89,14 @@ class SevaHomeScreen extends ConsumerWidget {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
         child: ResponsiveConstrainedBox(
-          maxWidth: AppBreakpoints.readableContentMaxWidth,
+          maxWidth: isWideLayout && state.section == SevaSection.roster
+              ? 1080
+              : AppBreakpoints.readableContentMaxWidth,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (isIm) ...[
-                const _SevaStatusBanner(
+                const SevaStatusBanner(
                   chipLabel: 'Seva Exempt (Active IM)',
                   tone: AppStatusTone.warning,
                   icon: Icons.lock_outline,
@@ -55,7 +107,7 @@ class SevaHomeScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: AppSpacing.md),
               ] else if (isTemporarilyInactive) ...[
-                const _SevaStatusBanner(
+                const SevaStatusBanner(
                   chipLabel: 'Seva Paused (Temporarily Inactive)',
                   tone: AppStatusTone.info,
                   icon: Icons.pause_circle_outline,
@@ -66,18 +118,18 @@ class SevaHomeScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: AppSpacing.md),
               ],
-              _SectionSelector(
+              _LightSectionTabs(
                 selected: state.section,
                 onSelected: controller.selectSection,
               ),
-              const SizedBox(height: AppSpacing.md),
+              const SizedBox(height: AppSpacing.lg),
               if (state.isLoading &&
                   state.assignments.isEmpty &&
                   state.requests.isEmpty &&
                   state.roster == null)
                 const AppSkeletonList(
                   itemCount: 4,
-                  itemHeight: 112,
+                  itemHeight: 88,
                   semanticLabel: 'Loading Seva details',
                 )
               else if (state.errorMessage != null &&
@@ -108,7 +160,18 @@ class SevaHomeScreen extends ConsumerWidget {
                       state: state,
                       isExemptOrPaused: isExemptOrPaused,
                     ),
-                  SevaSection.roster => _RosterSection(state: state),
+                  SevaSection.roster => _RosterCalendarSection(
+                      state: state,
+                      displayedMonth: _displayedMonth,
+                      selectedDate: _selectedRosterDate,
+                      isWideLayout: isWideLayout,
+                      onPreviousMonth: () => _changeMonth(-1),
+                      onNextMonth: () => _changeMonth(1),
+                      onSelectDate: (d) => _onCalendarDateSelected(
+                        d,
+                        isWideLayout: isWideLayout,
+                      ),
+                    ),
                 },
               ],
             ],
@@ -119,40 +182,113 @@ class SevaHomeScreen extends ConsumerWidget {
   }
 }
 
-class _SevaStatusBanner extends StatelessWidget {
-  const _SevaStatusBanner({
-    required this.chipLabel,
-    required this.tone,
-    required this.icon,
-    required this.message,
+class _LightSectionTabs extends StatelessWidget {
+  const _LightSectionTabs({
+    required this.selected,
+    required this.onSelected,
   });
 
-  final String chipLabel;
-  final AppStatusTone tone;
-  final IconData icon;
-  final String message;
+  final SevaSection selected;
+  final ValueChanged<SevaSection> onSelected;
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    final colorScheme = context.colorScheme;
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(AppRadius.full),
+        border: Border.all(
+          color: colorScheme.outlineVariant,
+          width: AppBorder.hairline,
+        ),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            AppStatusChip(
-              label: chipLabel,
-              tone: tone,
-              icon: icon,
+        padding: const EdgeInsets.all(AppSpacing.xxs),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final useWrap = textScale >= 1.4 || constraints.maxWidth < 300;
+            final items = [
+              for (final section in SevaSection.values)
+                _SegmentTabButton(
+                  label: section.label,
+                  selected: selected == section,
+                  onTap: () => onSelected(section),
+                ),
+            ];
+
+            if (useWrap) {
+              return Wrap(
+                spacing: AppSpacing.xxs,
+                runSpacing: AppSpacing.xxs,
+                alignment: WrapAlignment.center,
+                children: items,
+              );
+            }
+
+            return Row(
+              children: [
+                for (final item in items) Expanded(child: item),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _SegmentTabButton extends StatelessWidget {
+  const _SegmentTabButton({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected
+            ? colorScheme.surfaceContainerHighest
+            : Colors.transparent,
+        shape: const StadiumBorder(),
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const StadiumBorder(),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              minHeight: AppTouchTargets.minSize,
             ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              message,
-              style: context.textTheme.bodyMedium?.copyWith(
-                color: context.colorScheme.onSurfaceVariant,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.sm,
+                vertical: AppSpacing.xs,
+              ),
+              child: Center(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: context.textTheme.labelLarge?.copyWith(
+                    color: selected
+                        ? colorScheme.onSurface
+                        : colorScheme.onSurfaceVariant,
+                  ),
+                ),
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -181,8 +317,15 @@ class _InlineBannerError extends StatelessWidget {
         ? semanticColors.onWarningContainer
         : colorScheme.onErrorContainer;
 
-    return Card(
-      color: bg,
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(AppRadius.cardSm),
+        border: Border.all(
+          color: fg.withValues(alpha: 0.28),
+          width: AppBorder.hairline,
+        ),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.sm),
         child: Row(
@@ -210,42 +353,8 @@ class _InlineBannerError extends StatelessWidget {
   }
 }
 
-class _SectionSelector extends StatelessWidget {
-  const _SectionSelector({
-    required this.selected,
-    required this.onSelected,
-  });
-
-  final SevaSection selected;
-  final ValueChanged<SevaSection> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    return Wrap(
-      spacing: AppSpacing.xs,
-      runSpacing: AppSpacing.xs,
-      children: [
-        for (final section in SevaSection.values)
-          ChoiceChip(
-            label: Text(section.label),
-            selected: selected == section,
-            onSelected: (_) => onSelected(section),
-            avatar: Icon(
-              switch (section) {
-                SevaSection.mySevas => Icons.volunteer_activism_outlined,
-                SevaSection.requests => Icons.edit_calendar_outlined,
-                SevaSection.roster => Icons.calendar_view_week_outlined,
-              },
-              size: 18,
-            ),
-          ),
-      ],
-    );
-  }
-}
-
 // =============================================================================
-// 1. MY SEVAS & COMPLETION HISTORY
+// 1. MY SEVAS (Simple 3-line tappable cards)
 // =============================================================================
 
 class _MySevasSection extends ConsumerWidget {
@@ -259,16 +368,19 @@ class _MySevasSection extends ConsumerWidget {
   final bool isExemptOrPaused;
   final bool isIm;
 
+  bool _isSameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final textTheme = context.textTheme;
-    final colorScheme = context.colorScheme;
+    final todayIst = AppDateTimeUtils.todayIstDate();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text('Assigned Sevas', style: textTheme.titleMedium),
-        const SizedBox(height: AppSpacing.xs),
+        const SizedBox(height: AppSpacing.sm),
         if (state.assignments.isEmpty)
           AppEmptyState(
             icon: Icons.volunteer_activism_outlined,
@@ -277,7 +389,7 @@ class _MySevasSection extends ConsumerWidget {
                 : 'No Seva assignments yet',
             message: isIm
                 ? 'Active IM accounts do not perform weekly Seva. Check the Roster tab to view the community schedule.'
-                : 'Once the IM allocates your weekly Seva, it will appear here with completion reporting options.',
+                : 'Once the IM allocates your weekly Seva, it will appear here.',
             actionLabel: 'View Roster',
             onAction: () => ref
                 .read(sevaControllerProvider.notifier)
@@ -288,27 +400,31 @@ class _MySevasSection extends ConsumerWidget {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: state.assignments.length,
-            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
+            separatorBuilder: (_, _) =>
+                const SizedBox(height: AppSpacing.bentoGap),
             itemBuilder: (context, index) {
               final assignment = state.assignments[index];
-              return _AssignmentCard(
+              final isTodayAssigned = !isExemptOrPaused &&
+                  assignment.status == SevaAssignmentStatus.assigned &&
+                  _isSameDay(assignment.assignmentDate, todayIst);
+              return _SimpleAssignmentCard(
                 assignment: assignment,
-                canAct: !isExemptOrPaused,
+                showReportAction: isTodayAssigned,
                 isMutating: state.isMutating,
-                slots: state.slots,
+                onTap: () => context.pushNamed(
+                  AppRoutes.sevaAssignmentDetailName,
+                  pathParameters: <String, String>{'id': assignment.id},
+                ),
+                onReportCompletion: () => showReportCompletionSheet(
+                  context: context,
+                  ref: ref,
+                  assignment: assignment,
+                ),
               );
             },
           ),
-        const SizedBox(height: AppSpacing.lg),
+        const SizedBox(height: AppSpacing.xl),
         Text('Completion History', style: textTheme.titleMedium),
-        const SizedBox(height: AppSpacing.xxs),
-        Text(
-          'Only Verified and Late – Verified reports count officially. '
-          'Rejected reports include the IM’s mandatory reason.',
-          style: textTheme.bodySmall?.copyWith(
-            color: colorScheme.onSurfaceVariant,
-          ),
-        ),
         const SizedBox(height: AppSpacing.sm),
         if (state.completions.isEmpty)
           const AppEmptyState(
@@ -322,18 +438,37 @@ class _MySevasSection extends ConsumerWidget {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: state.completions.length,
-            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),
+            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
             itemBuilder: (context, index) {
               final completion = state.completions[index];
               final assignment = state.assignmentById(completion.assignmentId);
-              return _CompletionCard(
+              final title = assignment?.sevaName ?? 'Past Seva Assignment';
+              final dateLine = assignment != null
+                  ? formatSevaCardDateAndSlot(
+                      assignment.assignmentDate,
+                      assignment.slot.name,
+                    )
+                  : AppDateTimeUtils.formatDateFriendly(
+                      AppDateTimeUtils.toIstWallClock(completion.reportedAt),
+                    );
+              return _SimpleCompletionCard(
                 completion: completion,
-                assignmentTitle: assignment?.sevaName ?? 'Past Seva Assignment',
-                assignmentDateLabel: assignment != null
-                    ? AppDateTimeUtils.formatDayAndShortDate(
-                        assignment.assignmentDate,
-                      )
-                    : null,
+                title: title,
+                subtitle: dateLine,
+                onTap: () {
+                  if (assignment != null) {
+                    context.pushNamed(
+                      AppRoutes.sevaAssignmentDetailName,
+                      pathParameters: <String, String>{'id': assignment.id},
+                    );
+                  } else {
+                    showCompletionDetailSheet(
+                      context: context,
+                      completion: completion,
+                      title: title,
+                    );
+                  }
+                },
               );
             },
           ),
@@ -342,140 +477,89 @@ class _MySevasSection extends ConsumerWidget {
   }
 }
 
-class _AssignmentCard extends ConsumerWidget {
-  const _AssignmentCard({
+class _SimpleAssignmentCard extends StatelessWidget {
+  const _SimpleAssignmentCard({
     required this.assignment,
-    required this.canAct,
+    required this.showReportAction,
     required this.isMutating,
-    required this.slots,
+    required this.onTap,
+    required this.onReportCompletion,
   });
 
   final SevaAssignment assignment;
-  final bool canAct;
+  final bool showReportAction;
   final bool isMutating;
-  final List<SevaSlot> slots;
+  final VoidCallback onTap;
+  final VoidCallback onReportCompletion;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final textTheme = context.textTheme;
     final colorScheme = context.colorScheme;
-    final offeringWindow = assignment.offeringNotificationWindow;
-    final canReport = canAct &&
-        (assignment.status == SevaAssignmentStatus.assigned ||
-            assignment.status == SevaAssignmentStatus.rejected);
-    final canRequestChange =
-        canAct && assignment.status == SevaAssignmentStatus.assigned;
+    final (tone, icon) = sevaAssignmentChipStyle(assignment.status);
+    final dateAndSlot = formatSevaCardDateAndSlot(
+      assignment.assignmentDate,
+      assignment.slot.name,
+    );
 
-    final (tone, icon) = _assignmentChipStyle(assignment.status);
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
+    return AppBentoCard(
+      accent: showReportAction ? context.accentColors.orange : null,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      onTap: onTap,
+      semanticLabel:
+          '${assignment.sevaName}, ${assignment.status.label}, $dateAndSlot. Tap for details.',
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppTouchTargets.minSize),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Wrap(
-              spacing: AppSpacing.xs,
-              runSpacing: AppSpacing.xs,
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(assignment.sevaName, style: textTheme.titleMedium),
-                AppStatusChip(
-                  label: assignment.status.label,
-                  tone: tone,
-                  icon: icon,
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            _MetadataRow(
-              icon: Icons.event_outlined,
-              text: AppDateTimeUtils.formatDayAndShortDate(
-                assignment.assignmentDate,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xxs),
-            _MetadataRow(
-              icon: Icons.schedule_outlined,
-              text:
-                  '${assignment.slot.name} (${assignment.slot.startTime} – ${assignment.slot.endTime} IST)',
-            ),
-            if (offeringWindow != null) ...[
-              const SizedBox(height: AppSpacing.xs),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: context.semanticColors.infoContainer,
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.xs),
-                  child: Row(
+                Expanded(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(
-                        Icons.notifications_active_outlined,
-                        size: 18,
-                        color: context.semanticColors.onInfoContainer,
+                      Text(
+                        assignment.sevaName,
+                        style: textTheme.titleMedium,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(width: AppSpacing.xs),
-                      Expanded(
-                        child: Text(
-                          'Offering window: $offeringWindow. '
-                          'TODO: Window boundary inclusivity TBD.',
-                          style: textTheme.bodySmall?.copyWith(
-                            color: context.semanticColors.onInfoContainer,
-                          ),
+                      const SizedBox(height: AppSpacing.xs),
+                      AppStatusChip(
+                        label: assignment.status.label,
+                        tone: tone,
+                        icon: icon,
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        dateAndSlot,
+                        style: textTheme.bodyMedium?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
                         ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ],
                   ),
                 ),
-              ),
-            ],
-            if (canReport || canRequestChange) ...[
-              const SizedBox(height: AppSpacing.sm),
-              Wrap(
-                spacing: AppSpacing.xs,
-                runSpacing: AppSpacing.xs,
-                children: [
-                  if (canReport)
-                    AppPrimaryButton(
-                      label: assignment.status == SevaAssignmentStatus.rejected
-                          ? 'Resubmit Completion'
-                          : 'Report Completion',
-                      icon: Icons.task_alt_outlined,
-                      expand: false,
-                      isLoading: isMutating,
-                      onPressed: () => _showReportCompletionSheet(
-                        context: context,
-                        ref: ref,
-                        assignment: assignment,
-                      ),
-                    ),
-                  if (canRequestChange)
-                    AppSecondaryButton(
-                      label: 'Request Change',
-                      icon: Icons.swap_horiz_outlined,
-                      expand: false,
-                      onPressed: isMutating
-                          ? null
-                          : () => _showChangeRequestSheet(
-                                context: context,
-                                ref: ref,
-                                assignment: assignment,
-                                slots: slots,
-                              ),
-                    ),
-                ],
-              ),
-            ] else if (!canAct) ...[
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                'Actions are disabled while your account is exempt or paused.',
-                style: textTheme.bodySmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: Icon(
+                    Icons.chevron_right_rounded,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
                 ),
+              ],
+            ),
+            if (showReportAction) ...[
+              const SizedBox(height: AppSpacing.md),
+              AppPrimaryButton(
+                label: 'Report Completion',
+                icon: Icons.task_alt_outlined,
+                isLoading: isMutating,
+                onPressed: onReportCompletion,
               ),
             ],
           ],
@@ -485,98 +569,72 @@ class _AssignmentCard extends ConsumerWidget {
   }
 }
 
-class _CompletionCard extends StatelessWidget {
-  const _CompletionCard({
+class _SimpleCompletionCard extends StatelessWidget {
+  const _SimpleCompletionCard({
     required this.completion,
-    required this.assignmentTitle,
-    this.assignmentDateLabel,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
   });
 
   final SevaCompletion completion;
-  final String assignmentTitle;
-  final String? assignmentDateLabel;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = context.textTheme;
     final colorScheme = context.colorScheme;
-    final (tone, icon) = _verificationChipStyle(completion.verificationStatus);
+    final (tone, icon) =
+        sevaVerificationChipStyle(completion.verificationStatus);
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
+    return AppBentoCard(
+      radius: AppRadius.cardSm,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      onTap: onTap,
+      semanticLabel:
+          '$title, ${completion.verificationStatus.label}, $subtitle. Tap for details.',
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppTouchTargets.minSize),
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Wrap(
-              spacing: AppSpacing.xs,
-              runSpacing: AppSpacing.xs,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(assignmentTitle, style: textTheme.titleSmall),
-                AppStatusChip(
-                  label: completion.verificationStatus.label,
-                  tone: tone,
-                  icon: icon,
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            if (assignmentDateLabel != null) ...[
-              _MetadataRow(
-                icon: Icons.event_outlined,
-                text: 'Assigned: $assignmentDateLabel',
-              ),
-              const SizedBox(height: AppSpacing.xxs),
-            ],
-            _MetadataRow(
-              icon: Icons.access_time_outlined,
-              text:
-                  'Reported: ${AppDateTimeUtils.formatDateTimeIst(completion.reportedAt)}',
-            ),
-            if (completion.remarks != null &&
-                completion.remarks!.trim().isNotEmpty) ...[
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                'Note: ${completion.remarks}',
-                style: textTheme.bodyMedium?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-            if (completion.isRejected &&
-                completion.rejectionReason != null &&
-                completion.rejectionReason!.trim().isNotEmpty) ...[
-              const SizedBox(height: AppSpacing.xs),
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: colorScheme.errorContainer,
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.xs),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(
-                        Icons.feedback_outlined,
-                        size: 18,
-                        color: colorScheme.onErrorContainer,
-                      ),
-                      const SizedBox(width: AppSpacing.xs),
-                      Expanded(
-                        child: Text(
-                          'IM Rejection Reason: ${completion.rejectionReason}',
-                          style: textTheme.bodyMedium?.copyWith(
-                            color: colorScheme.onErrorContainer,
-                          ),
-                        ),
-                      ),
-                    ],
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: textTheme.titleMedium,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                ),
+                  const SizedBox(height: AppSpacing.xs),
+                  AppStatusChip(
+                    label: completion.verificationStatus.label,
+                    tone: tone,
+                    icon: icon,
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    subtitle,
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
               ),
-            ],
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Icon(
+                Icons.chevron_right_rounded,
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
           ],
         ),
       ),
@@ -585,7 +643,7 @@ class _CompletionCard extends StatelessWidget {
 }
 
 // =============================================================================
-// 2. REQUESTS SECTION
+// 2. REQUESTS (Simple 3-line tappable cards)
 // =============================================================================
 
 class _RequestsSection extends ConsumerWidget {
@@ -600,7 +658,6 @@ class _RequestsSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final textTheme = context.textTheme;
-    final colorScheme = context.colorScheme;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -619,7 +676,7 @@ class _RequestsSection extends ConsumerWidget {
                 expand: false,
                 onPressed: state.isMutating
                     ? null
-                    : () => _showSevaRequestSheet(
+                    : () => showSevaRequestSheet(
                           context: context,
                           ref: ref,
                           catalogue: state.catalogue,
@@ -628,15 +685,7 @@ class _RequestsSection extends ConsumerWidget {
               ),
           ],
         ),
-        const SizedBox(height: AppSpacing.xxs),
-        Text(
-          'Pending requests can be edited or withdrawn. The IM makes final '
-          'allocations and may assign an alternative Seva.',
-          style: textTheme.bodySmall?.copyWith(
-            color: colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
+        const SizedBox(height: AppSpacing.md),
         if (state.requests.isEmpty)
           AppEmptyState(
             icon: Icons.edit_calendar_outlined,
@@ -647,7 +696,7 @@ class _RequestsSection extends ConsumerWidget {
             actionLabel: isExemptOrPaused ? null : 'New Seva Request',
             onAction: isExemptOrPaused
                 ? null
-                : () => _showSevaRequestSheet(
+                : () => showSevaRequestSheet(
                       context: context,
                       ref: ref,
                       catalogue: state.catalogue,
@@ -659,15 +708,16 @@ class _RequestsSection extends ConsumerWidget {
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: state.requests.length,
-            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
+            separatorBuilder: (_, _) =>
+                const SizedBox(height: AppSpacing.bentoGap),
             itemBuilder: (context, index) {
               final request = state.requests[index];
-              return _RequestCard(
+              return _SimpleRequestCard(
                 request: request,
-                canAct: !isExemptOrPaused && request.canModify,
-                isMutating: state.isMutating,
-                catalogue: state.catalogue,
-                slots: state.slots,
+                onTap: () => context.pushNamed(
+                  AppRoutes.sevaRequestDetailName,
+                  pathParameters: <String, String>{'id': request.id},
+                ),
               );
             },
           ),
@@ -676,995 +726,285 @@ class _RequestsSection extends ConsumerWidget {
   }
 }
 
-class _RequestCard extends ConsumerWidget {
-  const _RequestCard({
+class _SimpleRequestCard extends StatelessWidget {
+  const _SimpleRequestCard({
     required this.request,
-    required this.canAct,
-    required this.isMutating,
-    required this.catalogue,
-    required this.slots,
+    required this.onTap,
   });
 
   final SevaRequest request;
-  final bool canAct;
-  final bool isMutating;
-  final List<SevaCatalogueItem> catalogue;
-  final List<SevaSlot> slots;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final textTheme = context.textTheme;
     final colorScheme = context.colorScheme;
-    final (tone, icon) = _requestChipStyle(request.status);
+    final (tone, icon) = sevaRequestChipStyle(request.status);
+    final dateAndSlot = formatSevaCardDateAndSlot(
+      request.requestedDate,
+      request.slotName,
+    );
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
+    return AppBentoCard(
+      accent: request.status == SevaRequestStatus.alternativeSevaAssigned
+          ? context.accentColors.blue
+          : null,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      onTap: onTap,
+      semanticLabel:
+          '${request.sevaName}, ${request.status.label}, $dateAndSlot. Tap for details.',
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: AppTouchTargets.minSize),
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Wrap(
-              spacing: AppSpacing.xs,
-              runSpacing: AppSpacing.xs,
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(request.sevaName, style: textTheme.titleMedium),
-                AppStatusChip(
-                  label: request.status.label,
-                  tone: tone,
-                  icon: icon,
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            _MetadataRow(
-              icon: Icons.event_outlined,
-              text: AppDateTimeUtils.formatDayAndShortDate(
-                request.requestedDate,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xxs),
-            _MetadataRow(
-              icon: Icons.schedule_outlined,
-              text: 'Slot: ${request.slotName}',
-            ),
-            const SizedBox(height: AppSpacing.xxs),
-            _MetadataRow(
-              icon: Icons.access_time_outlined,
-              text:
-                  'Submitted: ${AppDateTimeUtils.formatDateTimeIst(request.createdAt)}',
-            ),
-            if (request.remarks != null &&
-                request.remarks!.trim().isNotEmpty) ...[
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                'Remarks: ${request.remarks}',
-                style: textTheme.bodyMedium?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-            if (request.status == SevaRequestStatus.alternativeSevaAssigned) ...[
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                'An alternative Seva was assigned by the IM. Check My Sevas or the Weekly Roster for your confirmed slot.',
-                style: textTheme.bodySmall?.copyWith(
-                  color: context.semanticColors.onInfoContainer,
-                ),
-              ),
-            ],
-            if (canAct) ...[
-              const SizedBox(height: AppSpacing.sm),
-              Wrap(
-                spacing: AppSpacing.xs,
-                runSpacing: AppSpacing.xs,
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  AppSecondaryButton(
-                    label: 'Edit',
-                    icon: Icons.edit_outlined,
-                    expand: false,
-                    onPressed: isMutating
-                        ? null
-                        : () => _showSevaRequestSheet(
-                              context: context,
-                              ref: ref,
-                              catalogue: catalogue,
-                              slots: slots,
-                              existing: request,
-                            ),
+                  Text(
+                    request.sevaName,
+                    style: textTheme.titleMedium,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  Semantics(
-                    button: true,
-                    label: 'Withdraw request for ${request.sevaName}',
-                    child: OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: colorScheme.error,
-                        side: BorderSide(color: colorScheme.error),
-                      ),
-                      icon: const Icon(Icons.delete_outline, size: 20),
-                      label: const Text('Withdraw'),
-                      onPressed: isMutating
-                          ? null
-                          : () => _confirmWithdraw(
-                                context: context,
-                                ref: ref,
-                                request: request,
-                              ),
+                  const SizedBox(height: AppSpacing.xs),
+                  AppStatusChip(
+                    label: request.status.label,
+                    tone: tone,
+                    icon: icon,
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    dateAndSlot,
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
                     ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ],
               ),
-            ],
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Icon(
+                Icons.chevron_right_rounded,
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
           ],
         ),
       ),
     );
   }
-
-  Future<void> _confirmWithdraw({
-    required BuildContext context,
-    required WidgetRef ref,
-    required SevaRequest request,
-  }) async {
-    final confirmed = await showAppConfirmationDialog(
-      context: context,
-      title: 'Withdraw Seva request?',
-      message:
-          'Your pending request for ${request.sevaName} on '
-          '${AppDateTimeUtils.formatDateFriendly(request.requestedDate)} will be '
-          'marked as Withdrawn. You can submit a new request later.',
-      confirmLabel: 'Withdraw',
-      cancelLabel: 'Keep Request',
-      isDestructive: true,
-    );
-    if (!confirmed || !context.mounted) return;
-
-    final result = await ref
-        .read(sevaControllerProvider.notifier)
-        .withdrawRequest(request.id);
-    if (!context.mounted) return;
-
-    switch (result) {
-      case SevaSuccess():
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Seva request withdrawn.')),
-        );
-      case SevaError(:final failure):
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(failure.message)),
-        );
-    }
-  }
 }
 
 // =============================================================================
-// 3. WEEKLY ROSTER SECTION
+// 3. ROSTER CALENDAR (Master-detail on medium/expanded widths)
 // =============================================================================
 
-class _RosterSection extends ConsumerWidget {
-  const _RosterSection({required this.state});
+class _RosterCalendarSection extends StatelessWidget {
+  const _RosterCalendarSection({
+    required this.state,
+    required this.displayedMonth,
+    required this.selectedDate,
+    required this.isWideLayout,
+    required this.onPreviousMonth,
+    required this.onNextMonth,
+    required this.onSelectDate,
+  });
 
   final SevaState state;
+  final DateTime displayedMonth;
+  final DateTime selectedDate;
+  final bool isWideLayout;
+  final VoidCallback onPreviousMonth;
+  final VoidCallback onNextMonth;
+  final ValueChanged<DateTime> onSelectDate;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final controller = ref.read(sevaControllerProvider.notifier);
-    final textTheme = context.textTheme;
-    final colorScheme = context.colorScheme;
-    final weekStart = state.weekStartDate;
-    final days = List<DateTime>.generate(
-      7,
-      (i) => weekStart.add(Duration(days: i)),
+  Widget build(BuildContext context) {
+    final calendarCard = _RosterMonthCard(
+      state: state,
+      displayedMonth: displayedMonth,
+      selectedDate: isWideLayout ? selectedDate : null,
+      onPreviousMonth: onPreviousMonth,
+      onNextMonth: onNextMonth,
+      onSelectDate: onSelectDate,
     );
-    final filtered = state.filteredRosterAssignments;
+
+    if (!isWideLayout) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SevaWeekStatusBannerPlaceholder(
+            weekStartDate: AppDateTimeUtils.weekStartMonday(selectedDate),
+          ),
+          calendarCard,
+        ],
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSpacing.sm),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    IconButton(
-                      tooltip: 'Previous week',
-                      onPressed: state.isRosterLoading
-                          ? null
-                          : () => controller.loadRosterWeek(
-                                weekStart.subtract(const Duration(days: 7)),
-                              ),
-                      icon: const Icon(Icons.chevron_left),
-                    ),
-                    Expanded(
-                      child: Column(
-                        children: [
-                          Text(
-                            AppDateTimeUtils.formatWeekRange(weekStart),
-                            style: textTheme.titleSmall,
-                            textAlign: TextAlign.center,
-                          ),
-                          Text(
-                            'Monday – Sunday (IST)',
-                            style: textTheme.bodySmall?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'Next week',
-                      onPressed: state.isRosterLoading
-                          ? null
-                          : () => controller.loadRosterWeek(
-                                weekStart.add(const Duration(days: 7)),
-                              ),
-                      icon: const Icon(Icons.chevron_right),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Wrap(
-                  spacing: AppSpacing.xs,
-                  runSpacing: AppSpacing.xs,
-                  children: [
-                    ChoiceChip(
-                      label: const Text('All'),
-                      selected: state.selectedRosterDay == null,
-                      onSelected: (_) => controller.selectRosterDay(null),
-                    ),
-                    for (final day in days)
-                      ChoiceChip(
-                        label: Text(AppDateTimeUtils.formatDateShort(day)),
-                        selected: state.selectedRosterDay != null &&
-                            state.selectedRosterDay!.year == day.year &&
-                            state.selectedRosterDay!.month == day.month &&
-                            state.selectedRosterDay!.day == day.day,
-                        onSelected: (_) => controller.selectRosterDay(day),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
+        SevaWeekStatusBannerPlaceholder(
+          weekStartDate: AppDateTimeUtils.weekStartMonday(selectedDate),
         ),
-        const SizedBox(height: AppSpacing.sm),
-        if (state.isRosterLoading)
-          const AppSkeletonList(
-            itemCount: 3,
-            itemHeight: 88,
-            semanticLabel: 'Loading weekly roster',
-          )
-        else if (filtered.isEmpty)
-          AppEmptyState(
-            icon: Icons.calendar_today_outlined,
-            title: 'No Seva entries for this selection',
-            message: state.selectedRosterDay == null
-                ? 'The IM has not published any assignments for this week yet.'
-                : 'No Seva assignments scheduled for ${AppDateTimeUtils.formatDayAndShortDate(state.selectedRosterDay!)}.',
-            actionLabel:
-                state.selectedRosterDay != null ? 'Show All Days' : null,
-            onAction: state.selectedRosterDay != null
-                ? () => controller.selectRosterDay(null)
-                : null,
-          )
-        else
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: filtered.length,
-            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),
-            itemBuilder: (context, index) {
-              final item = filtered[index];
-              final (tone, icon) = _assignmentChipStyle(item.status);
-              return Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: AppSpacing.xs,
-                        runSpacing: AppSpacing.xs,
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(item.sevaName, style: textTheme.titleSmall),
-                          AppStatusChip(
-                            label: item.status.label,
-                            tone: tone,
-                            icon: icon,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      _MetadataRow(
-                        icon: Icons.person_outline,
-                        text: item.devoteeName,
-                      ),
-                      const SizedBox(height: AppSpacing.xxs),
-                      _MetadataRow(
-                        icon: Icons.event_outlined,
-                        text: AppDateTimeUtils.formatDayAndShortDate(
-                          item.assignmentDate,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.xxs),
-                      _MetadataRow(
-                        icon: Icons.schedule_outlined,
-                        text:
-                            '${item.slot.name} (${item.slot.startTime} – ${item.slot.endTime} IST)',
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-        const SizedBox(height: AppSpacing.sm),
-        Text(
-          'TODO: Final Seva catalogue & slot capacity rules await Seva workbook confirmation in openapi.yaml.',
-          style: textTheme.bodySmall?.copyWith(
-            color: colorScheme.onSurfaceVariant,
-          ),
-          textAlign: TextAlign.center,
-        ),
-      ],
-    );
-  }
-}
-
-// =============================================================================
-// BOTTOM SHEETS
-// =============================================================================
-
-Future<void> _showSevaRequestSheet({
-  required BuildContext context,
-  required WidgetRef ref,
-  required List<SevaCatalogueItem> catalogue,
-  required List<SevaSlot> slots,
-  SevaRequest? existing,
-}) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    builder: (sheetContext) => _SevaRequestSheet(
-      catalogue: catalogue.where((c) => c.active).toList(growable: false),
-      slots: slots.where((s) => s.active).toList(growable: false),
-      existing: existing,
-    ),
-  );
-}
-
-class _SevaRequestSheet extends ConsumerStatefulWidget {
-  const _SevaRequestSheet({
-    required this.catalogue,
-    required this.slots,
-    this.existing,
-  });
-
-  final List<SevaCatalogueItem> catalogue;
-  final List<SevaSlot> slots;
-  final SevaRequest? existing;
-
-  @override
-  ConsumerState<_SevaRequestSheet> createState() => _SevaRequestSheetState();
-}
-
-class _SevaRequestSheetState extends ConsumerState<_SevaRequestSheet> {
-  final _formKey = GlobalKey<FormState>();
-  late final TextEditingController _remarksController;
-  String? _selectedSevaId;
-  String? _selectedSlotId;
-  late DateTime _selectedDate;
-  String? _submitError;
-  Map<String, String> _fieldErrors = const <String, String>{};
-  bool _isSubmitting = false;
-
-  bool get _isEditing => widget.existing != null;
-
-  @override
-  void initState() {
-    super.initState();
-    final existing = widget.existing;
-    _selectedSevaId = existing?.sevaId ??
-        (widget.catalogue.isNotEmpty ? widget.catalogue.first.id : null);
-    _selectedSlotId = existing?.slotId ??
-        (widget.slots.isNotEmpty ? widget.slots.first.id : null);
-    _selectedDate = existing?.requestedDate ?? AppDateTimeUtils.todayIstDate();
-    _remarksController = TextEditingController(text: existing?.remarks ?? '');
-  }
-
-  @override
-  void dispose() {
-    _remarksController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _pickDate() async {
-    final today = AppDateTimeUtils.todayIstDate();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _selectedDate.isBefore(today) ? today : _selectedDate,
-      firstDate: today.subtract(const Duration(days: 7)),
-      lastDate: today.add(const Duration(days: 60)),
-      helpText: 'Select Seva Date (IST)',
-    );
-    if (picked != null && mounted) {
-      setState(() {
-        _selectedDate = DateTime(picked.year, picked.month, picked.day);
-      });
-    }
-  }
-
-  Future<void> _submit() async {
-    if (_isSubmitting) return;
-    setState(() {
-      _submitError = null;
-      _fieldErrors = const <String, String>{};
-    });
-    if (!_formKey.currentState!.validate()) return;
-    if (_selectedSevaId == null || _selectedSlotId == null) {
-      setState(() => _submitError = 'Please select both a Seva and a slot.');
-      return;
-    }
-
-    setState(() => _isSubmitting = true);
-    final controller = ref.read(sevaControllerProvider.notifier);
-    final remarks = _remarksController.text.trim();
-
-    final SevaResult<SevaRequest> result;
-    if (_isEditing) {
-      result = await controller.updateRequest(
-        widget.existing!.id,
-        SevaRequestUpdateDto(
-          sevaId: _selectedSevaId,
-          slotId: _selectedSlotId,
-          requestedDate: _selectedDate,
-          remarks: remarks,
-        ),
-      );
-    } else {
-      result = await controller.createRequest(
-        SevaRequestCreateDto(
-          sevaId: _selectedSevaId!,
-          slotId: _selectedSlotId!,
-          requestedDate: _selectedDate,
-          remarks: remarks.isEmpty ? null : remarks,
-        ),
-      );
-    }
-
-    if (!mounted) return;
-    setState(() => _isSubmitting = false);
-
-    switch (result) {
-      case SevaSuccess():
-        Navigator.of(context).pop();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              _isEditing
-                  ? 'Seva request updated.'
-                  : 'Seva request submitted for IM review.',
-            ),
-          ),
-        );
-      case SevaError(:final failure):
-        setState(() {
-          _submitError = failure.message;
-          _fieldErrors = failure.fieldErrors;
-        });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = context.textTheme;
-    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
-
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.md,
-        AppSpacing.md,
-        AppSpacing.md + bottomInset,
-      ),
-      child: SingleChildScrollView(
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                _isEditing ? 'Edit Seva Request' : 'New Seva Request',
-                style: textTheme.titleLarge,
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                'Choose your preferred Seva, slot, and date. Final allocation '
-                'is decided by the IM.',
-                style: textTheme.bodySmall?.copyWith(
-                  color: context.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              DropdownButtonFormField<String>(
-                initialValue: _selectedSevaId,
-                isExpanded: true,
-                decoration: InputDecoration(
-                  labelText: 'Seva *',
-                  errorText: _fieldErrors['sevaId'],
-                ),
-                items: [
-                  for (final item in widget.catalogue)
-                    DropdownMenuItem<String>(
-                      value: item.id,
-                      child: Text(
-                        item.name,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                ],
-                onChanged: _isSubmitting
-                    ? null
-                    : (val) => setState(() => _selectedSevaId = val),
-                validator: (val) =>
-                    val == null ? 'Please select a Seva.' : null,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              DropdownButtonFormField<String>(
-                initialValue: _selectedSlotId,
-                isExpanded: true,
-                decoration: InputDecoration(
-                  labelText: 'Slot *',
-                  errorText: _fieldErrors['slotId'],
-                ),
-                items: [
-                  for (final slot in widget.slots)
-                    DropdownMenuItem<String>(
-                      value: slot.id,
-                      child: Text(
-                        slot.vacantCount != null
-                            ? '${slot.name} (${slot.startTime}–${slot.endTime}) • ${slot.vacantCount} vacant'
-                            : '${slot.name} (${slot.startTime}–${slot.endTime})',
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                ],
-                onChanged: _isSubmitting
-                    ? null
-                    : (val) => setState(() => _selectedSlotId = val),
-                validator: (val) =>
-                    val == null ? 'Please select a slot.' : null,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              AppSecondaryButton(
-                label:
-                    'Date: ${AppDateTimeUtils.formatDayAndShortDate(_selectedDate)} (IST)',
-                icon: Icons.calendar_today_outlined,
-                onPressed: _isSubmitting ? null : _pickDate,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              AppTextField(
-                label: 'Remarks (Optional)',
-                controller: _remarksController,
-                hintText: 'Add timing preference or note for the IM',
-                maxLength: 500,
-                maxLines: 3,
-                minLines: 2,
-                enabled: !_isSubmitting,
-                errorText: _fieldErrors['remarks'],
-                textInputAction: TextInputAction.done,
-              ),
-              if (_submitError != null) ...[
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  _submitError!,
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: context.colorScheme.error,
-                  ),
-                ),
-              ],
-              const SizedBox(height: AppSpacing.md),
-              AppPrimaryButton(
-                label: _isEditing ? 'Save Changes' : 'Submit Request',
-                icon: Icons.send_outlined,
-                isLoading: _isSubmitting,
-                onPressed: _submit,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-Future<void> _showReportCompletionSheet({
-  required BuildContext context,
-  required WidgetRef ref,
-  required SevaAssignment assignment,
-}) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    builder: (sheetContext) => _ReportCompletionSheet(assignment: assignment),
-  );
-}
-
-class _ReportCompletionSheet extends ConsumerStatefulWidget {
-  const _ReportCompletionSheet({required this.assignment});
-
-  final SevaAssignment assignment;
-
-  @override
-  ConsumerState<_ReportCompletionSheet> createState() =>
-      _ReportCompletionSheetState();
-}
-
-class _ReportCompletionSheetState
-    extends ConsumerState<_ReportCompletionSheet> {
-  final _remarksController = TextEditingController();
-  bool _isSubmitting = false;
-  String? _submitError;
-
-  @override
-  void dispose() {
-    _remarksController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    if (_isSubmitting) return;
-    setState(() {
-      _isSubmitting = true;
-      _submitError = null;
-    });
-
-    final remarks = _remarksController.text.trim();
-    final result = await ref
-        .read(sevaControllerProvider.notifier)
-        .reportCompletion(
-          widget.assignment.id,
-          SevaCompletionReportRequestDto(
-            completed: true,
-            remarks: remarks.isEmpty ? null : remarks,
-          ),
-        );
-
-    if (!mounted) return;
-    setState(() => _isSubmitting = false);
-
-    switch (result) {
-      case SevaSuccess(:final value):
-        Navigator.of(context).pop();
-        final isLate = value.verificationStatus ==
-            SevaVerificationStatus.lateAwaitingVerification;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              isLate
-                  ? 'Late completion reported and sent to IM for verification.'
-                  : 'Completion reported and sent to IM for verification.',
-            ),
-          ),
-        );
-      case SevaError(:final failure):
-        setState(() => _submitError = failure.message);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = context.textTheme;
-    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
-
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.md,
-        AppSpacing.md,
-        AppSpacing.md + bottomInset,
-      ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Report Seva Completion', style: textTheme.titleLarge),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              '${widget.assignment.sevaName} • '
-              '${AppDateTimeUtils.formatDayAndShortDate(widget.assignment.assignmentDate)}',
-              style: textTheme.bodyMedium?.copyWith(
-                color: context.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              'No photo is required. The IM will review and verify your report.',
-              style: textTheme.bodySmall?.copyWith(
-                color: context.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            AppTextField(
-              label: 'Remarks (Optional)',
-              controller: _remarksController,
-              hintText: 'Any note for the IM',
-              maxLength: 500,
-              maxLines: 3,
-              minLines: 2,
-              enabled: !_isSubmitting,
-            ),
-            if (_submitError != null) ...[
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                _submitError!,
-                style: textTheme.bodyMedium?.copyWith(
-                  color: context.colorScheme.error,
+            Expanded(flex: 5, child: calendarCard),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              flex: 6,
+              child: AppBentoCard(
+                padding: const EdgeInsets.all(AppSpacing.lg),
+                child: SevaDayDetailPane(
+                  date: selectedDate,
+                  showTitleHeader: true,
                 ),
               ),
-            ],
-            const SizedBox(height: AppSpacing.md),
-            AppPrimaryButton(
-              label: 'Confirm Completed',
-              icon: Icons.check_circle_outline,
-              isLoading: _isSubmitting,
-              onPressed: _submit,
             ),
           ],
         ),
-      ),
+      ],
     );
   }
 }
 
-Future<void> _showChangeRequestSheet({
-  required BuildContext context,
-  required WidgetRef ref,
-  required SevaAssignment assignment,
-  required List<SevaSlot> slots,
-}) {
-  return showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    builder: (sheetContext) => _ChangeRequestSheet(
-      assignment: assignment,
-      slots: slots.where((s) => s.active).toList(growable: false),
-    ),
-  );
-}
-
-class _ChangeRequestSheet extends ConsumerStatefulWidget {
-  const _ChangeRequestSheet({
-    required this.assignment,
-    required this.slots,
+class _RosterMonthCard extends StatelessWidget {
+  const _RosterMonthCard({
+    required this.state,
+    required this.displayedMonth,
+    this.selectedDate,
+    required this.onPreviousMonth,
+    required this.onNextMonth,
+    required this.onSelectDate,
   });
 
-  final SevaAssignment assignment;
-  final List<SevaSlot> slots;
-
-  @override
-  ConsumerState<_ChangeRequestSheet> createState() =>
-      _ChangeRequestSheetState();
-}
-
-class _ChangeRequestSheetState extends ConsumerState<_ChangeRequestSheet> {
-  final _formKey = GlobalKey<FormState>();
-  final _reasonController = TextEditingController();
-  String? _requestedSlotId;
-  DateTime? _requestedDate;
-  bool _isSubmitting = false;
-  String? _submitError;
-  Map<String, String> _fieldErrors = const <String, String>{};
-
-  @override
-  void dispose() {
-    _reasonController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _pickDate() async {
-    final base = widget.assignment.assignmentDate;
-    final today = AppDateTimeUtils.todayIstDate();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _requestedDate ?? (base.isBefore(today) ? today : base),
-      firstDate: today,
-      lastDate: today.add(const Duration(days: 60)),
-      helpText: 'Preferred New Date (IST)',
-    );
-    if (picked != null && mounted) {
-      setState(() {
-        _requestedDate = DateTime(picked.year, picked.month, picked.day);
-      });
-    }
-  }
-
-  Future<void> _submit() async {
-    if (_isSubmitting) return;
-    setState(() {
-      _submitError = null;
-      _fieldErrors = const <String, String>{};
-    });
-    if (!_formKey.currentState!.validate()) return;
-
-    setState(() => _isSubmitting = true);
-    final result = await ref
-        .read(sevaControllerProvider.notifier)
-        .createChangeRequest(
-          widget.assignment.id,
-          SevaAssignmentChangeRequestCreateDto(
-            requestedSlotId: _requestedSlotId,
-            requestedDate: _requestedDate,
-            reason: _reasonController.text.trim(),
-          ),
-        );
-
-    if (!mounted) return;
-    setState(() => _isSubmitting = false);
-
-    switch (result) {
-      case SevaSuccess():
-        Navigator.of(context).pop();
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Change request sent to IM. Your current Seva stays confirmed until approved.',
-            ),
-          ),
-        );
-      case SevaError(:final failure):
-        setState(() {
-          _submitError = failure.message;
-          _fieldErrors = failure.fieldErrors;
-        });
-    }
-  }
+  final SevaState state;
+  final DateTime displayedMonth;
+  final DateTime? selectedDate;
+  final VoidCallback onPreviousMonth;
+  final VoidCallback onNextMonth;
+  final ValueChanged<DateTime> onSelectDate;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = context.textTheme;
-    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    final colorScheme = context.colorScheme;
+    final accents = context.accentColors;
+    final todayIst = AppDateTimeUtils.todayIstDate();
+    final markers = buildSevaCalendarMarkers(
+      context: context,
+      roster: state.roster,
+      slots: state.slots,
+    );
 
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.md,
-        AppSpacing.md,
-        AppSpacing.md + bottomInset,
-      ),
-      child: SingleChildScrollView(
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    return AppBentoCard(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
             children: [
-              Text('Request Assignment Change', style: textTheme.titleLarge),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                'Your confirmed assignment (${widget.assignment.sevaName}) stays '
-                'active while the IM reviews this request.',
-                style: textTheme.bodySmall?.copyWith(
-                  color: context.colorScheme.onSurfaceVariant,
+              IconButton(
+                tooltip: 'Previous month',
+                onPressed: onPreviousMonth,
+                icon: const Icon(Icons.chevron_left),
+              ),
+              Expanded(
+                child: Text(
+                  AppDateTimeUtils.formatMonthFriendly(displayedMonth),
+                  style: textTheme.titleMedium,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
-              const SizedBox(height: AppSpacing.md),
-              DropdownButtonFormField<String?>(
-                initialValue: _requestedSlotId,
-                isExpanded: true,
-                decoration: const InputDecoration(
-                  labelText: 'Preferred Slot (Optional)',
-                ),
-                items: [
-                  const DropdownMenuItem<String?>(
-                    value: null,
-                    child: Text('No slot preference'),
-                  ),
-                  for (final slot in widget.slots)
-                    DropdownMenuItem<String?>(
-                      value: slot.id,
-                      child: Text(
-                        '${slot.name} (${slot.startTime}–${slot.endTime})',
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                ],
-                onChanged: _isSubmitting
-                    ? null
-                    : (val) => setState(() => _requestedSlotId = val),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              AppSecondaryButton(
-                label: _requestedDate == null
-                    ? 'Select Preferred Date (Optional)'
-                    : 'Preferred Date: ${AppDateTimeUtils.formatDayAndShortDate(_requestedDate!)} (IST)',
-                icon: Icons.calendar_today_outlined,
-                onPressed: _isSubmitting ? null : _pickDate,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              AppTextField(
-                label: 'Reason',
-                isRequired: true,
-                controller: _reasonController,
-                hintText: 'Explain why you need to change this assignment',
-                maxLength: 500,
-                maxLines: 3,
-                minLines: 2,
-                enabled: !_isSubmitting,
-                errorText: _fieldErrors['reason'],
-                validator: (value) {
-                  final trimmed = value?.trim() ?? '';
-                  if (trimmed.isEmpty) {
-                    return 'A reason is required to request a change.';
-                  }
-                  if (trimmed.length < 3) {
-                    return 'Reason must be at least 3 characters.';
-                  }
-                  return null;
-                },
-              ),
-              if (_submitError != null) ...[
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  _submitError!,
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: context.colorScheme.error,
-                  ),
-                ),
-              ],
-              const SizedBox(height: AppSpacing.md),
-              AppPrimaryButton(
-                label: 'Submit Change Request',
-                icon: Icons.send_outlined,
-                isLoading: _isSubmitting,
-                onPressed: _submit,
+              IconButton(
+                tooltip: 'Next month',
+                onPressed: onNextMonth,
+                icon: const Icon(Icons.chevron_right),
               ),
             ],
           ),
-        ),
+          const SizedBox(height: AppSpacing.xs),
+          if (state.isRosterLoading)
+            const Padding(
+              padding: EdgeInsets.only(bottom: AppSpacing.xs),
+              child: AppProgressBar(
+                progress: 0.6,
+                semanticLabel: 'Loading roster week',
+              ),
+            ),
+          AppMonthCalendar(
+            monthDate: displayedMonth,
+            completedDates: const <DateTime>{},
+            todayIst: todayIst,
+            accentColor: accents.blue.foreground,
+            highlightedWeekStart: todayIst,
+            selectedDate: selectedDate,
+            dayMarkers: markers,
+            showFilledSemantics: false,
+            onSelectDate: onSelectDate,
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Wrap(
+            spacing: AppSpacing.md,
+            runSpacing: AppSpacing.xxs,
+            alignment: WrapAlignment.center,
+            children: [
+              _LegendItem(
+                icon: Icons.add_circle_outline,
+                color: accents.blue.foreground,
+                label: 'Open slots',
+              ),
+              _LegendItem(
+                icon: Icons.check_circle_outline,
+                color: accents.green.foreground,
+                label: 'Full',
+              ),
+              _LegendItem(
+                icon: Icons.remove_rounded,
+                color: colorScheme.onSurfaceVariant,
+                label: 'None scheduled',
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
 }
 
-// =============================================================================
-// HELPERS
-// =============================================================================
-
-class _MetadataRow extends StatelessWidget {
-  const _MetadataRow({
+class _LegendItem extends StatelessWidget {
+  const _LegendItem({
     required this.icon,
-    required this.text,
+    required this.color,
+    required this.label,
   });
 
   final IconData icon;
-  final String text;
+  final Color color;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 18, color: colorScheme.onSurfaceVariant),
-        const SizedBox(width: AppSpacing.xs),
-        Expanded(
+        Icon(icon, size: 14, color: color),
+        const SizedBox(width: AppSpacing.xxs),
+        Flexible(
           child: Text(
-            text,
-            style: context.textTheme.bodyMedium?.copyWith(
-              color: colorScheme.onSurfaceVariant,
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.textTheme.labelSmall?.copyWith(
+              color: context.colorScheme.onSurfaceVariant,
             ),
           ),
         ),
@@ -1672,85 +1012,3 @@ class _MetadataRow extends StatelessWidget {
     );
   }
 }
-
-(AppStatusTone, IconData) _requestChipStyle(SevaRequestStatus status) =>
-    switch (status) {
-      SevaRequestStatus.pending => (
-          AppStatusTone.warning,
-          Icons.hourglass_top_outlined,
-        ),
-      SevaRequestStatus.assigned => (
-          AppStatusTone.success,
-          Icons.check_circle_outline,
-        ),
-      SevaRequestStatus.alternativeSevaAssigned => (
-          AppStatusTone.info,
-          Icons.swap_horiz_outlined,
-        ),
-      SevaRequestStatus.rejected => (
-          AppStatusTone.error,
-          Icons.cancel_outlined,
-        ),
-      SevaRequestStatus.withdrawn => (
-          AppStatusTone.neutral,
-          Icons.remove_circle_outline,
-        ),
-    };
-
-(AppStatusTone, IconData) _assignmentChipStyle(SevaAssignmentStatus status) =>
-    switch (status) {
-      SevaAssignmentStatus.assigned => (
-          AppStatusTone.info,
-          Icons.event_available_outlined,
-        ),
-      SevaAssignmentStatus.completedReported => (
-          AppStatusTone.warning,
-          Icons.hourglass_top_outlined,
-        ),
-      SevaAssignmentStatus.verified => (
-          AppStatusTone.success,
-          Icons.verified_outlined,
-        ),
-      SevaAssignmentStatus.rejected => (
-          AppStatusTone.error,
-          Icons.error_outline,
-        ),
-      SevaAssignmentStatus.cancelled => (
-          AppStatusTone.neutral,
-          Icons.block_outlined,
-        ),
-    };
-
-(AppStatusTone, IconData) _verificationChipStyle(
-  SevaVerificationStatus status,
-) =>
-    switch (status) {
-      SevaVerificationStatus.notReported => (
-          AppStatusTone.neutral,
-          Icons.radio_button_unchecked,
-        ),
-      SevaVerificationStatus.awaitingVerification => (
-          AppStatusTone.warning,
-          Icons.hourglass_top_outlined,
-        ),
-      SevaVerificationStatus.verified => (
-          AppStatusTone.success,
-          Icons.verified_outlined,
-        ),
-      SevaVerificationStatus.rejected => (
-          AppStatusTone.error,
-          Icons.cancel_outlined,
-        ),
-      SevaVerificationStatus.lateAwaitingVerification => (
-          AppStatusTone.warning,
-          Icons.schedule_send_outlined,
-        ),
-      SevaVerificationStatus.lateVerified => (
-          AppStatusTone.success,
-          Icons.check_circle_outline,
-        ),
-      SevaVerificationStatus.lateRejected => (
-          AppStatusTone.error,
-          Icons.error_outline,
-        ),
-    };

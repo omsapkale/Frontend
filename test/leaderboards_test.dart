@@ -86,8 +86,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Show Full Rankings'), findsOneWidget);
-      expect(find.text('Nakula'), findsOneWidget);
-      expect(find.text('Yudhishtir'), findsOneWidget);
+      expect(find.widgetWithText(FilterChip, 'Nakula'), findsOneWidget);
+      expect(find.widgetWithText(FilterChip, 'Yudhishtir'), findsOneWidget);
 
       await tester.tap(find.text('Combined'));
       await tester.pumpAndSettle();

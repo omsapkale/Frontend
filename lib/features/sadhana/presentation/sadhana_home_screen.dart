@@ -12,8 +12,12 @@ import '../data/sadhana_repository.dart';
 import '../domain/sadhana_models.dart';
 import 'sadhana_controller.dart';
 
-/// Main Sadhana tab showing score summary, Mon–Sun week switcher,
-/// IST lock banner, 7-day selector, and selected day actions.
+/// Main Sadhana tab styled with dark-first bento cards, hero week summary,
+/// Monday-first [AppWeekStrip], honest `TODO(API-PROPOSAL-1)` streak placeholders,
+/// IST lock banner, and selected day actions.
+///
+/// NOTE: Never computes a consistency percentage client-side; displays
+/// `"N of 7 days filled"` from loaded `SadhanaWeek.entries` only.
 class SadhanaHomeScreen extends ConsumerWidget {
   const SadhanaHomeScreen({super.key});
 
@@ -47,44 +51,40 @@ class SadhanaHomeScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (state.summary != null) ...[
-                _ScoreSummaryRow(summary: state.summary!),
-                const SizedBox(height: AppSpacing.md),
-              ] else if (state.isLoading && state.week == null) ...[
+              if (state.isLoading && state.week == null) ...[
                 const AppLoadingSkeleton(
-                  height: 92,
-                  borderRadius: AppRadius.lg,
-                  semanticLabel: 'Loading score summary',
-                ),
-                const SizedBox(height: AppSpacing.md),
-              ],
-              _WeekSwitcherCard(
-                weekStartDate: state.weekStartDate,
-                locked: state.week?.locked ?? false,
-                canGoNext: state.canGoNextWeek,
-                onPrevious: controller.goPreviousWeek,
-                onNext: controller.goNextWeek,
-              ),
-              const SizedBox(height: AppSpacing.md),
-              if (state.isLoading && state.week == null)
-                const AppSkeletonList(
-                  itemCount: 3,
-                  itemHeight: 84,
+                  height: 220,
+                  borderRadius: AppRadius.card,
                   semanticLabel: 'Loading Sadhana week',
-                )
-              else if (state.errorMessage != null && state.week == null)
+                ),
+                const SizedBox(height: AppSpacing.bentoGap),
+                const AppSkeletonList(
+                  itemCount: 2,
+                  itemHeight: 112,
+                  semanticLabel: 'Loading Sadhana details',
+                ),
+              ] else if (state.errorMessage != null && state.week == null)
                 AppErrorState(
                   message: state.errorMessage!,
                   isOffline: state.isOffline,
                   onRetry: controller.refresh,
                 )
               else if (state.week != null) ...[
-                _DaySelectorCard(
+                _HeroWeekCard(
                   week: state.week!,
                   selectedDate: state.selectedDate,
+                  canGoNext: state.canGoNextWeek,
+                  onPrevious: controller.goPreviousWeek,
+                  onNext: controller.goNextWeek,
                   onSelectDate: controller.selectDate,
                 ),
-                const SizedBox(height: AppSpacing.md),
+                if (state.summary != null) ...[
+                  const SizedBox(height: AppSpacing.bentoGap),
+                  _ScoreBentoGrid(summary: state.summary!),
+                ],
+                const SizedBox(height: AppSpacing.bentoGap),
+                const _StreakPlaceholderRow(),
+                const SizedBox(height: AppSpacing.bentoGap),
                 _SelectedDayCard(
                   date: state.selectedDate,
                   entry: state.selectedEntry,
@@ -119,45 +119,204 @@ class SadhanaHomeScreen extends ConsumerWidget {
   }
 }
 
-class _ScoreSummaryRow extends StatelessWidget {
-  const _ScoreSummaryRow({required this.summary});
+class _HeroWeekCard extends StatelessWidget {
+  const _HeroWeekCard({
+    required this.week,
+    required this.selectedDate,
+    required this.canGoNext,
+    required this.onPrevious,
+    required this.onNext,
+    required this.onSelectDate,
+  });
+
+  final SadhanaWeek week;
+  final DateTime selectedDate;
+  final bool canGoNext;
+  final VoidCallback onPrevious;
+  final VoidCallback onNext;
+  final ValueChanged<DateTime> onSelectDate;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = context.textTheme;
+    final colorScheme = context.colorScheme;
+    final semanticColors = context.semanticColors;
+    final accents = context.accentColors;
+    final todayIst = AppDateTimeUtils.todayIstDate();
+    final deadlineUtc =
+        AppDateTimeUtils.sadhanaLockDeadlineUtc(week.weekStartDate);
+    final filledCount = week.entries.length.clamp(0, 7);
+    final completedDates = week.entries.map((e) => e.entryDate).toSet();
+
+    return AppBentoCard(
+      accent: week.locked ? null : accents.blue,
+      radius: AppRadius.cardLg,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              IconButton(
+                tooltip: 'Previous week',
+                onPressed: onPrevious,
+                icon: const Icon(Icons.chevron_left),
+              ),
+              Expanded(
+                child: Column(
+                  children: [
+                    Text(
+                      AppDateTimeUtils.formatWeekRange(week.weekStartDate),
+                      style: textTheme.titleMedium,
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Monday – Sunday',
+                      style: textTheme.bodySmall,
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: canGoNext ? 'Next week' : 'Cannot view future weeks',
+                onPressed: canGoNext ? onNext : null,
+                icon: const Icon(Icons.chevron_right),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          AppStreakHero(
+            value: filledCount,
+            label: 'days filled this week',
+            caption: '$filledCount of 7 days filled',
+            icon: week.locked
+                ? Icons.lock_outline_rounded
+                : Icons.self_improvement_rounded,
+            accent: week.locked ? accents.yellow : accents.blue,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          AppProgressBar(
+            progress: filledCount / 7,
+            color: week.locked
+                ? semanticColors.warning
+                : accents.blue.foreground,
+            semanticLabel: '$filledCount of 7 days filled this week',
+          ),
+          const SizedBox(height: AppSpacing.md),
+          AppWeekStrip(
+            weekStartDate: week.weekStartDate,
+            completedDates: completedDates,
+            todayIst: todayIst,
+            accentColor: accents.green.foreground,
+            onSelectDate: (day) {
+              if (!day.isAfter(todayIst)) {
+                onSelectDate(day);
+              }
+            },
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Wrap(
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xs,
+            alignment: WrapAlignment.center,
+            children: [
+              AppStatusChip(
+                label: week.locked
+                    ? 'Locked Permanently'
+                    : 'Open • ${AppDateTimeUtils.formatTimeRemaining(deadlineUtc)}',
+                tone: week.locked
+                    ? AppStatusTone.warning
+                    : AppStatusTone.success,
+                icon: week.locked
+                    ? Icons.lock_outline
+                    : Icons.lock_open_outlined,
+              ),
+              if (filledCount == 7)
+                AppBadge(
+                  label: 'All 7 filled',
+                  icon: Icons.check_rounded,
+                  accent: accents.green,
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              color: week.locked
+                  ? semanticColors.warningContainer
+                  : colorScheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              border: Border.all(
+                color: week.locked
+                    ? semanticColors.warning.withValues(alpha: 0.35)
+                    : colorScheme.outlineVariant,
+                width: AppBorder.hairline,
+              ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.sm),
+              child: Text(
+                week.locked
+                    ? 'Read-only: This week locked permanently after ${AppDateTimeUtils.formatDeadlineIst(deadlineUtc)}. Scores cannot be edited.'
+                    : 'Corrections stay open until ${AppDateTimeUtils.formatDeadlineIst(deadlineUtc)}.',
+                style: textTheme.bodySmall?.copyWith(
+                  color: week.locked
+                      ? semanticColors.onWarningContainer
+                      : colorScheme.onSurfaceVariant,
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ScoreBentoGrid extends StatelessWidget {
+  const _ScoreBentoGrid({required this.summary});
 
   final SadhanaScoreSummary summary;
 
   @override
   Widget build(BuildContext context) {
+    final accents = context.accentColors;
     return LayoutBuilder(
       builder: (context, constraints) {
-        final stack = constraints.maxWidth < 360;
-        final weekCard = _SummaryStatCard(
+        final stack = constraints.maxWidth < 300;
+        final weekTile = AppStatTile(
           label: 'Current Week Score',
           value: summary.currentWeekScore.toStringAsFixed(0),
-          caption: 'Calculated by server',
+          subtitle: 'Calculated by server',
           icon: Icons.insights_outlined,
+          accent: accents.orange,
         );
-        final monthCard = _SummaryStatCard(
+        final monthTile = AppStatTile(
           label: 'Monthly Average',
           value: summary.currentMonthAverage.toStringAsFixed(1),
-          caption: 'Excludes incomplete week',
+          subtitle: 'Excludes incomplete week',
           icon: Icons.calendar_month_outlined,
+          accent: accents.purple,
         );
 
         if (stack) {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              weekCard,
-              const SizedBox(height: AppSpacing.sm),
-              monthCard,
+              weekTile,
+              const SizedBox(height: AppSpacing.bentoGap),
+              monthTile,
             ],
           );
         }
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(child: weekCard),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(child: monthCard),
+            Expanded(child: weekTile),
+            const SizedBox(width: AppSpacing.bentoGap),
+            Expanded(child: monthTile),
           ],
         );
       },
@@ -165,246 +324,52 @@ class _ScoreSummaryRow extends StatelessWidget {
   }
 }
 
-class _SummaryStatCard extends StatelessWidget {
-  const _SummaryStatCard({
-    required this.label,
-    required this.value,
-    required this.caption,
-    required this.icon,
-  });
-
-  final String label;
-  final String value;
-  final String caption;
-  final IconData icon;
+/// Honest placeholder row for all-time streak metrics pending `API-PROPOSAL-1`.
+class _StreakPlaceholderRow extends StatelessWidget {
+  const _StreakPlaceholderRow();
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = context.textTheme;
-    final colorScheme = context.colorScheme;
+    final accents = context.accentColors;
+    // TODO(API-PROPOSAL-1): Wire real currentStreakDays & bestStreakDays once
+    // GET /api/v1/sadhana/me/stats is approved and added to openapi.yaml.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final stack = constraints.maxWidth < 300;
+        final streakTile = AppStatTile(
+          label: 'Streak Days',
+          value: '—',
+          subtitle: 'Pending stats API',
+          icon: Icons.local_fire_department_outlined,
+          accent: accents.pink,
+        );
+        final bestTile = AppStatTile(
+          label: 'Best Streak',
+          value: '—',
+          subtitle: 'Pending stats API',
+          icon: Icons.workspace_premium_outlined,
+          accent: accents.yellow,
+        );
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
+        if (stack) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              streakTile,
+              const SizedBox(height: AppSpacing.bentoGap),
+              bestTile,
+            ],
+          );
+        }
+        return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Icon(icon, size: 18, color: colorScheme.primary),
-                const SizedBox(width: AppSpacing.xs),
-                Expanded(
-                  child: Text(
-                    label,
-                    style: textTheme.labelMedium?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(value, style: textTheme.headlineMedium),
-            const SizedBox(height: AppSpacing.xxs),
-            Text(caption, style: textTheme.bodySmall),
+            Expanded(child: streakTile),
+            const SizedBox(width: AppSpacing.bentoGap),
+            Expanded(child: bestTile),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _WeekSwitcherCard extends StatelessWidget {
-  const _WeekSwitcherCard({
-    required this.weekStartDate,
-    required this.locked,
-    required this.canGoNext,
-    required this.onPrevious,
-    required this.onNext,
-  });
-
-  final DateTime weekStartDate;
-  final bool locked;
-  final bool canGoNext;
-  final VoidCallback onPrevious;
-  final VoidCallback onNext;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = context.textTheme;
-    final colorScheme = context.colorScheme;
-    final semanticColors = context.semanticColors;
-    final deadlineUtc = AppDateTimeUtils.sadhanaLockDeadlineUtc(weekStartDate);
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                IconButton(
-                  tooltip: 'Previous week',
-                  onPressed: onPrevious,
-                  icon: const Icon(Icons.chevron_left),
-                ),
-                Expanded(
-                  child: Column(
-                    children: [
-                      Text(
-                        AppDateTimeUtils.formatWeekRange(weekStartDate),
-                        style: textTheme.titleMedium,
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: AppSpacing.xxs),
-                      Text(
-                        'Monday – Sunday',
-                        style: textTheme.bodySmall,
-                        textAlign: TextAlign.center,
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  tooltip: canGoNext ? 'Next week' : 'Cannot view future weeks',
-                  onPressed: canGoNext ? onNext : null,
-                  icon: const Icon(Icons.chevron_right),
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Wrap(
-              spacing: AppSpacing.xs,
-              runSpacing: AppSpacing.xs,
-              alignment: WrapAlignment.center,
-              children: [
-                AppStatusChip(
-                  label: locked
-                      ? 'Locked Permanently'
-                      : 'Open • ${AppDateTimeUtils.formatTimeRemaining(deadlineUtc)}',
-                  tone: locked ? AppStatusTone.warning : AppStatusTone.success,
-                  icon: locked ? Icons.lock_outline : Icons.lock_open_outlined,
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: locked
-                    ? semanticColors.warningContainer
-                    : colorScheme.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(AppRadius.sm),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.xs),
-                child: Text(
-                  locked
-                      ? 'Read-only: This week locked permanently after ${AppDateTimeUtils.formatDeadlineIst(deadlineUtc)}. Scores cannot be edited.'
-                      : 'Corrections stay open until ${AppDateTimeUtils.formatDeadlineIst(deadlineUtc)}.',
-                  style: textTheme.bodySmall?.copyWith(
-                    color: locked
-                        ? semanticColors.onWarningContainer
-                        : colorScheme.onSurfaceVariant,
-                  ),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _DaySelectorCard extends StatelessWidget {
-  const _DaySelectorCard({
-    required this.week,
-    required this.selectedDate,
-    required this.onSelectDate,
-  });
-
-  final SadhanaWeek week;
-  final DateTime selectedDate;
-  final ValueChanged<DateTime> onSelectDate;
-
-  static const List<String> _dayLabels = <String>[
-    'Mon',
-    'Tue',
-    'Wed',
-    'Thu',
-    'Fri',
-    'Sat',
-    'Sun',
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    final semanticColors = context.semanticColors;
-    final textTheme = context.textTheme;
-    final todayIst = AppDateTimeUtils.todayIstDate();
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Select Day', style: textTheme.titleSmall),
-            const SizedBox(height: AppSpacing.xs),
-            Wrap(
-              spacing: AppSpacing.xs,
-              runSpacing: AppSpacing.xs,
-              children: [
-                for (var i = 0; i < 7; i++)
-                  Builder(
-                    builder: (context) {
-                      final day = week.weekStartDate.add(Duration(days: i));
-                      final isSelected = day.year == selectedDate.year &&
-                          day.month == selectedDate.month &&
-                          day.day == selectedDate.day;
-                      final entry = week.entryForDate(day);
-                      final isFuture = day.isAfter(todayIst);
-                      final isFilled = entry != null;
-
-                      final statusText = isFilled
-                          ? 'Filled'
-                          : isFuture
-                              ? 'Upcoming'
-                              : 'Missing';
-
-                      return Semantics(
-                        button: true,
-                        selected: isSelected,
-                        label:
-                            '${_dayLabels[i]} ${day.day}, $statusText',
-                        child: ChoiceChip(
-                          selected: isSelected,
-                          onSelected:
-                              isFuture ? null : (_) => onSelectDate(day),
-                          avatar: Icon(
-                            isFilled
-                                ? Icons.check_circle
-                                : (week.locked
-                                    ? Icons.lock_outline
-                                    : Icons.radio_button_unchecked),
-                            size: 16,
-                            color: isFilled
-                                ? semanticColors.success
-                                : colorScheme.onSurfaceVariant,
-                          ),
-                          label: Text('${_dayLabels[i]} ${day.day}'),
-                        ),
-                      );
-                    },
-                  ),
-              ],
-            ),
-          ],
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -428,6 +393,7 @@ class _SelectedDayCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = context.textTheme;
     final colorScheme = context.colorScheme;
+    final accents = context.accentColors;
     final hasEntry = entry != null;
 
     final statusChip = hasEntry
@@ -439,86 +405,88 @@ class _SelectedDayCard extends StatelessWidget {
         : AppStatusChip(
             label: weekLocked ? 'Not Filled • Locked' : 'Not Filled Yet',
             tone: weekLocked ? AppStatusTone.neutral : AppStatusTone.info,
-            icon: weekLocked ? Icons.lock_outline : Icons.edit_calendar_outlined,
+            icon: weekLocked
+                ? Icons.lock_outline
+                : Icons.edit_calendar_outlined,
           );
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: AppSpacing.xs,
-              runSpacing: AppSpacing.xs,
-              children: [
-                Text(
-                  AppDateTimeUtils.formatDayAndShortDate(date),
-                  style: textTheme.titleLarge,
-                ),
-                statusChip,
-              ],
+    return AppBentoCard(
+      accent: hasEntry && !weekLocked ? accents.green : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xs,
+            children: [
+              Text(
+                AppDateTimeUtils.formatDayAndShortDate(date),
+                style: textTheme.titleLarge,
+              ),
+              statusChip,
+            ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          if (hasEntry) ...[
+            Text(
+              'Daily Score (server-calculated): '
+              '${entry!.calculatedScore.toStringAsFixed(0)}',
+              style: textTheme.titleMedium?.copyWith(
+                color: weekLocked
+                    ? colorScheme.onSurface
+                    : accents.green.foreground,
+              ),
             ),
-            const SizedBox(height: AppSpacing.sm),
-            if (hasEntry) ...[
-              Text(
-                'Daily Score (server-calculated): '
-                '${entry!.calculatedScore.toStringAsFixed(0)}',
-                style: textTheme.titleMedium?.copyWith(
-                  color: colorScheme.primary,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xxs),
-              Text(
-                'Submitted: ${AppDateTimeUtils.formatDateTimeIst(entry!.createdAt)}',
-                style: textTheme.bodySmall,
-              ),
-              if (entry!.remarks != null && entry!.remarks!.isNotEmpty) ...[
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  entry!.remarks!,
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
+            const SizedBox(height: AppSpacing.xxs),
+            Text(
+              'Submitted: ${AppDateTimeUtils.formatDateTimeIst(entry!.createdAt)}',
+              style: textTheme.bodySmall,
+            ),
+            if (entry!.remarks != null && entry!.remarks!.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.xs),
               Text(
-                'Detailed activity-wise breakdown is deferred per SRS 9.9.',
-                style: textTheme.bodySmall,
-              ),
-            ] else ...[
-              Text(
-                weekLocked
-                    ? 'No entry was recorded for this day before the lock deadline. Late entries receive 0 card-filling marks but count toward consistency.'
-                    : 'Fill your daily Sadhana Card. Same-day and next-day submissions earn 5 card-filling marks.',
+                entry!.remarks!,
                 style: textTheme.bodyMedium?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
-            const SizedBox(height: AppSpacing.md),
-            AppPrimaryButton(
-              label: hasEntry
-                  ? (weekLocked ? 'View Locked Entry' : 'Edit Entry')
-                  : (weekLocked ? 'Add Late Entry' : 'Fill Sadhana Card'),
-              icon: hasEntry
-                  ? (weekLocked ? Icons.visibility_outlined : Icons.edit_outlined)
-                  : Icons.add_task_outlined,
-              onPressed: onOpenEntry,
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              'Detailed activity-wise breakdown is deferred per SRS 9.9.',
+              style: textTheme.bodySmall,
             ),
-            if (hasEntry && onOpenAuditHistory != null) ...[
-              const SizedBox(height: AppSpacing.xs),
-              AppSecondaryButton(
-                label: 'Correction History',
-                icon: Icons.history_outlined,
-                onPressed: onOpenAuditHistory,
+          ] else ...[
+            Text(
+              weekLocked
+                  ? 'No entry was recorded for this day before the lock deadline. Late entries receive 0 card-filling marks but count toward consistency.'
+                  : 'Fill your daily Sadhana Card. Same-day and next-day submissions earn 5 card-filling marks.',
+              style: textTheme.bodyMedium?.copyWith(
+                color: colorScheme.onSurfaceVariant,
               ),
-            ],
+            ),
           ],
-        ),
+          const SizedBox(height: AppSpacing.md),
+          AppPrimaryButton(
+            label: hasEntry
+                ? (weekLocked ? 'View Locked Entry' : 'Edit Entry')
+                : (weekLocked ? 'Add Late Entry' : 'Fill Sadhana Card'),
+            icon: hasEntry
+                ? (weekLocked ? Icons.visibility_outlined : Icons.edit_outlined)
+                : Icons.add_task_outlined,
+            onPressed: onOpenEntry,
+          ),
+          if (hasEntry && onOpenAuditHistory != null) ...[
+            const SizedBox(height: AppSpacing.xs),
+            AppSecondaryButton(
+              label: 'Correction History',
+              icon: Icons.history_outlined,
+              onPressed: onOpenAuditHistory,
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -589,46 +557,43 @@ class _AuditHistorySheet extends ConsumerWidget {
                                   const SizedBox(height: AppSpacing.xs),
                               itemBuilder: (context, index) {
                                 final item = value[index];
-                                return Card(
-                                  child: Padding(
-                                    padding:
-                                        const EdgeInsets.all(AppSpacing.sm),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          item.action,
-                                          style: textTheme.titleSmall,
-                                        ),
+                                return AppBentoCard(
+                                  radius: AppRadius.cardSm,
+                                  padding: const EdgeInsets.all(AppSpacing.sm),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        item.action,
+                                        style: textTheme.titleSmall,
+                                      ),
+                                      const SizedBox(height: AppSpacing.xxs),
+                                      Text(
+                                        '${item.actorName} • ${AppDateTimeUtils.formatDateTimeIst(item.timestamp)}',
+                                        style: textTheme.bodySmall,
+                                      ),
+                                      if (item.newValue != null) ...[
                                         const SizedBox(height: AppSpacing.xxs),
                                         Text(
-                                          '${item.actorName} • ${AppDateTimeUtils.formatDateTimeIst(item.timestamp)}',
+                                          item.previousValue != null
+                                              ? '${item.previousValue} → ${item.newValue}'
+                                              : item.newValue!,
+                                          style: textTheme.bodyMedium?.copyWith(
+                                            color:
+                                                colorScheme.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ],
+                                      if (item.reason != null &&
+                                          item.reason!.isNotEmpty) ...[
+                                        const SizedBox(height: AppSpacing.xxs),
+                                        Text(
+                                          'Reason: ${item.reason}',
                                           style: textTheme.bodySmall,
                                         ),
-                                        if (item.newValue != null) ...[
-                                          const SizedBox(height: AppSpacing.xxs),
-                                          Text(
-                                            item.previousValue != null
-                                                ? '${item.previousValue} → ${item.newValue}'
-                                                : item.newValue!,
-                                            style: textTheme.bodyMedium
-                                                ?.copyWith(
-                                              color:
-                                                  colorScheme.onSurfaceVariant,
-                                            ),
-                                          ),
-                                        ],
-                                        if (item.reason != null &&
-                                            item.reason!.isNotEmpty) ...[
-                                          const SizedBox(height: AppSpacing.xxs),
-                                          Text(
-                                            'Reason: ${item.reason}',
-                                            style: textTheme.bodySmall,
-                                          ),
-                                        ],
                                       ],
-                                    ),
+                                    ],
                                   ),
                                 );
                               },

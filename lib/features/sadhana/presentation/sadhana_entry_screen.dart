@@ -292,6 +292,38 @@ class _SadhanaEntryScreenState extends ConsumerState<SadhanaEntryScreen> {
             onPressed: _isSubmitting ? null : () => _handleBack(isReadOnly),
           ),
         ),
+        bottomNavigationBar: activitiesAsync.maybeWhen(
+          data: (definitions) => isReadOnly
+              ? null
+              : SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      AppSpacing.md,
+                      AppSpacing.xs,
+                      AppSpacing.md,
+                      AppSpacing.sm + MediaQuery.viewInsetsOf(context).bottom,
+                    ),
+                    child: Center(
+                      heightFactor: 1,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(
+                          maxWidth: AppBreakpoints.readableFormMaxWidth,
+                        ),
+                        child: AppPrimaryButton(
+                          label: existing != null
+                              ? 'Save Correction'
+                              : 'Submit Sadhana Card',
+                          icon: Icons.check,
+                          isLoading: _isSubmitting,
+                          onPressed: () => _save(definitions, existing),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+          orElse: () => null,
+        ),
         body: SafeArea(
           child: activitiesAsync.when(
             loading: () => const SingleChildScrollView(
@@ -366,55 +398,41 @@ class _SadhanaEntryScreenState extends ConsumerState<SadhanaEntryScreen> {
                         ),
                         const SizedBox(height: AppSpacing.md),
                       ],
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(AppSpacing.md),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
+                      AppBentoCard(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            AppTextField(
+                              label: 'Remarks (Optional)',
+                              controller: _remarksController,
+                              readOnly: isReadOnly,
+                              enabled: !_isSubmitting,
+                              maxLines: 3,
+                              minLines: 2,
+                              maxLength: 500,
+                              hintText: 'Any note about today\'s Sadhana',
+                              onChanged: (_) => _isDirty = true,
+                            ),
+                            if (existing != null && !isReadOnly) ...[
+                              const SizedBox(height: AppSpacing.md),
                               AppTextField(
-                                label: 'Remarks (Optional)',
-                                controller: _remarksController,
-                                readOnly: isReadOnly,
+                                label: 'Correction Reason (Optional)',
+                                controller: _correctionReasonController,
                                 enabled: !_isSubmitting,
-                                maxLines: 3,
-                                minLines: 2,
+                                maxLines: 2,
                                 maxLength: 500,
-                                hintText: 'Any note about today\'s Sadhana',
+                                hintText: 'Saved in the audit history',
                                 onChanged: (_) => _isDirty = true,
                               ),
-                              if (existing != null && !isReadOnly) ...[
-                                const SizedBox(height: AppSpacing.md),
-                                AppTextField(
-                                  label: 'Correction Reason (Optional)',
-                                  controller: _correctionReasonController,
-                                  enabled: !_isSubmitting,
-                                  maxLines: 2,
-                                  maxLength: 500,
-                                  hintText: 'Saved in the audit history',
-                                  onChanged: (_) => _isDirty = true,
-                                ),
-                              ],
-                              const SizedBox(height: AppSpacing.xs),
-                              Text(
-                                'Card-filling marks and all scores are calculated automatically by the server.',
-                                style: context.textTheme.bodySmall,
-                              ),
                             ],
-                          ),
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              'Card-filling marks and all scores are calculated automatically by the server.',
+                              style: context.textTheme.bodySmall,
+                            ),
+                          ],
                         ),
                       ),
-                      if (!isReadOnly) ...[
-                        const SizedBox(height: AppSpacing.lg),
-                        AppPrimaryButton(
-                          label: existing != null
-                              ? 'Save Correction'
-                              : 'Submit Sadhana Card',
-                          icon: Icons.check,
-                          isLoading: _isSubmitting,
-                          onPressed: () => _save(definitions, existing),
-                        ),
-                      ],
                       const SizedBox(height: AppSpacing.lg),
                     ],
                   ),
@@ -457,20 +475,39 @@ class _CategorySection extends StatelessWidget {
   Widget build(BuildContext context) {
     if (definitions.isEmpty) return const SizedBox.shrink();
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(category.label, style: context.textTheme.titleMedium),
-            const SizedBox(height: AppSpacing.sm),
-            for (var i = 0; i < definitions.length; i++) ...[
-              if (i > 0) const SizedBox(height: AppSpacing.md),
-              _buildField(context, definitions[i]),
-            ],
-          ],
+    final accents = context.accentColors;
+    final (accent, icon) = switch (category) {
+      SadhanaCategory.body => (accents.blue, Icons.wb_sunny_outlined),
+      SadhanaCategory.soul => (accents.purple, Icons.self_improvement_outlined),
+      SadhanaCategory.studiesAndCleanliness => (
+          accents.orange,
+          Icons.menu_book_outlined,
         ),
+    };
+
+    return AppBentoCard(
+      accent: accent,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 20, color: accent.foreground),
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: Text(
+                  category.label,
+                  style: context.textTheme.titleMedium,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          for (var i = 0; i < definitions.length; i++) ...[
+            if (i > 0) const SizedBox(height: AppSpacing.md),
+            _buildField(context, definitions[i]),
+          ],
+        ],
       ),
     );
   }
@@ -603,7 +640,11 @@ class _LockNoticeBanner extends StatelessWidget {
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: semanticColors.warningContainer,
-          borderRadius: BorderRadius.circular(AppRadius.md),
+          borderRadius: BorderRadius.circular(AppRadius.cardSm),
+          border: Border.all(
+            color: semanticColors.warning.withValues(alpha: 0.35),
+            width: AppBorder.hairline,
+          ),
         ),
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.sm),

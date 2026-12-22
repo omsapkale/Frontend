@@ -86,111 +86,93 @@ class _ImSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    final accents = context.accentColors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          spacing: AppSpacing.xs,
+          runSpacing: AppSpacing.xs,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Wrap(
-              spacing: AppSpacing.xs,
-              runSpacing: AppSpacing.xs,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
-                  'IM Seva Management',
-                  style: context.textTheme.titleMedium,
-                ),
-                const AppStatusChip(
-                  label: 'Active IM • Seva Exempt',
-                  tone: AppStatusTone.warning,
-                  icon: Icons.verified_user_outlined,
-                ),
-              ],
+            Text(
+              'IM Seva Management',
+              style: context.textTheme.titleMedium,
             ),
-            const SizedBox(height: AppSpacing.sm),
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              children: [
-                _ImStatPill(
-                  label: 'Pending Req',
-                  value: '${dashboard.pendingRequestsCount}',
-                  icon: Icons.inbox_outlined,
-                ),
-                _ImStatPill(
-                  label: 'Verify Queue',
-                  value: '${dashboard.pendingCompletionsCount}',
-                  icon: Icons.task_alt_outlined,
-                ),
-                _ImStatPill(
-                  label: 'Change Req',
-                  value: '${dashboard.pendingChangeRequestsCount}',
-                  icon: Icons.swap_horiz_outlined,
-                ),
-                _ImStatPill(
-                  label: 'Shortages',
-                  value: '${dashboard.activeShortagesCount}',
-                  icon: Icons.warning_amber_outlined,
-                ),
-              ],
+            const AppStatusChip(
+              label: 'Active IM • Seva Exempt',
+              tone: AppStatusTone.warning,
+              icon: Icons.verified_user_outlined,
             ),
           ],
         ),
-      ),
-    );
-  }
-}
+        const SizedBox(height: AppSpacing.sm),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final stack = constraints.maxWidth < 300;
+            final t1 = AppStatTile(
+              label: 'Pending Req',
+              value: '${dashboard.pendingRequestsCount}',
+              icon: Icons.inbox_outlined,
+              accent: accents.orange,
+            );
+            final t2 = AppStatTile(
+              label: 'Verify Queue',
+              value: '${dashboard.pendingCompletionsCount}',
+              icon: Icons.task_alt_outlined,
+              accent: accents.blue,
+            );
+            final t3 = AppStatTile(
+              label: 'Change Req',
+              value: '${dashboard.pendingChangeRequestsCount}',
+              icon: Icons.swap_horiz_outlined,
+              accent: accents.purple,
+            );
+            final t4 = AppStatTile(
+              label: 'Shortages',
+              value: '${dashboard.activeShortagesCount}',
+              icon: Icons.warning_amber_outlined,
+              accent: accents.pink,
+            );
 
-class _ImStatPill extends StatelessWidget {
-  const _ImStatPill({
-    required this.label,
-    required this.value,
-    required this.icon,
-  });
-
-  final String label;
-  final String value;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    final textTheme = context.textTheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.sm,
-          vertical: AppSpacing.xs,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 18, color: colorScheme.primary),
-            const SizedBox(width: AppSpacing.xs),
-            Flexible(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
+            if (stack) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(value, style: textTheme.titleMedium),
-                  Text(
-                    label,
-                    softWrap: true,
-                    style: textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
+                  t1,
+                  const SizedBox(height: AppSpacing.bentoGap),
+                  t2,
+                  const SizedBox(height: AppSpacing.bentoGap),
+                  t3,
+                  const SizedBox(height: AppSpacing.bentoGap),
+                  t4,
                 ],
-              ),
-            ),
-          ],
+              );
+            }
+            return Column(
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: t1),
+                    const SizedBox(width: AppSpacing.bentoGap),
+                    Expanded(child: t2),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.bentoGap),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: t3),
+                    const SizedBox(width: AppSpacing.bentoGap),
+                    Expanded(child: t4),
+                  ],
+                ),
+              ],
+            );
+          },
         ),
-      ),
+      ],
     );
   }
 }
@@ -270,53 +252,52 @@ class _ImRequestsSection extends ConsumerWidget {
                 SevaRequestStatus.rejected => AppStatusTone.error,
                 SevaRequestStatus.withdrawn => AppStatusTone.neutral,
               };
-              return Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: AppSpacing.xs,
-                        runSpacing: AppSpacing.xs,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(req.devoteeName, style: textTheme.titleSmall),
-                          AppStatusChip(label: req.status.label, tone: tone),
-                        ],
-                      ),
+              return AppBentoCard(
+                radius: AppRadius.cardSm,
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: AppSpacing.xs,
+                      runSpacing: AppSpacing.xs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(req.devoteeName, style: textTheme.titleSmall),
+                        AppStatusChip(label: req.status.label, tone: tone),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(
+                      '${req.sevaName} • ${req.slotName} • '
+                      '${AppDateTimeUtils.formatDayAndShortDate(req.requestedDate)}',
+                      style: textTheme.bodyMedium,
+                    ),
+                    if (req.remarks != null && req.remarks!.isNotEmpty) ...[
                       const SizedBox(height: AppSpacing.xxs),
                       Text(
-                        '${req.sevaName} • ${req.slotName} • '
-                        '${AppDateTimeUtils.formatDayAndShortDate(req.requestedDate)}',
-                        style: textTheme.bodyMedium,
+                        'Remarks: ${req.remarks}',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
                       ),
-                      if (req.remarks != null && req.remarks!.isNotEmpty) ...[
-                        const SizedBox(height: AppSpacing.xxs),
-                        Text(
-                          'Remarks: ${req.remarks}',
-                          style: textTheme.bodySmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                      if (isPending) ...[
-                        const SizedBox(height: AppSpacing.sm),
-                        AppPrimaryButton(
-                          label: 'Allocate Seva',
-                          icon: Icons.assignment_turned_in_outlined,
-                          expand: false,
-                          onPressed: state.isMutating
-                              ? null
-                              : () => _showAllocateSheet(
-                                    context: context,
-                                    request: req,
-                                    slots: state.slots,
-                                  ),
-                        ),
-                      ],
                     ],
-                  ),
+                    if (isPending) ...[
+                      const SizedBox(height: AppSpacing.sm),
+                      AppPrimaryButton(
+                        label: 'Allocate Seva',
+                        icon: Icons.assignment_turned_in_outlined,
+                        expand: false,
+                        onPressed: state.isMutating
+                            ? null
+                            : () => _showAllocateSheet(
+                                  context: context,
+                                  request: req,
+                                  slots: state.slots,
+                                ),
+                      ),
+                    ],
+                  ],
                 ),
               );
             },
@@ -543,79 +524,78 @@ class _ImCompletionsSection extends ConsumerWidget {
               final c = state.completions[index];
               final isLate = c.verificationStatus ==
                   SevaVerificationStatus.lateAwaitingVerification;
-              return Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: AppSpacing.xs,
-                        runSpacing: AppSpacing.xs,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(
-                            'Seva Report #${index + 1}',
-                            style: textTheme.titleSmall,
-                          ),
-                          AppStatusChip(
-                            label: c.verificationStatus.label,
-                            tone: AppStatusTone.warning,
-                            icon: isLate
-                                ? Icons.schedule_send_outlined
-                                : Icons.hourglass_top_outlined,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.xxs),
-                      Text(
-                        'Reported: ${AppDateTimeUtils.formatDateTimeIst(c.reportedAt)}',
-                        style: textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
+              return AppBentoCard(
+                radius: AppRadius.cardSm,
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: AppSpacing.xs,
+                      runSpacing: AppSpacing.xs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          'Seva Report #${index + 1}',
+                          style: textTheme.titleSmall,
                         ),
-                      ),
-                      if (c.remarks != null && c.remarks!.isNotEmpty) ...[
-                        const SizedBox(height: AppSpacing.xs),
-                        Text('Remarks: ${c.remarks}', style: textTheme.bodyMedium),
+                        AppStatusChip(
+                          label: c.verificationStatus.label,
+                          tone: AppStatusTone.warning,
+                          icon: isLate
+                              ? Icons.schedule_send_outlined
+                              : Icons.hourglass_top_outlined,
+                        ),
                       ],
-                      const SizedBox(height: AppSpacing.sm),
-                      Wrap(
-                        spacing: AppSpacing.xs,
-                        runSpacing: AppSpacing.xs,
-                        children: [
-                          AppPrimaryButton(
-                            label: 'Verify',
-                            icon: Icons.verified_outlined,
-                            expand: false,
-                            onPressed: state.isMutating
-                                ? null
-                                : () => _decide(
-                                      context: context,
-                                      ref: ref,
-                                      id: c.id,
-                                      action: DecisionAction.approve,
-                                    ),
-                          ),
-                          OutlinedButton.icon(
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: colorScheme.error,
-                              side: BorderSide(color: colorScheme.error),
-                            ),
-                            icon: const Icon(Icons.close, size: 20),
-                            label: const Text('Reject'),
-                            onPressed: state.isMutating
-                                ? null
-                                : () => _decide(
-                                      context: context,
-                                      ref: ref,
-                                      id: c.id,
-                                      action: DecisionAction.reject,
-                                    ),
-                          ),
-                        ],
+                    ),
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(
+                      'Reported: ${AppDateTimeUtils.formatDateTimeIst(c.reportedAt)}',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
                       ),
+                    ),
+                    if (c.remarks != null && c.remarks!.isNotEmpty) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      Text('Remarks: ${c.remarks}', style: textTheme.bodyMedium),
                     ],
-                  ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Wrap(
+                      spacing: AppSpacing.xs,
+                      runSpacing: AppSpacing.xs,
+                      children: [
+                        AppPrimaryButton(
+                          label: 'Verify',
+                          icon: Icons.verified_outlined,
+                          expand: false,
+                          onPressed: state.isMutating
+                              ? null
+                              : () => _decide(
+                                    context: context,
+                                    ref: ref,
+                                    id: c.id,
+                                    action: DecisionAction.approve,
+                                  ),
+                        ),
+                        OutlinedButton.icon(
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: colorScheme.error,
+                            side: BorderSide(color: colorScheme.error),
+                          ),
+                          icon: const Icon(Icons.close, size: 20),
+                          label: const Text('Reject'),
+                          onPressed: state.isMutating
+                              ? null
+                              : () => _decide(
+                                    context: context,
+                                    ref: ref,
+                                    id: c.id,
+                                    action: DecisionAction.reject,
+                                  ),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               );
             },
@@ -697,77 +677,76 @@ class _ImChangesSection extends ConsumerWidget {
             itemBuilder: (context, index) {
               final chg = state.changeRequests[index];
               final isPending = chg.status == 'PENDING';
-              return Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+              return AppBentoCard(
+                radius: AppRadius.cardSm,
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: AppSpacing.xs,
+                      runSpacing: AppSpacing.xs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text('Change Request', style: textTheme.titleSmall),
+                        AppStatusChip(
+                          label: chg.status,
+                          tone: switch (chg.status) {
+                            'APPROVED' => AppStatusTone.success,
+                            'REJECTED' => AppStatusTone.error,
+                            _ => AppStatusTone.warning,
+                          },
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Text('Reason: ${chg.reason}', style: textTheme.bodyMedium),
+                    if (chg.requestedDate != null)
+                      Text(
+                        'Requested Date: ${AppDateTimeUtils.formatDayAndShortDate(chg.requestedDate!)}',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    if (isPending) ...[
+                      const SizedBox(height: AppSpacing.sm),
                       Wrap(
                         spacing: AppSpacing.xs,
                         runSpacing: AppSpacing.xs,
-                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Text('Change Request', style: textTheme.titleSmall),
-                          AppStatusChip(
-                            label: chg.status,
-                            tone: switch (chg.status) {
-                              'APPROVED' => AppStatusTone.success,
-                              'REJECTED' => AppStatusTone.error,
-                              _ => AppStatusTone.warning,
-                            },
+                          AppPrimaryButton(
+                            label: 'Approve',
+                            icon: Icons.check,
+                            expand: false,
+                            onPressed: state.isMutating
+                                ? null
+                                : () => _decide(
+                                      context: context,
+                                      ref: ref,
+                                      id: chg.id,
+                                      action: DecisionAction.approve,
+                                    ),
+                          ),
+                          OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: colorScheme.error,
+                              side: BorderSide(color: colorScheme.error),
+                            ),
+                            icon: const Icon(Icons.close, size: 20),
+                            label: const Text('Reject'),
+                            onPressed: state.isMutating
+                                ? null
+                                : () => _decide(
+                                      context: context,
+                                      ref: ref,
+                                      id: chg.id,
+                                      action: DecisionAction.reject,
+                                    ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text('Reason: ${chg.reason}', style: textTheme.bodyMedium),
-                      if (chg.requestedDate != null)
-                        Text(
-                          'Requested Date: ${AppDateTimeUtils.formatDayAndShortDate(chg.requestedDate!)}',
-                          style: textTheme.bodySmall?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      if (isPending) ...[
-                        const SizedBox(height: AppSpacing.sm),
-                        Wrap(
-                          spacing: AppSpacing.xs,
-                          runSpacing: AppSpacing.xs,
-                          children: [
-                            AppPrimaryButton(
-                              label: 'Approve',
-                              icon: Icons.check,
-                              expand: false,
-                              onPressed: state.isMutating
-                                  ? null
-                                  : () => _decide(
-                                        context: context,
-                                        ref: ref,
-                                        id: chg.id,
-                                        action: DecisionAction.approve,
-                                      ),
-                            ),
-                            OutlinedButton.icon(
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: colorScheme.error,
-                                side: BorderSide(color: colorScheme.error),
-                              ),
-                              icon: const Icon(Icons.close, size: 20),
-                              label: const Text('Reject'),
-                              onPressed: state.isMutating
-                                  ? null
-                                  : () => _decide(
-                                        context: context,
-                                        ref: ref,
-                                        id: chg.id,
-                                        action: DecisionAction.reject,
-                                      ),
-                            ),
-                          ],
-                        ),
-                      ],
                     ],
-                  ),
+                  ],
                 ),
               );
             },
@@ -833,50 +812,49 @@ class _ImSlotsSection extends ConsumerWidget {
           separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),
           itemBuilder: (context, index) {
             final slot = state.slots[index];
-            return Card(
-              child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: AppSpacing.xs,
-                      runSpacing: AppSpacing.xs,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          '${slot.name} (${slot.startTime} – ${slot.endTime} IST)',
-                          style: textTheme.titleSmall,
-                        ),
-                        AppStatusChip(
-                          label: slot.active ? 'Active' : 'Inactive',
-                          tone: slot.active
-                              ? AppStatusTone.success
-                              : AppStatusTone.neutral,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.xxs),
-                    Text(
-                      'Assigned: ${slot.assignedCount ?? 0} / Capacity: ${slot.capacity ?? '—'}',
-                      style: textTheme.bodyMedium?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
+            return AppBentoCard(
+              radius: AppRadius.cardSm,
+              padding: const EdgeInsets.all(AppSpacing.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: AppSpacing.xs,
+                    runSpacing: AppSpacing.xs,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        '${slot.name} (${slot.startTime} – ${slot.endTime} IST)',
+                        style: textTheme.titleSmall,
                       ),
+                      AppStatusChip(
+                        label: slot.active ? 'Active' : 'Inactive',
+                        tone: slot.active
+                            ? AppStatusTone.success
+                            : AppStatusTone.neutral,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.xxs),
+                  Text(
+                    'Assigned: ${slot.assignedCount ?? 0} / Capacity: ${slot.capacity ?? '—'}',
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
                     ),
-                    const SizedBox(height: AppSpacing.sm),
-                    AppSecondaryButton(
-                      label: 'Edit Slot',
-                      icon: Icons.edit_outlined,
-                      expand: false,
-                      onPressed: state.isMutating
-                          ? null
-                          : () => _showEditSlotSheet(
-                                context: context,
-                                slot: slot,
-                              ),
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  AppSecondaryButton(
+                    label: 'Edit Slot',
+                    icon: Icons.edit_outlined,
+                    expand: false,
+                    onPressed: state.isMutating
+                        ? null
+                        : () => _showEditSlotSheet(
+                              context: context,
+                              slot: slot,
+                            ),
+                  ),
+                ],
               ),
             );
           },
@@ -1037,40 +1015,40 @@ class _ImShortagesSection extends StatelessWidget {
             separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),
             itemBuilder: (context, index) {
               final s = state.shortages[index];
-              return Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: AppSpacing.xs,
-                        runSpacing: AppSpacing.xs,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(s.sevaName, style: textTheme.titleSmall),
-                          AppStatusChip(
-                            label: '${s.shortageCount} vacant',
-                            tone: AppStatusTone.error,
-                            icon: Icons.warning_amber_outlined,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.xxs),
-                      Text(
-                        '${AppDateTimeUtils.formatDayAndShortDate(s.date)} • '
-                        '${s.slot.name} (${s.slot.startTime}–${s.slot.endTime} IST)',
-                        style: textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
+              return AppBentoCard(
+                radius: AppRadius.cardSm,
+                accent: context.accentColors.pink,
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: AppSpacing.xs,
+                      runSpacing: AppSpacing.xs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(s.sevaName, style: textTheme.titleSmall),
+                        AppStatusChip(
+                          label: '${s.shortageCount} vacant',
+                          tone: AppStatusTone.error,
+                          icon: Icons.warning_amber_outlined,
                         ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(
+                      '${AppDateTimeUtils.formatDayAndShortDate(s.date)} • '
+                      '${s.slot.name} (${s.slot.startTime}–${s.slot.endTime} IST)',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
                       ),
-                      const SizedBox(height: AppSpacing.xxs),
-                      Text(
-                        'Assigned ${s.assignedCount} of ${s.requiredCount}',
-                        style: textTheme.bodyMedium,
-                      ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(
+                      'Assigned ${s.assignedCount} of ${s.requiredCount}',
+                      style: textTheme.bodyMedium,
+                    ),
+                  ],
                 ),
               );
             },
@@ -1109,35 +1087,35 @@ class _ImAppointmentSection extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.sm),
         if (current != null) ...[
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Wrap(
-                    spacing: AppSpacing.xs,
-                    runSpacing: AppSpacing.xs,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Text('Current IM: ${current.devoteeName}',
-                          style: textTheme.titleSmall),
-                      AppStatusChip(
-                        label: current.status.label,
-                        tone: AppStatusTone.success,
-                        icon: Icons.verified_user_outlined,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.xxs),
-                  Text(
-                    'Started: ${AppDateTimeUtils.formatDateTimeIst(current.startedAt)}',
-                    style: textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
+          AppBentoCard(
+            radius: AppRadius.cardSm,
+            accent: context.accentColors.green,
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: AppSpacing.xs,
+                  runSpacing: AppSpacing.xs,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text('Current IM: ${current.devoteeName}',
+                        style: textTheme.titleSmall),
+                    AppStatusChip(
+                      label: current.status.label,
+                      tone: AppStatusTone.success,
+                      icon: Icons.verified_user_outlined,
                     ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.xxs),
+                Text(
+                  'Started: ${AppDateTimeUtils.formatDateTimeIst(current.startedAt)}',
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: AppSpacing.md),
@@ -1158,36 +1136,35 @@ class _ImAppointmentSection extends StatelessWidget {
             separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),
             itemBuilder: (context, index) {
               final appt = state.appointmentHistory[index];
-              return Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        spacing: AppSpacing.xs,
-                        runSpacing: AppSpacing.xs,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(appt.devoteeName, style: textTheme.titleSmall),
-                          AppStatusChip(
-                            label: appt.status.label,
-                            tone: appt.status == ImAppointmentStatus.active
-                                ? AppStatusTone.success
-                                : AppStatusTone.neutral,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.xxs),
-                      Text(
-                        'From: ${AppDateTimeUtils.formatDateTimeIst(appt.startedAt)}'
-                        '${appt.endedAt != null ? '\nEnded: ${AppDateTimeUtils.formatDateTimeIst(appt.endedAt!)}' : ''}',
-                        style: textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
+              return AppBentoCard(
+                radius: AppRadius.cardSm,
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: AppSpacing.xs,
+                      runSpacing: AppSpacing.xs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(appt.devoteeName, style: textTheme.titleSmall),
+                        AppStatusChip(
+                          label: appt.status.label,
+                          tone: appt.status == ImAppointmentStatus.active
+                              ? AppStatusTone.success
+                              : AppStatusTone.neutral,
                         ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(
+                      'From: ${AppDateTimeUtils.formatDateTimeIst(appt.startedAt)}'
+                      '${appt.endedAt != null ? '\nEnded: ${AppDateTimeUtils.formatDateTimeIst(appt.endedAt!)}' : ''}',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               );
             },

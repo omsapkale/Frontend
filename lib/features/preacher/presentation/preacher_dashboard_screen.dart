@@ -75,111 +75,93 @@ class _DashboardSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    final accents = context.accentColors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          spacing: AppSpacing.xs,
+          runSpacing: AppSpacing.xs,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Wrap(
-              spacing: AppSpacing.xs,
-              runSpacing: AppSpacing.xs,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(
-                  'Preacher Overview',
-                  style: context.textTheme.titleMedium,
-                ),
-                const AppStatusChip(
-                  label: 'Read-Only Monitoring',
-                  tone: AppStatusTone.info,
-                  icon: Icons.visibility_outlined,
-                ),
-              ],
+            Text(
+              'Preacher Overview',
+              style: context.textTheme.titleMedium,
             ),
-            const SizedBox(height: AppSpacing.sm),
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
-              children: [
-                _StatPill(
-                  label: 'Counselees',
-                  value: '${dashboard.counseleeCount}',
-                  icon: Icons.supervisor_account_outlined,
-                ),
-                _StatPill(
-                  label: 'Residents',
-                  value: '${dashboard.centreResidentCount}',
-                  icon: Icons.home_outlined,
-                ),
-                _StatPill(
-                  label: 'Registrations',
-                  value: '${dashboard.pendingRegistrationsCount}',
-                  icon: Icons.how_to_reg_outlined,
-                ),
-                _StatPill(
-                  label: 'Requests',
-                  value: '${dashboard.pendingRequestsCount}',
-                  icon: Icons.pending_actions_outlined,
-                ),
-              ],
+            const AppStatusChip(
+              label: 'Read-Only Monitoring',
+              tone: AppStatusTone.info,
+              icon: Icons.visibility_outlined,
             ),
           ],
         ),
-      ),
-    );
-  }
-}
+        const SizedBox(height: AppSpacing.sm),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final stack = constraints.maxWidth < 300;
+            final t1 = AppStatTile(
+              label: 'Counselees',
+              value: '${dashboard.counseleeCount}',
+              icon: Icons.supervisor_account_outlined,
+              accent: accents.blue,
+            );
+            final t2 = AppStatTile(
+              label: 'Residents',
+              value: '${dashboard.centreResidentCount}',
+              icon: Icons.home_outlined,
+              accent: accents.green,
+            );
+            final t3 = AppStatTile(
+              label: 'Registrations',
+              value: '${dashboard.pendingRegistrationsCount}',
+              icon: Icons.how_to_reg_outlined,
+              accent: accents.orange,
+            );
+            final t4 = AppStatTile(
+              label: 'Requests',
+              value: '${dashboard.pendingRequestsCount}',
+              icon: Icons.pending_actions_outlined,
+              accent: accents.purple,
+            );
 
-class _StatPill extends StatelessWidget {
-  const _StatPill({
-    required this.label,
-    required this.value,
-    required this.icon,
-  });
-
-  final String label;
-  final String value;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = context.colorScheme;
-    final textTheme = context.textTheme;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(AppRadius.md),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.sm,
-          vertical: AppSpacing.xs,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 18, color: colorScheme.primary),
-            const SizedBox(width: AppSpacing.xs),
-            Flexible(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
+            if (stack) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(value, style: textTheme.titleMedium),
-                  Text(
-                    label,
-                    softWrap: true,
-                    style: textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
+                  t1,
+                  const SizedBox(height: AppSpacing.bentoGap),
+                  t2,
+                  const SizedBox(height: AppSpacing.bentoGap),
+                  t3,
+                  const SizedBox(height: AppSpacing.bentoGap),
+                  t4,
                 ],
-              ),
-            ),
-          ],
+              );
+            }
+            return Column(
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: t1),
+                    const SizedBox(width: AppSpacing.bentoGap),
+                    Expanded(child: t2),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.bentoGap),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: t3),
+                    const SizedBox(width: AppSpacing.bentoGap),
+                    Expanded(child: t4),
+                  ],
+                ),
+              ],
+            );
+          },
         ),
-      ),
+      ],
     );
   }
 }
@@ -276,66 +258,66 @@ class _MonitoringSection extends ConsumerWidget {
             itemBuilder: (context, index) {
               final item = list[index];
               final d = item.devotee;
-              return Card(
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(AppRadius.md),
-                  onTap: () => _showDevoteeReadOnlySheet(context, item),
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.md),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+              final groupAccent = d.groupName != null
+                  ? context.accentColors.forGroup(d.groupName!)
+                  : null;
+              return AppBentoCard(
+                radius: AppRadius.cardSm,
+                padding: const EdgeInsets.all(AppSpacing.md),
+                onTap: () => _showDevoteeReadOnlySheet(context, item),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
                       children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(d.fullName, style: textTheme.titleSmall),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    '${d.uniqueId}'
-                                    '${d.centreName != null ? ' • ${d.centreName}' : ''}'
-                                    '${d.groupName != null ? ' • ${d.groupName}' : ''}',
-                                    style: textTheme.bodySmall?.copyWith(
-                                      color: colorScheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ],
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(d.fullName, style: textTheme.titleSmall),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${d.uniqueId}'
+                                '${d.centreName != null ? ' • ${d.centreName}' : ''}',
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
                               ),
-                            ),
-                            const Icon(Icons.chevron_right),
-                          ],
+                            ],
+                          ),
                         ),
-                        const SizedBox(height: AppSpacing.xs),
-                        Wrap(
-                          spacing: AppSpacing.xs,
-                          runSpacing: AppSpacing.xs,
-                          children: [
-                            if (item.isCounselee)
-                              const AppStatusChip(
-                                label: 'Counselee',
-                                tone: AppStatusTone.info,
-                                icon: Icons.supervisor_account_outlined,
-                              ),
-                            if (item.isCentreResident)
-                              const AppStatusChip(
-                                label: 'Centre Resident',
-                                tone: AppStatusTone.success,
-                                icon: Icons.home_outlined,
-                              ),
-                            AppStatusChip(
-                              label: d.residenceStatus.label,
-                              tone: d.residenceStatus ==
-                                      ResidenceStatus.temporarilyInactive
-                                  ? AppStatusTone.warning
-                                  : AppStatusTone.neutral,
-                            ),
-                          ],
+                        const Icon(Icons.chevron_right),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Wrap(
+                      spacing: AppSpacing.xs,
+                      runSpacing: AppSpacing.xs,
+                      children: [
+                        if (d.groupName != null && groupAccent != null)
+                          AppBadge(label: d.groupName!, accent: groupAccent),
+                        if (item.isCounselee)
+                          const AppStatusChip(
+                            label: 'Counselee',
+                            tone: AppStatusTone.info,
+                            icon: Icons.supervisor_account_outlined,
+                          ),
+                        if (item.isCentreResident)
+                          const AppStatusChip(
+                            label: 'Centre Resident',
+                            tone: AppStatusTone.success,
+                            icon: Icons.home_outlined,
+                          ),
+                        AppStatusChip(
+                          label: d.residenceStatus.label,
+                          tone: d.residenceStatus ==
+                                  ResidenceStatus.temporarilyInactive
+                              ? AppStatusTone.warning
+                              : AppStatusTone.neutral,
                         ),
                       ],
                     ),
-                  ),
+                  ],
                 ),
               );
             },
@@ -503,81 +485,80 @@ class _RegistrationApprovalCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final textTheme = context.textTheme;
     final colorScheme = context.colorScheme;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Wrap(
-              spacing: AppSpacing.xs,
-              runSpacing: AppSpacing.xs,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(item.fullName, style: textTheme.titleSmall),
-                AppStatusChip(
-                  label: item.isPreacherOnboarding
-                      ? 'Preacher [Proposed]'
-                      : 'Devotee',
-                  tone: AppStatusTone.warning,
-                  icon: Icons.hourglass_top_outlined,
-                ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.xxs),
-            Text(
-              item.email,
-              style: textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
+    return AppBentoCard(
+      radius: AppRadius.cardSm,
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xs,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(item.fullName, style: textTheme.titleSmall),
+              AppStatusChip(
+                label: item.isPreacherOnboarding
+                    ? 'Preacher [Proposed]'
+                    : 'Devotee',
+                tone: AppStatusTone.warning,
+                icon: Icons.hourglass_top_outlined,
               ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xxs),
+          Text(
+            item.email,
+            style: textTheme.bodySmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
             ),
-            Text(
-              'Centre: ${item.centreName ?? '—'} • '
-              'Submitted: ${AppDateTimeUtils.formatDateTimeIst(item.submittedAt)}',
-              style: textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
+          ),
+          Text(
+            'Centre: ${item.centreName ?? '—'} • '
+            'Submitted: ${AppDateTimeUtils.formatDateTimeIst(item.submittedAt)}',
+            style: textTheme.bodySmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Wrap(
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xs,
+            children: [
+              AppPrimaryButton(
+                label: 'Approve',
+                icon: Icons.check,
+                expand: false,
+                onPressed: isMutating
+                    ? null
+                    : () => _handleDecision(
+                          context: context,
+                          ref: ref,
+                          action: DecisionAction.approve,
+                        ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Wrap(
-              spacing: AppSpacing.xs,
-              runSpacing: AppSpacing.xs,
-              children: [
-                AppPrimaryButton(
-                  label: 'Approve',
-                  icon: Icons.check,
-                  expand: false,
+              Semantics(
+                button: true,
+                label: 'Reject ${item.fullName}',
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: colorScheme.error,
+                    side: BorderSide(color: colorScheme.error),
+                  ),
+                  icon: const Icon(Icons.close, size: 20),
+                  label: const Text('Reject'),
                   onPressed: isMutating
                       ? null
                       : () => _handleDecision(
                             context: context,
                             ref: ref,
-                            action: DecisionAction.approve,
+                            action: DecisionAction.reject,
                           ),
                 ),
-                Semantics(
-                  button: true,
-                  label: 'Reject ${item.fullName}',
-                  child: OutlinedButton.icon(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: colorScheme.error,
-                      side: BorderSide(color: colorScheme.error),
-                    ),
-                    icon: const Icon(Icons.close, size: 20),
-                    label: const Text('Reject'),
-                    onPressed: isMutating
-                        ? null
-                        : () => _handleDecision(
-                              context: context,
-                              ref: ref,
-                              action: DecisionAction.reject,
-                            ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -663,12 +644,12 @@ class _RequestsSection extends ConsumerWidget {
             separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),
             itemBuilder: (context, index) {
               final req = state.pendingRequests[index];
-              return Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
+              return AppBentoCard(
+                radius: AppRadius.cardSm,
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                       Wrap(
                         spacing: AppSpacing.xs,
                         runSpacing: AppSpacing.xs,
@@ -732,8 +713,7 @@ class _RequestsSection extends ConsumerWidget {
                           ),
                         ],
                       ),
-                    ],
-                  ),
+                  ],
                 ),
               );
             },

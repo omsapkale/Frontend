@@ -13,7 +13,10 @@ import '../../features/registration/presentation/registration_screen.dart';
 import '../../features/sadhana/presentation/sadhana_entry_screen.dart';
 import '../../features/sadhana/presentation/sadhana_history_screen.dart';
 import '../../features/sadhana/presentation/sadhana_home_screen.dart';
+import '../../features/seva/presentation/seva_assignment_detail_screen.dart';
+import '../../features/seva/presentation/seva_day_detail_screen.dart';
 import '../../features/seva/presentation/seva_home_screen.dart';
+import '../../features/seva/presentation/seva_request_detail_screen.dart';
 import '../constants/app_tokens.dart';
 import '../session/session_controller.dart';
 import '../session/session_models.dart';
@@ -149,6 +152,48 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           state: state,
           child: const SadhanaHistoryScreen(),
         ),
+      ),
+      GoRoute(
+        name: AppRoutes.sevaAssignmentDetailName,
+        path: AppRoutes.sevaAssignmentDetailPath,
+        parentNavigatorKey: _rootNavigatorKey,
+        pageBuilder: (context, state) {
+          final id = state.pathParameters['id']!;
+          return _fadePage(
+            context: context,
+            state: state,
+            child: SevaAssignmentDetailScreen(assignmentId: id),
+          );
+        },
+      ),
+      GoRoute(
+        name: AppRoutes.sevaRequestDetailName,
+        path: AppRoutes.sevaRequestDetailPath,
+        parentNavigatorKey: _rootNavigatorKey,
+        pageBuilder: (context, state) {
+          final id = state.pathParameters['id']!;
+          return _fadePage(
+            context: context,
+            state: state,
+            child: SevaRequestDetailScreen(requestId: id),
+          );
+        },
+      ),
+      GoRoute(
+        name: AppRoutes.sevaDayDetailName,
+        path: AppRoutes.sevaDayDetailPath,
+        parentNavigatorKey: _rootNavigatorKey,
+        pageBuilder: (context, state) {
+          final dateParam = state.pathParameters['date'];
+          final parsedDate = dateParam != null
+              ? AppDateTimeUtils.parseApiDate(dateParam)
+              : AppDateTimeUtils.todayIstDate();
+          return _fadePage(
+            context: context,
+            state: state,
+            child: SevaDayDetailScreen(date: parsedDate),
+          );
+        },
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {

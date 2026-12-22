@@ -6,6 +6,7 @@ import '../session/session_controller.dart';
 import '../session/session_models.dart';
 import '../theme/app_theme.dart';
 import '../utils/responsive.dart';
+import '../../shared/widgets/app_floating_nav_bar.dart';
 import 'app_routes.dart';
 
 /// Describes a single primary destination in the adaptive navigation shell.
@@ -172,16 +173,16 @@ class AdaptiveAppShell extends ConsumerWidget {
         ),
         bottomNavigationBar: useRail
             ? null
-            : NavigationBar(
+            : AppFloatingNavBar(
                 selectedIndex: selectedIndex,
-                onDestinationSelected: (index) =>
+                onSelected: (index) =>
                     onSelectBranch(destinations[index].branchIndex),
-                destinations: [
+                items: [
                   for (final dest in destinations)
-                    NavigationDestination(
-                      icon: Icon(dest.icon),
-                      selectedIcon: Icon(dest.selectedIcon),
+                    AppFloatingNavItem(
                       label: dest.label,
+                      icon: dest.icon,
+                      selectedIcon: dest.selectedIcon,
                       tooltip: dest.tooltip,
                     ),
                 ],

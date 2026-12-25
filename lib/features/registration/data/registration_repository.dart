@@ -25,6 +25,12 @@ abstract interface class RegistrationRepository {
     DevoteeRegistrationRequestDto request,
   );
 
+  /// `POST /registrations/preachers` (public, requires OTP `verificationToken`,
+  /// `FeatureFlags.preacherOnboarding`)
+  Future<RegistrationResult<RegistrationStatusRecord>> submitPreacherOnboarding(
+    PreacherOnboardingRequestDto request,
+  );
+
   /// `GET /registrations/me/status`
   ///
   /// TODO: Confirm pre-login verification mechanism vs JWT-authenticated

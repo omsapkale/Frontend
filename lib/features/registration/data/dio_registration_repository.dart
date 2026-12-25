@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
+import '../../../core/config/feature_flags.dart';
 import '../../../core/network/api_response.dart';
 import '../../../core/network/app_failure.dart';
 import '../../../core/network/problem_detail.dart';
@@ -129,6 +130,56 @@ class DioRegistrationRepository implements RegistrationRepository {
         counsellorId: request.counsellorId,
         residenceStatus: request.residenceStatus,
         profilePhotoUrl: request.profilePhotoUrl,
+      );
+      return RegistrationSuccess<RegistrationStatusRecord>(
+        wrapped.data.toDomain(),
+      );
+    } on DioException catch (err) {
+      return RegistrationError<RegistrationStatusRecord>(
+        AppFailure.fromDioException(err),
+      );
+    } catch (_) {
+      return const RegistrationError<RegistrationStatusRecord>(
+        UnexpectedFailure(),
+      );
+    }
+  }
+
+  @override
+  Future<RegistrationResult<RegistrationStatusRecord>> submitPreacherOnboarding(
+    PreacherOnboardingRequestDto request,
+  ) async {
+    if (!FeatureFlags.preacherOnboarding) {
+      return RegistrationError<RegistrationStatusRecord>(
+        AppFailure.fromProblemDetail(
+          const ProblemDetail(
+            type: 'about:blank',
+            title: 'Feature Disabled',
+            status: 501,
+            detail: 'Preacher onboarding is disabled by feature flag.',
+            code: 'FEATURE_DISABLED',
+          ),
+        ),
+      );
+    }
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(
+        '/registrations/preachers',
+        data: request.toJson(),
+      );
+      final body = response.data;
+      if (body == null) {
+        return const RegistrationError<RegistrationStatusRecord>(
+          ServerFailure(
+            message: 'Empty response from preacher onboarding endpoint.',
+          ),
+        );
+      }
+      final wrapped = ApiResponse<RegistrationStatusDataDto>.fromJson(
+        body,
+        (raw) => RegistrationStatusDataDto.fromJson(
+          raw as Map<String, dynamic>,
+        ),
       );
       return RegistrationSuccess<RegistrationStatusRecord>(
         wrapped.data.toDomain(),

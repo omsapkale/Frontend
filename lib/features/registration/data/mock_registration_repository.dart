@@ -154,6 +154,34 @@ class MockRegistrationRepository implements RegistrationRepository {
   }
 
   @override
+  Future<RegistrationResult<RegistrationStatusRecord>> submitPreacherOnboarding(
+    PreacherOnboardingRequestDto request,
+  ) async {
+    await _delay();
+    if (request.verificationToken.trim().isEmpty ||
+        request.fullName.trim().length < 2 ||
+        request.centreId.trim().isEmpty) {
+      return RegistrationError<RegistrationStatusRecord>(
+        AppFailure.fromProblemDetail(
+          const ProblemDetail(
+            type: 'about:blank',
+            title: 'Validation Failed',
+            status: 400,
+            detail: 'OTP verification, full name, and centre are required.',
+          ),
+        ),
+      );
+    }
+    final record = RegistrationStatusRecord(
+      id: '40000000-0000-4000-8000-000000000099',
+      status: RegistrationWorkflowStatus.pending,
+      submittedAt: _clock().toUtc(),
+    );
+    _currentStatus = record;
+    return RegistrationSuccess<RegistrationStatusRecord>(record);
+  }
+
+  @override
   Future<RegistrationResult<RegistrationStatusRecord>> fetchMyStatus() async {
     await _delay();
     final record = _currentStatus ??

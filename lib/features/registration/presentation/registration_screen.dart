@@ -9,6 +9,7 @@ import '../../../core/session/session_models.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../shared/widgets/widgets.dart';
+import 'preacher_onboarding_sheet.dart';
 import 'registration_controller.dart';
 
 /// Multi-step Devotee Registration (and Rejected Resubmission) screen.
@@ -80,24 +81,8 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
     }
   }
 
-  void _showPreacherStubDialog() {
-    showAdaptiveDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        icon: const Icon(Icons.groups_outlined),
-        title: const Text('Preacher Registration'),
-        content: const Text(
-          'Preacher self-registration is awaiting final API fields (Option A). '
-          'Please contact your centre leadership or check back once finalised.',
-        ),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: const Text('Got it'),
-          ),
-        ],
-      ),
-    );
+  void _showPreacherOnboarding() {
+    showPreacherOnboardingSheet(context: context);
   }
 
   Future<void> _submitForm(RegistrationController controller) async {
@@ -262,7 +247,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                           ),
                         ),
                         TextButton(
-                          onPressed: _showPreacherStubDialog,
+                          onPressed: _showPreacherOnboarding,
                           child: const Text('Preacher registration'),
                         ),
                       ],

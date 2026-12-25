@@ -36,6 +36,28 @@ class DevoteeRegistrationRequestDto {
       };
 }
 
+/// Request DTO matching `PreacherOnboardingRequest` in `openapi.yaml` (v0.4.0).
+class PreacherOnboardingRequestDto {
+  const PreacherOnboardingRequestDto({
+    required this.verificationToken,
+    required this.fullName,
+    this.email,
+    required this.centreId,
+  });
+
+  final String verificationToken;
+  final String fullName;
+  final String? email;
+  final String centreId;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+        'verificationToken': verificationToken,
+        'fullName': fullName,
+        if (email != null && email!.isNotEmpty) 'email': email,
+        'centreId': centreId,
+      };
+}
+
 /// Request DTO matching `DevoteeRegistrationResubmitRequest` in `openapi.yaml` (v0.2.0).
 class DevoteeRegistrationResubmitRequestDto {
   const DevoteeRegistrationResubmitRequestDto({

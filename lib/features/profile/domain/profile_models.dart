@@ -35,16 +35,19 @@ class ProfileCounsellorSummary {
   final String? centreName;
 }
 
-/// Authenticated user profile matching `UserProfile` in `openapi.yaml` (v0.2.0).
+/// Authenticated user profile matching `UserProfile` in `openapi.yaml` (v0.4.0).
 /// Never exposes passwords, OTPs, or refresh tokens.
 class UserProfile {
   const UserProfile({
     required this.id,
     required this.uniqueId,
     required this.fullName,
-    required this.email,
+    this.email,
     required this.mobileNumber,
     required this.role,
+    this.isIm = false,
+    this.onBreak = false,
+    this.dailySadhanaReminderEnabled = true,
     this.centre,
     this.group,
     this.counsellor,
@@ -57,9 +60,12 @@ class UserProfile {
   final String id;
   final String uniqueId;
   final String fullName;
-  final String email;
+  final String? email;
   final String mobileNumber;
   final UserRole role;
+  final bool isIm;
+  final bool onBreak;
+  final bool dailySadhanaReminderEnabled;
   final ProfileCentreSummary? centre;
   final ProfileGroupSummary? group;
   final ProfileCounsellorSummary? counsellor;
@@ -83,6 +89,8 @@ class UserProfile {
     String? fullName,
     String? email,
     String? mobileNumber,
+    bool? dailySadhanaReminderEnabled,
+    bool? onBreak,
     String? profilePhotoUrl,
     bool clearProfilePhotoUrl = false,
   }) {
@@ -93,6 +101,10 @@ class UserProfile {
       email: email ?? this.email,
       mobileNumber: mobileNumber ?? this.mobileNumber,
       role: role,
+      isIm: isIm,
+      onBreak: onBreak ?? this.onBreak,
+      dailySadhanaReminderEnabled:
+          dailySadhanaReminderEnabled ?? this.dailySadhanaReminderEnabled,
       centre: centre,
       group: group,
       counsellor: counsellor,
@@ -129,11 +141,12 @@ class AuditHistoryItem {
   final DateTime timestamp;
 }
 
-/// Exact status enum from `CounsellorChangeRequestData.status`.
+/// Exact status enum from `CounsellorChangeRequestData.status` (v0.4.0).
 enum CounsellorChangeStatus {
   pending('PENDING', 'Pending Current Counsellor'),
   approved('APPROVED', 'Approved'),
-  rejected('REJECTED', 'Rejected');
+  rejected('REJECTED', 'Rejected'),
+  withdrawn('WITHDRAWN', 'Withdrawn');
 
   const CounsellorChangeStatus(this.apiValue, this.label);
 

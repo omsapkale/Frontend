@@ -222,7 +222,7 @@ class _OverviewSection extends ConsumerWidget {
               _ProfileInfoRow(
                 icon: Icons.email_outlined,
                 label: 'Email',
-                value: profile.email,
+                value: profile.email ?? 'Not provided',
               ),
               const SizedBox(height: AppSpacing.xs),
               _ProfileInfoRow(
@@ -310,13 +310,34 @@ class _OverviewSection extends ConsumerWidget {
                 'Current status: ${profile.residenceStatus.label}. '
                 'Protected fields (role, Member ID, centre, counsellor, and '
                 'residence status) cannot be edited directly. '
-                'Residence status change endpoints are not yet included in '
-                'the API contract (v0.2.0).',
+                'Residence status change endpoints are marked x-proposed in '
+                'the API contract (v0.4.0) and remain disabled behind a feature flag.',
                 style: textTheme.bodySmall?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.bentoGap),
+        AppBentoCard(
+          radius: AppRadius.cardSm,
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+          child: SwitchListTile.adaptive(
+            title: Text(
+              'Daily 9 PM IST Sadhana Reminder',
+              style: textTheme.titleSmall,
+            ),
+            subtitle: Text(
+              'Remind me to fill my daily Sadhana card',
+              style: textTheme.bodySmall,
+            ),
+            value: profile.dailySadhanaReminderEnabled,
+            onChanged: state.isMutating
+                ? null
+                : (val) => ref
+                    .read(profileControllerProvider.notifier)
+                    .updateNotificationSettings(val),
           ),
         ),
         const SizedBox(height: AppSpacing.bentoGap),
@@ -525,6 +546,10 @@ class _RequestsSection extends ConsumerWidget {
                 CounsellorChangeStatus.rejected => (
                     AppStatusTone.error,
                     Icons.cancel_outlined,
+                  ),
+                CounsellorChangeStatus.withdrawn => (
+                    AppStatusTone.neutral,
+                    Icons.remove_circle_outline,
                   ),
               };
               return AppBentoCard(
@@ -831,7 +856,7 @@ class _EditProfileSheetState extends ConsumerState<_EditProfileSheet> {
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.profile.fullName);
-    _emailController = TextEditingController(text: widget.profile.email);
+    _emailController = TextEditingController(text: widget.profile.email ?? '');
     _photoUrlController = TextEditingController(
       text: widget.profile.profilePhotoUrl ?? '',
     );
@@ -936,7 +961,8 @@ class _EditProfileSheetState extends ConsumerState<_EditProfileSheet> {
                 label: 'Profile Photo URL (Optional)',
                 controller: _photoUrlController,
                 keyboardType: TextInputType.url,
-                helperText: 'TODO: Photo upload endpoint not yet in openapi.yaml.',
+                helperText:
+                    'Supports JPEG/PNG/WebP up to 5 MB via backend upload (picker TBD).',
                 enabled: !_isSubmitting,
               ),
               if (_submitError != null) ...[

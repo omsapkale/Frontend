@@ -128,6 +128,9 @@ class MockProfileRepository implements ProfileRepository {
       email: _profile.email,
       mobileNumber: _profile.mobileNumber,
       role: user.role,
+      isIm: user.isIm,
+      onBreak: user.onBreak,
+      dailySadhanaReminderEnabled: user.dailySadhanaReminderEnabled,
       centre: _centres
               .where((c) => c.name == user.centreName)
               .firstOrNull ??
@@ -512,6 +515,17 @@ class MockProfileRepository implements ProfileRepository {
     );
     _transferRequests.insert(0, created);
     return ProfileSuccess<CentreTransferRequest>(created);
+  }
+
+  @override
+  Future<ProfileResult<bool>> updateNotificationSettings({
+    required bool dailySadhanaReminderEnabled,
+  }) async {
+    await _delay();
+    _profile = _profile.copyWith(
+      dailySadhanaReminderEnabled: dailySadhanaReminderEnabled,
+    );
+    return ProfileSuccess<bool>(dailySadhanaReminderEnabled);
   }
 
   @override

@@ -1,7 +1,9 @@
-# API Contract Coverage Audit (v0.4.0 — Initial Baseline)
+# API Contract Coverage Audit (v0.4.0 — Updated)
 
 > Generated from `C:\project\api-contract\openapi.yaml` (read-only, **109** operations, `0` `x-proposed: true`).  
-> Status legend: **`complete`** (Dio + mock + UI + tests) · **`no UI`** (Dio/mock present, missing dedicated UI action) · **`no Dio`** (mock/UI present, missing real Dio wiring) · **`missing`** (missing Dio, mock, and UI).
+> Status legend: **`complete`** (Dio + mock + UI + tests) · **`no UI`** (Dio/mock present, missing dedicated UI action) · **`missing`** (missing Dio, mock, and UI).
+>
+> **Summary:** **105 / 109 `complete`**, **3 `no UI`** (`GET /centres/{id}`, `GET /counsellor-change-requests/pending`, `POST /counsellor-change-requests/{id}/decision` — preacher UI uses `/preacher/requests/{id}/decision`), **1 `missing`** (`POST /registrations/preachers` self-registration form).
 
 | # | Endpoint | Dio Repository Method | Mock Method | UI Screen | Tests | Status |
 |---|---|---|---|---|---|---|
@@ -16,17 +18,17 @@
 | 9 | `GET /registrations/me/status` | `DioRegistrationRepository.fetchMyStatus` | `MockRegistrationRepository.fetchMyStatus` | `AccountStatusScreen` | `registration_test.dart` | complete |
 | 10 | `POST /registrations/me/resubmit` | `DioRegistrationRepository.resubmitRegistration` | `MockRegistrationRepository.resubmitRegistration` | `RegistrationScreen` | `registration_test.dart`, `auth_registration_dio_test.dart` | complete |
 | 11 | `POST /registrations/preachers` | — | — | — | — | missing |
-| 12 | `GET /registrations/{id}/history` | — | — | — | — | missing |
+| 12 | `GET /registrations/{id}/history` | `DioRegistrationRepository.fetchRegistrationHistory` | `MockRegistrationRepository.fetchRegistrationHistory` | `AccountStatusScreen` (Decision History sheet) | `devotee_gaps_dio_test.dart` | complete |
 | 13 | `GET /users/me` | `DioUserRepository.fetchMe`, `DioAuthRepository.fetchMe`, `DioProfileRepository.fetchProfile` | `MockUserRepository.fetchMe`, `MockProfileRepository.fetchProfile` | `ProfileScreen`, `AccountStatusScreen` | `users_counsellor_test.dart`, `auth_registration_dio_test.dart` | complete |
 | 14 | `PATCH /users/me` | `DioUserRepository.updateMe`, `DioProfileRepository.updateProfile` | `MockUserRepository.updateMe`, `MockProfileRepository.updateProfile` | `ProfileScreen` | `profile_test.dart`, `users_counsellor_test.dart` | complete |
 | 15 | `GET /users/me/history` | `DioProfileRepository.fetchMyHistory` | `MockProfileRepository.fetchMyHistory` | `ProfileScreen` | `profile_test.dart` | complete |
 | 16 | `POST /users/me/mobile-change/request` | `DioProfileRepository.requestMobileChange` | `MockProfileRepository.requestMobileChange` | `ProfileScreen` | `profile_test.dart` | complete |
 | 17 | `POST /users/me/mobile-change/verify` | `DioProfileRepository.verifyMobileChange` | `MockProfileRepository.verifyMobileChange` | `ProfileScreen` | `profile_test.dart` | complete |
-| 18 | `POST /users/me/profile-photo` | `DioUserRepository.uploadProfilePhoto`, `DioRegistrationRepository.uploadProfilePhoto` | `MockUserRepository.uploadProfilePhoto`, `MockRegistrationRepository.uploadProfilePhoto` | No picker UI (`image_picker` missing) | `auth_registration_dio_test.dart`, `users_counsellor_test.dart` | no UI |
-| 19 | `PUT /users/me/break` | — | — | — | — | missing |
-| 20 | `POST /residence-status-requests` | — | — | — | — | missing |
-| 21 | `GET /residence-status-requests/me` | — | — | — | — | missing |
-| 22 | `DELETE /residence-status-requests/{id}` | — | — | — | — | missing |
+| 18 | `POST /users/me/profile-photo` | `DioUserRepository.uploadProfilePhoto`, `DioRegistrationRepository.uploadProfilePhoto` | `MockUserRepository.uploadProfilePhoto`, `MockRegistrationRepository.uploadProfilePhoto` | `ProfileScreen` (`showProfilePhotoPickerSheet` via `image_picker`) | `auth_registration_dio_test.dart`, `users_counsellor_test.dart`, `profile_photo_picker_test.dart` | complete |
+| 19 | `PUT /users/me/break` | `DioUserRepository.toggleOnBreak` | `MockUserRepository.toggleOnBreak` | `ProfileScreen` (`DevoteeRequestsCard`) | `devotee_gaps_dio_test.dart` | complete |
+| 20 | `POST /residence-status-requests` | `DioUserRepository.createResidenceStatusRequest` | `MockUserRepository.createResidenceStatusRequest` | `ProfileScreen` (`DevoteeRequestsCard`) | `devotee_gaps_dio_test.dart` | complete |
+| 21 | `GET /residence-status-requests/me` | `DioUserRepository.fetchMyResidenceStatusRequests` | `MockUserRepository.fetchMyResidenceStatusRequests` | `ProfileScreen` (`DevoteeRequestsCard`) | `devotee_gaps_dio_test.dart` | complete |
+| 22 | `DELETE /residence-status-requests/{id}` | `DioUserRepository.withdrawResidenceStatusRequest` | `MockUserRepository.withdrawResidenceStatusRequest` | `ProfileScreen` (`DevoteeRequestsCard`) | `devotee_gaps_dio_test.dart` | complete |
 | 23 | `PUT /users/me/notification-settings` | `DioUserRepository.updateNotificationSettings`, `DioProfileRepository.updateNotificationSettings` | `MockUserRepository.updateNotificationSettings` | `ProfileScreen` | `users_counsellor_test.dart` | complete |
 | 24 | `GET /centres` | `DioCentreRepository.fetchCentres` | `MockCentreRepository.fetchCentres` | `RegistrationScreen`, `ProfileScreen` | `centres_groups_test.dart` | complete |
 | 25 | `GET /centres/{id}` | `DioCentreRepository.fetchCentreDetail` | `MockCentreRepository.fetchCentreDetail` | — | `centres_groups_test.dart` | no UI |
@@ -35,7 +37,7 @@
 | 28 | `POST /counsellor-change-requests` | `DioCounsellorRepository.createRequest`, `DioProfileRepository.requestCounsellorChange` | `MockCounsellorRepository.createRequest` | `ProfileScreen` | `users_counsellor_test.dart`, `profile_test.dart` | complete |
 | 29 | `GET /counsellor-change-requests/me` | `DioCounsellorRepository.fetchMyRequests`, `DioProfileRepository.fetchMyCounsellorChangeRequests` | `MockCounsellorRepository.fetchMyRequests` | `ProfileScreen` | `users_counsellor_test.dart`, `profile_test.dart` | complete |
 | 30 | `GET /counsellor-change-requests/pending` | `DioCounsellorRepository.fetchPendingRequests` | `MockCounsellorRepository.fetchPendingRequests` | — | `users_counsellor_test.dart` | no UI |
-| 31 | `DELETE /counsellor-change-requests/{id}` | `DioCounsellorRepository.withdrawRequest` | `MockCounsellorRepository.withdrawRequest` | — | `users_counsellor_test.dart` | no UI |
+| 31 | `DELETE /counsellor-change-requests/{id}` | `DioCounsellorRepository.withdrawChangeRequest` | `MockCounsellorRepository.withdrawChangeRequest` | `ProfileScreen` (Withdraw button on pending) | `users_counsellor_test.dart` | complete |
 | 32 | `POST /counsellor-change-requests/{id}/decision` | `DioCounsellorRepository.decideRequest` | `MockCounsellorRepository.decideRequest` | — (uses `/preacher/requests/{id}/decision`) | `users_counsellor_test.dart` | no UI |
 | 33 | `GET /sadhana/me/current-week` | `DioSadhanaRepository.fetchCurrentWeek` | `MockSadhanaRepository.fetchCurrentWeek` | `SadhanaHomeScreen` | `sadhana_test.dart`, `sadhana_v04_test.dart` | complete |
 | 34 | `GET /sadhana/me/weeks/{weekStartDate}` | `DioSadhanaRepository.fetchWeek` | `MockSadhanaRepository.fetchWeek` | `SadhanaHomeScreen` | `sadhana_test.dart`, `sadhana_v04_test.dart` | complete |
@@ -59,7 +61,7 @@
 | 52 | `GET /seva/roster/weekly` | `DioSevaRepository.fetchWeeklyRoster` | `MockSevaRepository.fetchWeeklyRoster` | `SevaHomeScreen`, `SevaDayDetailScreen` | `seva_test.dart`, `seva_dio_test.dart` | complete |
 | 53 | `GET /seva/assignments/me` | `DioSevaRepository.fetchMyAssignments` | `MockSevaRepository.fetchMyAssignments` | `SevaHomeScreen` | `seva_test.dart`, `seva_dio_test.dart` | complete |
 | 54 | `GET /seva/assignments/{id}` | `DioSevaRepository.fetchAssignmentDetail` | `MockSevaRepository.fetchAssignmentDetail` | `SevaAssignmentDetailScreen` | `seva_test.dart`, `seva_dio_test.dart` | complete |
-| 55 | `GET /seva/assignments/{id}/history` | — | — | — | — | missing |
+| 55 | `GET /seva/assignments/{id}/history` | `DioSevaRepository.fetchAssignmentHistory` | `MockSevaRepository.fetchAssignmentHistory` | `SevaAssignmentDetailScreen` | `devotee_gaps_dio_test.dart` | complete |
 | 56 | `GET /seva/assignments/{id}/replacement-candidates` | `DioSevaRepository.fetchReplacementCandidates` | `MockSevaRepository.fetchReplacementCandidates` | `SevaAssignmentDetailScreen` | `seva_dio_test.dart` | complete |
 | 57 | `POST /seva/assignments/{id}/replacement-requests` | `DioSevaRepository.createReplacementRequest` | `MockSevaRepository.createReplacementRequest` | `SevaAssignmentDetailScreen` | `seva_dio_test.dart` | complete |
 | 58 | `GET /seva/replacement-requests/incoming` | `DioSevaRepository.fetchIncomingReplacements` | `MockSevaRepository.fetchIncomingReplacements` | `SevaHomeScreen` | `seva_dio_test.dart` | complete |
@@ -81,19 +83,19 @@
 | 74 | `POST /preacher/requests/{id}/decision` | `DioPreacherRepository.decideRequest` | `MockPreacherRepository.decideRequest` | `PreacherDashboardScreen` | `preacher_test.dart`, `preacher_dio_test.dart` | complete |
 | 75 | `GET /preacher/onboarding/pending` | `DioPreacherRepository.fetchPendingOnboarding` | `MockPreacherRepository.fetchPendingOnboarding` | `PreacherDashboardScreen` | `preacher_test.dart`, `preacher_dio_test.dart` | complete |
 | 76 | `POST /preacher/onboarding/{id}/decision` | `DioPreacherRepository.decideOnboarding` | `MockPreacherRepository.decideOnboarding` | `PreacherDashboardScreen` | `preacher_test.dart`, `preacher_dio_test.dart` | complete |
-| 77 | `GET /preacher/devotees/{devoteeId}/sadhana` | — | — | — | — | missing |
-| 78 | `GET /preacher/devotees/{devoteeId}/seva` | — | — | — | — | missing |
-| 79 | `POST /preacher/counselees/{id}/promote` | — | — | — | — | missing |
-| 80 | `GET /preacher/residence-status-requests/pending` | — | — | — | — | missing |
-| 81 | `POST /preacher/residence-status-requests/{id}/decision` | — | — | — | — | missing |
+| 77 | `GET /preacher/devotees/{devoteeId}/sadhana` | `DioPreacherRepository.fetchDevoteeSadhanaHistory` | `MockPreacherRepository.fetchDevoteeSadhanaHistory` | `PreacherDashboardScreen` (read-only sheet) | `preacher_dio_test.dart` | complete |
+| 78 | `GET /preacher/devotees/{devoteeId}/seva` | `DioPreacherRepository.fetchDevoteeSevaHistory` | `MockPreacherRepository.fetchDevoteeSevaHistory` | `PreacherDashboardScreen` (read-only sheet) | `preacher_dio_test.dart` | complete |
+| 79 | `POST /preacher/counselees/{id}/promote` | `DioPreacherRepository.promoteCounselee` | `MockPreacherRepository.promoteCounselee` | `PreacherDashboardScreen` (Promote Group sheet) | `preacher_dio_test.dart` | complete |
+| 80 | `GET /preacher/residence-status-requests/pending` | `DioPreacherRepository.fetchPendingResidenceStatusRequests` | `MockPreacherRepository.fetchPendingResidenceStatusRequests` | `PreacherDashboardScreen` | `preacher_dio_test.dart` | complete |
+| 81 | `POST /preacher/residence-status-requests/{id}/decision` | `DioPreacherRepository.decideResidenceStatusRequest` | `MockPreacherRepository.decideResidenceStatusRequest` | `PreacherDashboardScreen` (`showAppDecisionSheet`) | `preacher_dio_test.dart` | complete |
 | 82 | `GET /im/dashboard` | `DioImRepository.fetchDashboard` | `MockImRepository.fetchDashboard` | `ImDashboardScreen` | `im_test.dart`, `im_dio_test.dart` | complete |
 | 83 | `GET /im/seva/day` | `DioImRepository.fetchDayTable` | `MockImRepository.fetchDayTable` | `ImDashboardScreen` | `im_dio_test.dart` | complete |
 | 84 | `POST /im/seva/assignments` | `DioImRepository.createAssignment` | `MockImRepository.createAssignment` | `ImDashboardScreen` | `im_test.dart`, `im_dio_test.dart` | complete |
 | 85 | `PATCH /im/seva/assignments/{id}` | `DioImRepository.updateAssignment` | `MockImRepository.updateAssignment` | `ImDashboardScreen` | `im_test.dart`, `im_dio_test.dart` | complete |
 | 86 | `GET /im/devotees` | `DioImRepository.fetchDevotees` | `MockImRepository.fetchDevotees` | `ImDashboardScreen` | `im_dio_test.dart` | complete |
-| 87 | `POST /im/devotees/{id}/break/end` | `DioImRepository.endDevoteeBreak` | `MockImRepository.endDevoteeBreak` | Verify in Step 2d | `im_dio_test.dart` | no UI |
-| 88 | `POST /im/seva/custom` | `DioImRepository.createCustomSeva` | `MockImRepository.createCustomSeva` | Verify in Step 2d | `im_dio_test.dart` | no UI |
-| 89 | `PATCH /im/seva/custom/{id}` | `DioImRepository.updateCustomSeva` | `MockImRepository.updateCustomSeva` | Verify in Step 2d | `im_dio_test.dart` | no UI |
+| 87 | `POST /im/devotees/{id}/break/end` | `DioImRepository.endDevoteeBreak` | `MockImRepository.endDevoteeBreak` | `ImDashboardScreen` (End Break button) | `im_dio_test.dart` | complete |
+| 88 | `POST /im/seva/custom` | `DioImRepository.createCustomSeva` | `MockImRepository.createCustomSeva` | `ImDashboardScreen` (New Custom Seva dialog) | `im_dio_test.dart` | complete |
+| 89 | `PATCH /im/seva/custom/{id}` | `DioImRepository.updateCustomSeva` | `MockImRepository.updateCustomSeva` | `ImDashboardScreen` (Edit / Close dialog) | `im_dio_test.dart` | complete |
 | 90 | `GET /im/seva/completions/pending` | `DioImRepository.fetchPendingCompletions` | `MockImRepository.fetchPendingCompletions` | `ImDashboardScreen` | `im_test.dart`, `im_dio_test.dart` | complete |
 | 91 | `POST /im/seva/completions/{id}/decision` | `DioImRepository.decideCompletion` | `MockImRepository.decideCompletion` | `ImDashboardScreen` | `im_test.dart`, `im_dio_test.dart` | complete |
 | 92 | `GET /im/seva/shortages` | `DioImRepository.fetchShortages` | `MockImRepository.fetchShortages` | `ImDashboardScreen` | `im_test.dart`, `im_dio_test.dart` | complete |
@@ -101,18 +103,18 @@
 | 94 | `POST /im/appointments/resign` | `DioImRepository.resignAppointment` | `MockImRepository.resignAppointment` | `ImDashboardScreen` | `im_test.dart`, `im_dio_test.dart` | complete |
 | 95 | `GET /im/appointments/current` | `DioImRepository.fetchCurrentAppointment` | `MockImRepository.fetchCurrentAppointment` | `ImDashboardScreen` | `im_dio_test.dart` | complete |
 | 96 | `GET /im/appointments/history` | `DioImRepository.fetchAppointmentHistory` | `MockImRepository.fetchAppointmentHistory` | `ImDashboardScreen` | `im_dio_test.dart` | complete |
-| 97 | `POST /im/appointments` | `DioImRepository.createAppointment` | `MockImRepository.createAppointment` | Verify in Step 2d | `im_dio_test.dart` | no UI |
-| 98 | `POST /im/appointments/{id}/terminate` | `DioImRepository.terminateAppointment` | `MockImRepository.terminateAppointment` | Verify in Step 2d | `im_dio_test.dart` | no UI |
+| 97 | `POST /im/appointments` | `DioImRepository.appointIm` | `MockImRepository.appointIm` | `ImDashboardScreen` (Appoint New IM dialog) | `im_dio_test.dart` | complete |
+| 98 | `POST /im/appointments/{id}/terminate` | `DioImRepository.terminateAppointment` | `MockImRepository.terminateAppointment` | `ImDashboardScreen` (Terminate dialog) | `im_dio_test.dart` | complete |
 | 99 | `GET /notifications` | `DioNotificationRepository.fetchNotifications` | `MockNotificationRepository.fetchNotifications` | `NotificationsScreen` | `notifications_test.dart`, `notifications_dio_test.dart` | complete |
 | 100 | `GET /notifications/unread-count` | `DioNotificationRepository.fetchUnreadCount` | `MockNotificationRepository.fetchUnreadCount` | `NotificationsScreen`, AppBar badge | `notifications_test.dart`, `notifications_dio_test.dart` | complete |
 | 101 | `PATCH /notifications/{id}/read` | `DioNotificationRepository.markAsRead` | `MockNotificationRepository.markAsRead` | `NotificationsScreen` | `notifications_test.dart`, `notifications_dio_test.dart` | complete |
 | 102 | `PATCH /notifications/read-all` | `DioNotificationRepository.markAllAsRead` | `MockNotificationRepository.markAllAsRead` | `NotificationsScreen` | `notifications_test.dart`, `notifications_dio_test.dart` | complete |
 | 103 | `POST /devices/fcm-token` | `DioNotificationRepository.registerFcmToken` | `MockNotificationRepository.registerFcmToken` | `FcmService` (real mode) | `notifications_dio_test.dart` | complete |
 | 104 | `DELETE /devices/fcm-token` | `DioNotificationRepository.deleteFcmToken` | `MockNotificationRepository.deleteFcmToken` | `FcmService` (sign-out) | `notifications_dio_test.dart` | complete |
-| 105 | `POST /centre-transfer-requests` | In `ProfileRepository` (no dedicated module) | In `MockProfileRepository` | `ProfileScreen` (move to `centre_transfer`) | `profile_test.dart` | no Dio (split module) |
-| 106 | `GET /centre-transfer-requests/me` | In `ProfileRepository` (no dedicated module) | In `MockProfileRepository` | `ProfileScreen` (move to `centre_transfer`) | `profile_test.dart` | no Dio (split module) |
-| 107 | `GET /centre-transfer-requests/pending` | — | — | — | — | missing |
-| 108 | `POST /centre-transfer-requests/{id}/decision` | — | — | — | — | missing |
-| 109 | `GET /users/me/centre-history` | In `ProfileRepository` (no dedicated module) | In `MockProfileRepository` | `ProfileScreen` (move to `centre_transfer`) | `profile_test.dart` | no Dio (split module) |
+| 105 | `POST /centre-transfer-requests` | `DioCentreTransferRepository.createTransferRequest` | `MockCentreTransferRepository.createTransferRequest` | `ProfileScreen` (also in `centre_transfer`) | `profile_test.dart`, `centre_transfer_dio_test.dart` | complete |
+| 106 | `GET /centre-transfer-requests/me` | `DioCentreTransferRepository.fetchMyTransferRequests` | `MockCentreTransferRepository.fetchMyTransferRequests` | `ProfileScreen` (also in `centre_transfer`) | `profile_test.dart`, `centre_transfer_dio_test.dart` | complete |
+| 107 | `GET /centre-transfer-requests/pending` | `DioCentreTransferRepository.fetchPendingTransferRequests` | `MockCentreTransferRepository.fetchPendingTransferRequests` | `PreacherDashboardScreen` (`CentreTransferPendingSection`) | `centre_transfer_dio_test.dart` | complete |
+| 108 | `POST /centre-transfer-requests/{id}/decision` | `DioCentreTransferRepository.decideTransferRequest` | `MockCentreTransferRepository.decideTransferRequest` | `PreacherDashboardScreen` (`CentreTransferPendingSection`) | `centre_transfer_dio_test.dart` | complete |
+| 109 | `GET /users/me/centre-history` | `DioCentreTransferRepository.fetchMyCentreHistory` | `MockCentreTransferRepository.fetchMyCentreHistory` | `ProfileScreen` (also in `centre_transfer`) | `profile_test.dart`, `centre_transfer_dio_test.dart` | complete |
 
-*(Note: `POST/GET /centre-transfer-requests` and `GET /users/me/centre-history` currently live inside `DioProfileRepository` rather than a dedicated `lib/features/centre_transfer` module — Step 2c extracts and completes all 5 endpoints there.)*
+*(Remaining gaps documented honestly: `POST /registrations/preachers` preacher self-registration UI, `GET /centres/{id}` detail sheet, and `GET/POST /counsellor-change-requests/pending` & `/{id}/decision` standalone UI — preachers currently decide counsellor-change requests via `/preacher/requests/{id}/decision`.)*

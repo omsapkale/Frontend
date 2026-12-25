@@ -24,6 +24,7 @@ import '../data/profile_dtos.dart';
 import '../domain/profile_models.dart';
 import 'devotee_requests_card.dart';
 import 'profile_controller.dart';
+import 'profile_photo_picker_sheet.dart';
 
 /// User Profile, Mobile Change OTP, Counsellor Change & Proposed Centre Transfer.
 ///
@@ -268,6 +269,17 @@ class _OverviewSection extends ConsumerWidget {
                         : () => _showEditProfileSheet(
                               context: context,
                               profile: profile,
+                            ),
+                  ),
+                  AppSecondaryButton(
+                    label: 'Change Photo',
+                    icon: Icons.photo_camera_outlined,
+                    expand: false,
+                    onPressed: state.isMutating
+                        ? null
+                        : () => showProfilePhotoPickerSheet(
+                              context: context,
+                              ref: ref,
                             ),
                   ),
                   AppSecondaryButton(

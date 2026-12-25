@@ -4,6 +4,7 @@ import '../../../core/config/app_env.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/utils/server_clock.dart';
 import '../../../shared/models/decision_request.dart';
+import '../../profile/domain/profile_models.dart';
 import '../domain/seva_models.dart';
 import 'dio_seva_repository.dart';
 import 'mock_seva_repository.dart';
@@ -106,6 +107,11 @@ abstract interface class SevaRepository {
   /// `POST /seva/replacement-requests/{id}/cancel` (`FeatureFlags.sevaPeerReplacement`)
   Future<SevaResult<SevaReplacementRequestData>> cancelReplacement(
     String requestId,
+  );
+
+  /// `GET /seva/assignments/{id}/history`
+  Future<SevaResult<List<AuditHistoryItem>>> fetchAssignmentHistory(
+    String assignmentId,
   );
 }
 

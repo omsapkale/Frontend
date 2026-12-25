@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/app_env.dart';
 import '../../../core/network/dio_client.dart';
+import '../../profile/domain/profile_models.dart';
 import '../domain/registration_models.dart';
 import 'dio_registration_repository.dart';
 import 'mock_registration_repository.dart';
@@ -47,6 +48,11 @@ abstract interface class RegistrationRepository {
     required String contentType,
     String? verificationToken,
   });
+
+  /// `GET /registrations/{id}/history` (`FeatureFlags.registrationHistory`)
+  Future<RegistrationResult<List<AuditHistoryItem>>> fetchRegistrationHistory(
+    String registrationId,
+  );
 
   /// Returns the latest client draft as a fallback for pre-filling rejected
   /// resubmissions when `GET /users/me` data is unavailable (e.g. 403 fallback).

@@ -6,6 +6,7 @@ import '../../../core/network/app_failure.dart';
 import '../../../core/network/problem_detail.dart';
 import '../../../core/utils/date_time_utils.dart';
 import '../../../shared/models/decision_request.dart';
+import '../../profile/domain/profile_models.dart';
 import '../domain/seva_models.dart';
 import 'seva_dtos.dart';
 import 'seva_repository.dart';
@@ -586,6 +587,50 @@ class DioSevaRepository implements SevaRepository {
       );
     } catch (_) {
       return const SevaError<SevaReplacementRequestData>(UnexpectedFailure());
+    }
+  }
+
+  @override
+  Future<SevaResult<List<AuditHistoryItem>>> fetchAssignmentHistory(
+    String assignmentId,
+  ) async {
+    try {
+      final response = await _dio.get<Map<String, dynamic>>(
+        '/seva/assignments/$assignmentId/history',
+      );
+      final body = response.data;
+      if (body == null) {
+        return const SevaError<List<AuditHistoryItem>>(
+          ServerFailure(message: 'Empty response from assignment history.'),
+        );
+      }
+      final wrapped = ApiResponse<List<AuditHistoryItem>>.fromJson(
+        body,
+        (raw) => (raw as List<dynamic>? ?? const <dynamic>[])
+            .whereType<Map<String, dynamic>>()
+            .map(
+              (m) => AuditHistoryItem(
+                id: m['id'] as String? ?? '',
+                action: m['action'] as String? ?? '',
+                actorId: m['actorId'] as String? ?? '',
+                actorName: m['actorName'] as String?,
+                previousValue: m['previousValue']?.toString(),
+                newValue: m['newValue']?.toString(),
+                reason: m['reason'] as String?,
+                timestamp: AppDateTimeUtils.parseUtcTimestamp(
+                  m['timestamp'] as String,
+                ),
+              ),
+            )
+            .toList(growable: false),
+      );
+      return SevaSuccess<List<AuditHistoryItem>>(wrapped.data);
+    } on DioException catch (err) {
+      return SevaError<List<AuditHistoryItem>>(
+        AppFailure.fromDioException(err),
+      );
+    } catch (_) {
+      return const SevaError<List<AuditHistoryItem>>(UnexpectedFailure());
     }
   }
 }

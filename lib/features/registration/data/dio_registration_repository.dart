@@ -5,6 +5,8 @@ import 'package:dio/dio.dart';
 import '../../../core/network/api_response.dart';
 import '../../../core/network/app_failure.dart';
 import '../../../core/network/problem_detail.dart';
+import '../../../core/utils/date_time_utils.dart';
+import '../../profile/domain/profile_models.dart';
 import '../domain/registration_models.dart';
 import 'registration_dtos.dart';
 import 'registration_repository.dart';
@@ -278,6 +280,52 @@ class DioRegistrationRepository implements RegistrationRepository {
       return RegistrationError<String>(AppFailure.fromDioException(err));
     } catch (_) {
       return const RegistrationError<String>(UnexpectedFailure());
+    }
+  }
+
+  @override
+  Future<RegistrationResult<List<AuditHistoryItem>>> fetchRegistrationHistory(
+    String registrationId,
+  ) async {
+    try {
+      final response = await _dio.get<Map<String, dynamic>>(
+        '/registrations/$registrationId/history',
+      );
+      final body = response.data;
+      if (body == null) {
+        return const RegistrationError<List<AuditHistoryItem>>(
+          ServerFailure(message: 'Empty response from registration history.'),
+        );
+      }
+      final wrapped = ApiResponse<List<AuditHistoryItem>>.fromJson(
+        body,
+        (raw) => (raw as List<dynamic>? ?? const <dynamic>[])
+            .whereType<Map<String, dynamic>>()
+            .map(
+              (m) => AuditHistoryItem(
+                id: m['id'] as String? ?? '',
+                action: m['action'] as String? ?? '',
+                actorId: m['actorId'] as String? ?? '',
+                actorName: m['actorName'] as String?,
+                previousValue: m['previousValue']?.toString(),
+                newValue: m['newValue']?.toString(),
+                reason: m['reason'] as String?,
+                timestamp: AppDateTimeUtils.parseUtcTimestamp(
+                  m['timestamp'] as String,
+                ),
+              ),
+            )
+            .toList(growable: false),
+      );
+      return RegistrationSuccess<List<AuditHistoryItem>>(wrapped.data);
+    } on DioException catch (err) {
+      return RegistrationError<List<AuditHistoryItem>>(
+        AppFailure.fromDioException(err),
+      );
+    } catch (_) {
+      return const RegistrationError<List<AuditHistoryItem>>(
+        UnexpectedFailure(),
+      );
     }
   }
 

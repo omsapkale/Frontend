@@ -9,6 +9,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_time_utils.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../../profile/domain/profile_models.dart';
 import '../data/seva_dtos.dart';
 import '../data/seva_repository.dart';
 import '../domain/seva_models.dart';
@@ -284,6 +285,66 @@ class SevaAssignmentDetailScreen extends ConsumerWidget {
                       );
                     },
                   ),
+                const SizedBox(height: AppSpacing.md),
+                Text('Assignment History', style: textTheme.titleMedium),
+                const SizedBox(height: AppSpacing.xs),
+                FutureBuilder<SevaResult<List<AuditHistoryItem>>>(
+                  future: ref
+                      .read(sevaRepositoryProvider)
+                      .fetchAssignmentHistory(assignment.id),
+                  builder: (ctx, snap) {
+                    if (!snap.hasData) {
+                      return const AppSkeletonList(
+                        itemCount: 1,
+                        itemHeight: 60,
+                        semanticLabel: 'Loading assignment history',
+                      );
+                    }
+                    final res = snap.data!;
+                    if (res is SevaError<List<AuditHistoryItem>>) {
+                      return AppBentoCard(
+                        child: Text(res.failure.message),
+                      );
+                    }
+                    final events =
+                        (res as SevaSuccess<List<AuditHistoryItem>>).value;
+                    if (events.isEmpty) {
+                      return const AppBentoCard(
+                        child: Text('No workflow history recorded yet.'),
+                      );
+                    }
+                    return Column(
+                      children: [
+                        for (final h in events) ...[
+                          AppBentoCard(
+                            radius: AppRadius.cardSm,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  h.action,
+                                  style: textTheme.titleSmall,
+                                ),
+                                Text(
+                                  '${h.actorName ?? 'System'} • ${AppDateTimeUtils.formatDateTimeIst(h.timestamp)}',
+                                  style: textTheme.bodySmall?.copyWith(
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                                if (h.reason != null && h.reason!.isNotEmpty)
+                                  Text(
+                                    h.reason!,
+                                    style: textTheme.bodySmall,
+                                  ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                        ],
+                      ],
+                    );
+                  },
+                ),
               ],
             ),
           ),

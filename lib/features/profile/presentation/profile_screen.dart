@@ -18,8 +18,11 @@ import '../../../core/utils/responsive.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../auth/data/auth_dtos.dart';
 import '../../auth/data/auth_repository.dart';
+import '../../counsellor/data/counsellor_repository.dart';
+import '../../counsellor/domain/counsellor_models.dart';
 import '../data/profile_dtos.dart';
 import '../domain/profile_models.dart';
+import 'devotee_requests_card.dart';
 import 'profile_controller.dart';
 
 /// User Profile, Mobile Change OTP, Counsellor Change & Proposed Centre Transfer.
@@ -489,6 +492,7 @@ class _RequestsSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const DevoteeRequestsCard(),
         // Counsellor Change
         Wrap(
           spacing: AppSpacing.sm,
@@ -596,6 +600,56 @@ class _RequestsSection extends ConsumerWidget {
                         'Decision note: ${req.decisionReason}',
                         style: textTheme.bodyMedium?.copyWith(
                           color: colorScheme.error,
+                        ),
+                      ),
+                    ],
+                    if (req.status == CounsellorChangeStatus.pending) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      TextButton.icon(
+                        onPressed: state.isMutating
+                            ? null
+                            : () async {
+                                final confirmed =
+                                    await showAppConfirmationDialog(
+                                  context: context,
+                                  title: 'Withdraw Request?',
+                                  message:
+                                      'Withdraw this pending counsellor-change request?',
+                                  confirmLabel: 'Withdraw',
+                                  isDestructive: true,
+                                );
+                                if (!confirmed || !context.mounted) return;
+                                final res = await ref
+                                    .read(counsellorRepositoryProvider)
+                                    .withdrawChangeRequest(req.id);
+                                if (!context.mounted) return;
+                                if (res is CounsellorSuccess<void>) {
+                                  await ref
+                                      .read(profileControllerProvider.notifier)
+                                      .refresh();
+                                }
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      switch (res) {
+                                        CounsellorSuccess() =>
+                                          'Counsellor-change request withdrawn.',
+                                        CounsellorError(:final failure) =>
+                                          failure.message,
+                                      },
+                                    ),
+                                  ),
+                                );
+                              },
+                        icon: Icon(
+                          Icons.delete_outline,
+                          size: 18,
+                          color: colorScheme.error,
+                        ),
+                        label: Text(
+                          'Withdraw Request',
+                          style: TextStyle(color: colorScheme.error),
                         ),
                       ),
                     ],

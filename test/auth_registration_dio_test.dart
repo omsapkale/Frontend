@@ -10,6 +10,7 @@ import 'package:sadhna_tracker/core/router/app_router.dart';
 import 'package:sadhna_tracker/core/router/app_routes.dart';
 import 'package:sadhna_tracker/core/session/session_controller.dart';
 import 'package:sadhna_tracker/core/session/session_models.dart';
+import 'package:sadhna_tracker/features/preacher/domain/preacher_models.dart';
 import 'package:sadhna_tracker/features/auth/data/auth_dtos.dart';
 import 'package:sadhna_tracker/features/auth/data/auth_repository.dart';
 import 'package:sadhna_tracker/features/auth/data/dio_auth_repository.dart';
@@ -532,5 +533,24 @@ class _StubUserRepository implements UserRepository {
     required String filename,
     required String contentType,
   }) =>
+      throw UnimplementedError();
+
+  @override
+  Future<UserResult<ApiUserProfile>> toggleOnBreak({required bool onBreak}) =>
+      throw UnimplementedError();
+
+  @override
+  Future<UserResult<ResidenceStatusChangeItem>> createResidenceStatusRequest({
+    required ResidenceStatus requestedStatus,
+    String? reason,
+  }) =>
+      throw UnimplementedError();
+
+  @override
+  Future<UserResult<List<ResidenceStatusChangeItem>>>
+      fetchMyResidenceStatusRequests() => throw UnimplementedError();
+
+  @override
+  Future<UserResult<void>> withdrawResidenceStatusRequest(String requestId) =>
       throw UnimplementedError();
 }

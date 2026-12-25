@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/config/app_env.dart';
+import '../../../core/config/feature_flags.dart';
 import '../../../core/constants/app_tokens.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/session/session_controller.dart';
@@ -14,6 +15,7 @@ import '../../../core/utils/responsive.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../auth/data/auth_dtos.dart';
 import '../../auth/data/auth_repository.dart';
+import '../../profile/domain/profile_models.dart';
 import '../data/registration_repository.dart';
 import '../domain/registration_models.dart';
 
@@ -275,6 +277,104 @@ class _AccountStatusScreenState extends ConsumerState<AccountStatusScreen> {
                                 isLoading: _isLoading,
                                 onPressed: _loadStatus,
                               ),
+                              if (FeatureFlags.registrationHistory &&
+                                  _record != null) ...[
+                                const SizedBox(height: AppSpacing.xs),
+                                AppSecondaryButton(
+                                  label: 'View Decision History',
+                                  icon: Icons.history_outlined,
+                                  onPressed: () {
+                                    final regId = _record!.id;
+                                    final future = ref
+                                        .read(registrationRepositoryProvider)
+                                        .fetchRegistrationHistory(regId);
+                                    showModalBottomSheet<void>(
+                                      context: context,
+                                      useSafeArea: true,
+                                      builder: (sheetCtx) => Padding(
+                                        padding:
+                                            const EdgeInsets.all(AppSpacing.md),
+                                        child: FutureBuilder<
+                                            RegistrationResult<
+                                                List<AuditHistoryItem>>>(
+                                          future: future,
+                                          builder: (ctx, snap) {
+                                            if (!snap.hasData) {
+                                              return const AppSkeletonList(
+                                                itemCount: 2,
+                                                itemHeight: 64,
+                                                semanticLabel:
+                                                    'Loading decision history',
+                                              );
+                                            }
+                                            final res = snap.data!;
+                                            if (res is RegistrationError<
+                                                List<AuditHistoryItem>>) {
+                                              return AppErrorState(
+                                                message: res.failure.message,
+                                                isOffline:
+                                                    res.failure.isOffline,
+                                                onRetry: () =>
+                                                    Navigator.of(sheetCtx)
+                                                        .pop(),
+                                              );
+                                            }
+                                            final items = (res
+                                                    as RegistrationSuccess<
+                                                        List<AuditHistoryItem>>)
+                                                .value;
+                                            return SingleChildScrollView(
+                                              child: Column(
+                                                mainAxisSize: MainAxisSize.min,
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.stretch,
+                                                children: [
+                                                  Text(
+                                                    'Registration History',
+                                                    style: ctx
+                                                        .textTheme.titleLarge,
+                                                  ),
+                                                  const SizedBox(
+                                                    height: AppSpacing.sm,
+                                                  ),
+                                                  for (final h in items) ...[
+                                                    Text(
+                                                      '${h.action}${h.newValue != null ? ' → ${h.newValue}' : ''}',
+                                                      style: ctx
+                                                          .textTheme.titleSmall,
+                                                    ),
+                                                    Text(
+                                                      '${h.actorName ?? 'System'} • ${AppDateTimeUtils.formatDateTimeIst(h.timestamp)}',
+                                                      style: ctx
+                                                          .textTheme.bodySmall,
+                                                    ),
+                                                    if (h.reason != null &&
+                                                        h.reason!.isNotEmpty)
+                                                      Text(
+                                                        h.reason!,
+                                                        style: ctx.textTheme
+                                                            .bodySmall,
+                                                      ),
+                                                    const SizedBox(
+                                                      height: AppSpacing.sm,
+                                                    ),
+                                                  ],
+                                                  AppSecondaryButton(
+                                                    label: 'Close',
+                                                    onPressed: () =>
+                                                        Navigator.of(sheetCtx)
+                                                            .pop(),
+                                                  ),
+                                                ],
+                                              ),
+                                            );
+                                          },
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                              ],
                               if (kDebugMode && AppEnv.useMock) ...[
                                 const SizedBox(height: AppSpacing.xs),
                                 AppPrimaryButton(

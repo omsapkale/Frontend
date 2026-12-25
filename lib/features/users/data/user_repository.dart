@@ -4,12 +4,17 @@ import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/config/app_env.dart';
+import '../../../core/config/feature_flags.dart';
 import '../../../core/network/api_response.dart';
 import '../../../core/network/app_failure.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../core/network/problem_detail.dart';
+import '../../../core/session/session_models.dart';
 import '../../centres/domain/centre_models.dart';
 import '../../counsellor/domain/counsellor_models.dart';
 import '../../groups/domain/group_models.dart';
+import '../../preacher/data/preacher_dtos.dart';
+import '../../preacher/domain/preacher_models.dart';
 import '../../registration/data/dio_registration_repository.dart';
 import '../domain/user_models.dart';
 
@@ -36,6 +41,22 @@ abstract interface class UserRepository {
     required String filename,
     required String contentType,
   });
+
+  /// `PUT /users/me/break` (`FeatureFlags.userOnBreak`)
+  Future<UserResult<ApiUserProfile>> toggleOnBreak({required bool onBreak});
+
+  /// `POST /residence-status-requests` (`FeatureFlags.residenceStatusRequests`)
+  Future<UserResult<ResidenceStatusChangeItem>> createResidenceStatusRequest({
+    required ResidenceStatus requestedStatus,
+    String? reason,
+  });
+
+  /// `GET /residence-status-requests/me` (`FeatureFlags.residenceStatusRequests`)
+  Future<UserResult<List<ResidenceStatusChangeItem>>>
+      fetchMyResidenceStatusRequests();
+
+  /// `DELETE /residence-status-requests/{id}` (`FeatureFlags.residenceStatusRequests`)
+  Future<UserResult<void>> withdrawResidenceStatusRequest(String requestId);
 }
 
 class MockUserRepository implements UserRepository {
@@ -67,6 +88,9 @@ class MockUserRepository implements UserRepository {
     accountStatus: 'ACTIVE',
     createdAt: DateTime.utc(2026, 6, 1),
   );
+
+  final List<ResidenceStatusChangeItem> _residenceRequests =
+      <ResidenceStatusChangeItem>[];
 
   Future<void> _delay() async {
     if (simulatedDelay > Duration.zero) {
@@ -121,6 +145,65 @@ class MockUserRepository implements UserRepository {
     final url = 'https://mock.storage.local/profile-photos/$filename';
     _me = _me.copyWith(profilePhotoUrl: url);
     return UserSuccess<String>(url);
+  }
+
+  @override
+  Future<UserResult<ApiUserProfile>> toggleOnBreak({
+    required bool onBreak,
+  }) async {
+    await _delay();
+    _me = _me.copyWith(onBreak: onBreak);
+    return UserSuccess<ApiUserProfile>(_me);
+  }
+
+  @override
+  Future<UserResult<ResidenceStatusChangeItem>> createResidenceStatusRequest({
+    required ResidenceStatus requestedStatus,
+    String? reason,
+  }) async {
+    await _delay();
+    final item = ResidenceStatusChangeItem(
+      id: 'mock-rsr-${_residenceRequests.length + 1}',
+      userId: _me.id,
+      previousStatus: ResidenceStatus.fromApi(_me.residenceStatus),
+      requestedStatus: requestedStatus,
+      status: 'PENDING',
+      reason: reason?.trim().isEmpty ?? true ? null : reason!.trim(),
+      createdAt: DateTime.now().toUtc(),
+    );
+    _residenceRequests.insert(0, item);
+    return UserSuccess<ResidenceStatusChangeItem>(item);
+  }
+
+  @override
+  Future<UserResult<List<ResidenceStatusChangeItem>>>
+      fetchMyResidenceStatusRequests() async {
+    await _delay();
+    return UserSuccess<List<ResidenceStatusChangeItem>>(
+      List<ResidenceStatusChangeItem>.unmodifiable(_residenceRequests),
+    );
+  }
+
+  @override
+  Future<UserResult<void>> withdrawResidenceStatusRequest(
+    String requestId,
+  ) async {
+    await _delay();
+    final idx = _residenceRequests.indexWhere((r) => r.id == requestId);
+    if (idx == -1) {
+      return UserError<void>(
+        AppFailure.fromProblemDetail(
+          const ProblemDetail(
+            type: 'about:blank',
+            title: 'Not Found',
+            status: 404,
+            detail: 'Residence status request not found.',
+          ),
+        ),
+      );
+    }
+    _residenceRequests.removeAt(idx);
+    return const UserSuccess<void>(null);
   }
 }
 
@@ -267,6 +350,145 @@ class DioUserRepository implements UserRepository {
       return UserError<String>(AppFailure.fromDioException(err));
     } catch (_) {
       return const UserError<String>(UnexpectedFailure());
+    }
+  }
+
+  UserError<T> _featureDisabled<T>(String feature) => UserError<T>(
+        AppFailure.fromProblemDetail(
+          ProblemDetail(
+            type: 'about:blank',
+            title: 'Feature Disabled',
+            status: 501,
+            detail: '$feature is disabled by feature flag.',
+            code: 'FEATURE_DISABLED',
+          ),
+        ),
+      );
+
+  @override
+  Future<UserResult<ApiUserProfile>> toggleOnBreak({
+    required bool onBreak,
+  }) async {
+    if (!FeatureFlags.userOnBreak) {
+      return _featureDisabled<ApiUserProfile>('On Break toggle');
+    }
+    try {
+      final response = await _dio.put<Map<String, dynamic>>(
+        '/users/me/break',
+        data: <String, dynamic>{'onBreak': onBreak},
+      );
+      final body = response.data;
+      if (body == null) {
+        return const UserError<ApiUserProfile>(
+          ServerFailure(message: 'Empty response from On Break toggle.'),
+        );
+      }
+      final wrapped = ApiResponse<ApiUserProfile>.fromJson(
+        body,
+        (raw) => ApiUserProfile.fromJson(raw as Map<String, dynamic>),
+      );
+      return UserSuccess<ApiUserProfile>(wrapped.data);
+    } on DioException catch (err) {
+      return UserError<ApiUserProfile>(AppFailure.fromDioException(err));
+    } catch (_) {
+      return const UserError<ApiUserProfile>(UnexpectedFailure());
+    }
+  }
+
+  @override
+  Future<UserResult<ResidenceStatusChangeItem>> createResidenceStatusRequest({
+    required ResidenceStatus requestedStatus,
+    String? reason,
+  }) async {
+    if (!FeatureFlags.residenceStatusRequests) {
+      return _featureDisabled<ResidenceStatusChangeItem>(
+        'Residence status requests',
+      );
+    }
+    try {
+      final trimmed = reason?.trim();
+      final response = await _dio.post<Map<String, dynamic>>(
+        '/residence-status-requests',
+        data: <String, dynamic>{
+          'requestedStatus': requestedStatus.apiValue,
+          if (trimmed != null && trimmed.isNotEmpty) 'reason': trimmed,
+        },
+      );
+      final body = response.data;
+      if (body == null) {
+        return const UserError<ResidenceStatusChangeItem>(
+          ServerFailure(
+            message: 'Empty response from residence status request.',
+          ),
+        );
+      }
+      final wrapped = ApiResponse<ResidenceStatusChangeItem>.fromJson(
+        body,
+        (raw) =>
+            ResidenceStatusChangeItemDto.fromJson(raw as Map<String, dynamic>),
+      );
+      return UserSuccess<ResidenceStatusChangeItem>(wrapped.data);
+    } on DioException catch (err) {
+      return UserError<ResidenceStatusChangeItem>(
+        AppFailure.fromDioException(err),
+      );
+    } catch (_) {
+      return const UserError<ResidenceStatusChangeItem>(UnexpectedFailure());
+    }
+  }
+
+  @override
+  Future<UserResult<List<ResidenceStatusChangeItem>>>
+      fetchMyResidenceStatusRequests() async {
+    if (!FeatureFlags.residenceStatusRequests) {
+      return _featureDisabled<List<ResidenceStatusChangeItem>>(
+        'Residence status requests',
+      );
+    }
+    try {
+      final response =
+          await _dio.get<Map<String, dynamic>>('/residence-status-requests/me');
+      final body = response.data;
+      if (body == null) {
+        return const UserError<List<ResidenceStatusChangeItem>>(
+          ServerFailure(
+            message: 'Empty response from residence status list.',
+          ),
+        );
+      }
+      final wrapped = ApiResponse<List<ResidenceStatusChangeItem>>.fromJson(
+        body,
+        (raw) => (raw as List<dynamic>? ?? const <dynamic>[])
+            .whereType<Map<String, dynamic>>()
+            .map(ResidenceStatusChangeItemDto.fromJson)
+            .toList(growable: false),
+      );
+      return UserSuccess<List<ResidenceStatusChangeItem>>(wrapped.data);
+    } on DioException catch (err) {
+      return UserError<List<ResidenceStatusChangeItem>>(
+        AppFailure.fromDioException(err),
+      );
+    } catch (_) {
+      return const UserError<List<ResidenceStatusChangeItem>>(
+        UnexpectedFailure(),
+      );
+    }
+  }
+
+  @override
+  Future<UserResult<void>> withdrawResidenceStatusRequest(
+    String requestId,
+  ) async {
+    if (!FeatureFlags.residenceStatusRequests) {
+      return _featureDisabled<void>('Residence status requests');
+    }
+    try {
+      await _dio.delete<void>('/residence-status-requests/$requestId');
+      return const UserSuccess<void>(null);
+    } on DioException catch (err) {
+      return UserError<void>(AppFailure.fromDioException(err));
+    } catch (_) {
+      return const UserError<void>(UnexpectedFailure());
     }
   }
 }

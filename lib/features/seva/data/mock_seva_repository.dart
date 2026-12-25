@@ -3,6 +3,7 @@ import '../../../core/network/app_failure.dart';
 import '../../../core/network/problem_detail.dart';
 import '../../../core/utils/date_time_utils.dart';
 import '../../../shared/models/decision_request.dart';
+import '../../profile/domain/profile_models.dart';
 import '../domain/seva_models.dart';
 import 'seva_dtos.dart';
 import 'seva_repository.dart';
@@ -885,5 +886,22 @@ class MockSevaRepository implements SevaRepository {
     );
     _replacements[idx] = updated;
     return SevaSuccess<SevaReplacementRequestData>(updated);
+  }
+
+  @override
+  Future<SevaResult<List<AuditHistoryItem>>> fetchAssignmentHistory(
+    String assignmentId,
+  ) async {
+    await _delay();
+    return SevaSuccess<List<AuditHistoryItem>>(<AuditHistoryItem>[
+      AuditHistoryItem(
+        id: 'sa-hist-1',
+        action: 'ASSIGNED',
+        actorId: 'system',
+        actorName: 'Seva Roster',
+        newValue: 'ASSIGNED',
+        timestamp: _clock().toUtc().subtract(const Duration(days: 1)),
+      ),
+    ]);
   }
 }

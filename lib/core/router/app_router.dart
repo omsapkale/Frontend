@@ -17,6 +17,8 @@ import '../../features/seva/presentation/seva_assignment_detail_screen.dart';
 import '../../features/seva/presentation/seva_day_detail_screen.dart';
 import '../../features/seva/presentation/seva_home_screen.dart';
 import '../../features/seva/presentation/seva_request_detail_screen.dart';
+import '../config/app_config_repository.dart';
+import '../config/app_gate_screens.dart';
 import '../constants/app_tokens.dart';
 import '../session/session_controller.dart';
 import '../session/session_models.dart';
@@ -24,13 +26,37 @@ import '../utils/date_time_utils.dart';
 import 'adaptive_shell.dart';
 import 'app_routes.dart';
 
-/// Pure redirect function enforcing auth and role-based route guards.
+/// Pure redirect function enforcing app config gates, auth, limited-token,
+/// and role-based route guards.
 ///
 /// Exposed for unit testing independently of widget trees.
 String? computeAppRedirect({
   required AuthSessionState session,
   required String location,
+  bool maintenanceMode = false,
+  bool updateRequired = false,
 }) {
+  if (maintenanceMode) {
+    return location == AppRoutes.maintenancePath
+        ? null
+        : AppRoutes.maintenancePath;
+  }
+  if (updateRequired) {
+    return location == AppRoutes.updateRequiredPath
+        ? null
+        : AppRoutes.updateRequiredPath;
+  }
+
+  final isGateRoute = location == AppRoutes.maintenancePath ||
+      location == AppRoutes.updateRequiredPath;
+  if (isGateRoute) {
+    return switch (session) {
+      UnauthenticatedSession() => AppRoutes.loginPath,
+      AuthenticatedSession(:final user) =>
+        user.isActive ? AppRoutes.sadhanaPath : AppRoutes.accountStatusPath,
+    };
+  }
+
   final isPublicAuthRoute =
       location == AppRoutes.loginPath || location == AppRoutes.registerPath;
   final isAccountStatusRoute = location == AppRoutes.accountStatusPath;
@@ -73,6 +99,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     sessionControllerProvider,
     (_, _) => refreshNotifier.value++,
   );
+  ref.listen<AppConfigState>(
+    appConfigControllerProvider,
+    (_, _) => refreshNotifier.value++,
+  );
   ref.onDispose(refreshNotifier.dispose);
 
   return GoRouter(
@@ -81,12 +111,33 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     refreshListenable: refreshNotifier,
     redirect: (context, state) {
       final session = ref.read(sessionControllerProvider);
+      final appConfig = ref.read(appConfigControllerProvider);
       return computeAppRedirect(
         session: session,
         location: state.matchedLocation,
+        maintenanceMode: appConfig.maintenanceMode,
+        updateRequired: appConfig.updateRequired,
       );
     },
     routes: [
+      GoRoute(
+        name: AppRoutes.maintenanceName,
+        path: AppRoutes.maintenancePath,
+        pageBuilder: (context, state) => _fadePage(
+          context: context,
+          state: state,
+          child: const MaintenanceScreen(),
+        ),
+      ),
+      GoRoute(
+        name: AppRoutes.updateRequiredName,
+        path: AppRoutes.updateRequiredPath,
+        pageBuilder: (context, state) => _fadePage(
+          context: context,
+          state: state,
+          child: const UpdateRequiredScreen(),
+        ),
+      ),
       GoRoute(
         name: AppRoutes.loginName,
         path: AppRoutes.loginPath,

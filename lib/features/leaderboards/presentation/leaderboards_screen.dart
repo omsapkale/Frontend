@@ -71,7 +71,7 @@ class LeaderboardsScreen extends ConsumerWidget {
                   icon: Icons.leaderboard_outlined,
                   title: 'No locked rankings yet',
                   message:
-                      'Rankings update automatically after weekly scores permanently lock on Monday, 11:59 PM IST.',
+                      'Rankings update automatically after weekly scores permanently lock at Tuesday 12:00 AM IST.',
                 )
               else ...[
                 _RankingHeaderNote(
@@ -110,7 +110,7 @@ class LeaderboardsScreen extends ConsumerWidget {
                 const SizedBox(height: AppSpacing.md),
                 Text(
                   isPreacher
-                      ? 'Competition ranking (1, 2, 2, 4). Scores update after Monday 11:59 PM IST lock.'
+                      ? 'Competition ranking (1, 2, 2, 4). Scores update after Tuesday 12:00 AM IST lock.'
                       : 'Showing Top 5 (including ties at rank 5). Full rankings are available to preachers only (SRS 10.5).',
                   style: context.textTheme.bodySmall,
                   textAlign: TextAlign.center,

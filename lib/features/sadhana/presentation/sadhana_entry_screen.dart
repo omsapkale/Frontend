@@ -7,6 +7,7 @@ import '../../../core/constants/app_tokens.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_time_utils.dart';
 import '../../../core/utils/responsive.dart';
+import '../../../core/utils/server_clock.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../data/sadhana_dtos.dart';
 import '../domain/sadhana_models.dart';
@@ -270,10 +271,15 @@ class _SadhanaEntryScreenState extends ConsumerState<SadhanaEntryScreen> {
   Widget build(BuildContext context) {
     final activitiesAsync = ref.watch(sadhanaActivitiesProvider);
     final weekState = ref.watch(sadhanaWeekControllerProvider);
+    final serverClock = ref.watch(serverClockProvider);
     final existing = weekState.week?.entryForDate(widget.entryDate);
     final weekLocked = weekState.week?.locked ??
-        AppDateTimeUtils.isPastSadhanaLock(DateTime.now().toUtc(), widget.entryDate);
-    final isReadOnly = existing != null && weekLocked;
+        AppDateTimeUtils.isPastSadhanaLock(
+          serverClock.nowUtc(),
+          widget.entryDate,
+        );
+    // v0.4.0 rule: locked weeks allow NEITHER new entries NOR edits.
+    final isReadOnly = weekLocked;
 
     return PopScope(
       canPop: false,
@@ -354,14 +360,9 @@ class _SadhanaEntryScreenState extends ConsumerState<SadhanaEntryScreen> {
                     children: [
                       if (isReadOnly) ...[
                         _LockNoticeBanner(
-                          message:
-                              'This week is permanently locked (closed ${AppDateTimeUtils.formatDeadlineIst(deadlineUtc)}). You are viewing a read-only record.',
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                      ] else if (existing == null && weekLocked) ...[
-                        const _LockNoticeBanner(
-                          message:
-                              'Late historical entry: this submission is saved permanently, receives 0 card-filling marks, and counts toward Sadhana consistency.',
+                          message: existing != null
+                              ? 'This week is permanently locked (closed ${AppDateTimeUtils.formatDeadlineIst(deadlineUtc)}). You are viewing a read-only record.'
+                              : 'This week is permanently locked (closed ${AppDateTimeUtils.formatDeadlineIst(deadlineUtc)}). New entries and edits are not allowed.',
                         ),
                         const SizedBox(height: AppSpacing.md),
                       ],

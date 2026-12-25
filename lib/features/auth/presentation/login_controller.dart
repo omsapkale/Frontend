@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/network/app_failure.dart';
 import '../../../core/session/session_controller.dart';
 import '../data/auth_dtos.dart';
 import '../data/auth_repository.dart';
@@ -260,6 +261,16 @@ class LoginController extends AutoDisposeNotifier<LoginState> {
         );
 
       case AuthError(:final failure):
+        final retryAfter =
+            failure is RateLimitFailure ? failure.retryAfterSeconds : null;
+        if (retryAfter != null && retryAfter > 0) {
+          final expiry = state.otpExpiresAt ??
+              DateTime.now().toUtc().add(const Duration(seconds: 0));
+          _startTimer(
+            expiresAt: expiry,
+            resendAfterSeconds: retryAfter,
+          );
+        }
         state = state.copyWith(
           isSubmitting: false,
           isResending: false,

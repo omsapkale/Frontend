@@ -7,6 +7,7 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_time_utils.dart';
 import '../../../core/utils/responsive.dart';
+import '../../../core/utils/server_clock.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../data/sadhana_repository.dart';
 import '../domain/sadhana_models.dart';
@@ -40,6 +41,7 @@ class SadhanaHomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(sadhanaWeekControllerProvider);
     final controller = ref.read(sadhanaWeekControllerProvider.notifier);
+    final serverClock = ref.watch(serverClockProvider);
 
     return RefreshIndicator(
       onRefresh: controller.refresh,
@@ -74,6 +76,7 @@ class SadhanaHomeScreen extends ConsumerWidget {
                   week: state.week!,
                   selectedDate: state.selectedDate,
                   canGoNext: state.canGoNextWeek,
+                  nowUtc: serverClock.nowUtc(),
                   onPrevious: controller.goPreviousWeek,
                   onNext: controller.goNextWeek,
                   onSelectDate: controller.selectDate,
@@ -124,6 +127,7 @@ class _HeroWeekCard extends StatelessWidget {
     required this.week,
     required this.selectedDate,
     required this.canGoNext,
+    required this.nowUtc,
     required this.onPrevious,
     required this.onNext,
     required this.onSelectDate,
@@ -132,6 +136,7 @@ class _HeroWeekCard extends StatelessWidget {
   final SadhanaWeek week;
   final DateTime selectedDate;
   final bool canGoNext;
+  final DateTime nowUtc;
   final VoidCallback onPrevious;
   final VoidCallback onNext;
   final ValueChanged<DateTime> onSelectDate;
@@ -224,7 +229,7 @@ class _HeroWeekCard extends StatelessWidget {
               AppStatusChip(
                 label: week.locked
                     ? 'Locked Permanently'
-                    : 'Open • ${AppDateTimeUtils.formatTimeRemaining(deadlineUtc)}',
+                    : 'Open • ${AppDateTimeUtils.formatTimeRemaining(deadlineUtc, nowUtc: nowUtc)}',
                 tone: week.locked
                     ? AppStatusTone.warning
                     : AppStatusTone.success,

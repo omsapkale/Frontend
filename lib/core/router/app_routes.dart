@@ -1,5 +1,12 @@
 /// Central named route identifiers and paths (deep-link ready).
 abstract final class AppRoutes {
+  // App config gates (driven by GET /app/config)
+  static const String maintenanceName = 'maintenance';
+  static const String maintenancePath = '/maintenance';
+
+  static const String updateRequiredName = 'update-required';
+  static const String updateRequiredPath = '/update-required';
+
   // Public / pre-active routes
   static const String loginName = 'login';
   static const String loginPath = '/login';

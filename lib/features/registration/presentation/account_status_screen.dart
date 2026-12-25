@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/config/app_env.dart';
 import '../../../core/constants/app_tokens.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/session/session_controller.dart';
@@ -274,14 +275,16 @@ class _AccountStatusScreenState extends ConsumerState<AccountStatusScreen> {
                                 isLoading: _isLoading,
                                 onPressed: _loadStatus,
                               ),
-                              const SizedBox(height: AppSpacing.xs),
-                              AppPrimaryButton(
-                                label: 'Simulate Approval (Mock Devotee)',
-                                icon: Icons.check_circle_outline,
-                                onPressed: ref
-                                    .read(sessionControllerProvider.notifier)
-                                    .useMockDevotee,
-                              ),
+                              if (AppEnv.useMock) ...[
+                                const SizedBox(height: AppSpacing.xs),
+                                AppPrimaryButton(
+                                  label: 'Simulate Approval (Mock Devotee)',
+                                  icon: Icons.check_circle_outline,
+                                  onPressed: ref
+                                      .read(sessionControllerProvider.notifier)
+                                      .useMockDevotee,
+                                ),
+                              ],
                               const SizedBox(height: AppSpacing.xs),
                               TextButton(
                                 onPressed: _signOut,

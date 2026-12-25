@@ -42,21 +42,22 @@ void main() {
       );
     });
 
-    test('computes Monday 11:59 PM IST Sadhana lock deadline', () {
+    test('computes exclusive Tuesday 00:00:00 IST Sadhana lock deadline', () {
       final weekStart = DateTime(2026, 12, 14);
       final lockUtc = AppDateTimeUtils.sadhanaLockDeadlineUtc(weekStart);
 
-      expect(lockUtc, DateTime.utc(2026, 12, 21, 18, 29));
+      // Tuesday 2026-12-22 00:00:00 IST == Monday 2026-12-21 18:30:00 UTC.
+      expect(lockUtc, DateTime.utc(2026, 12, 21, 18, 30, 0));
       expect(
         AppDateTimeUtils.isPastSadhanaLock(
-          DateTime.utc(2026, 12, 21, 18, 28),
+          DateTime.utc(2026, 12, 21, 18, 29, 59),
           weekStart,
         ),
         isFalse,
       );
       expect(
         AppDateTimeUtils.isPastSadhanaLock(
-          DateTime.utc(2026, 12, 21, 18, 30),
+          DateTime.utc(2026, 12, 21, 18, 30, 0),
           weekStart,
         ),
         isTrue,
@@ -155,7 +156,7 @@ void main() {
     test('exposes <= 5 destinations per role with proper access', () {
       final devotee = destinationsForRole(UserRole.devotee);
       final preacher = destinationsForRole(UserRole.preacher);
-      final im = destinationsForRole(UserRole.im);
+      final im = destinationsForRole(UserRole.devotee, isIm: true);
 
       expect(devotee.length, 4);
       expect(devotee.any((d) => d.branchIndex == AppRoutes.branchPreacher), isFalse);
@@ -172,11 +173,17 @@ void main() {
   });
 
   group('Route guards (computeAppRedirect)', () {
-    SessionUser makeUser(UserRole role, AccountStatus status) => SessionUser(
+    SessionUser makeUser(
+      UserRole role,
+      AccountStatus status, {
+      bool isIm = false,
+    }) =>
+        SessionUser(
           id: 'u1',
           uniqueId: 'GGD-00001',
           fullName: 'Test User',
           role: role,
+          isIm: isIm,
           accountStatus: status,
           residenceStatus: ResidenceStatus.activeResident,
           centreName: 'GGD VOICE',
@@ -225,7 +232,7 @@ void main() {
         makeUser(UserRole.preacher, AccountStatus.active),
       );
       final im = AuthenticatedSession(
-        makeUser(UserRole.im, AccountStatus.active),
+        makeUser(UserRole.devotee, AccountStatus.active, isIm: true),
       );
 
       expect(

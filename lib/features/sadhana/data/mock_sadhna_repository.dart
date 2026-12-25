@@ -428,6 +428,24 @@ class MockSadhanaRepository implements SadhanaRepository {
     SadhanaEntryCreateRequestDto request,
   ) async {
     await _delay();
+    final nowUtc = _clock().toUtc();
+    final isLocked =
+        AppDateTimeUtils.isPastSadhanaLock(nowUtc, request.entryDate);
+    if (isLocked) {
+      return SadhanaError<SadhanaEntry>(
+        AppFailure.fromProblemDetail(
+          const ProblemDetail(
+            type: 'about:blank',
+            title: 'Conflict',
+            status: 409,
+            detail:
+                'This week is permanently locked at Tuesday 12:00 AM IST. New entries are not allowed.',
+            code: 'WEEK_LOCKED',
+          ),
+        ),
+      );
+    }
+
     final key = AppDateTimeUtils.formatDateForApi(request.entryDate);
     if (_entriesByDateKey.containsKey(key)) {
       return SadhanaError<SadhanaEntry>(
@@ -442,10 +460,6 @@ class MockSadhanaRepository implements SadhanaRepository {
         ),
       );
     }
-
-    final nowUtc = _clock().toUtc();
-    final isLocked =
-        AppDateTimeUtils.isPastSadhanaLock(nowUtc, request.entryDate);
     final nameById = <String, String>{
       for (final a in activities) a.id: a.name,
     };
@@ -534,7 +548,7 @@ class MockSadhanaRepository implements SadhanaRepository {
             title: 'Conflict',
             status: 409,
             detail:
-                'This week is permanently locked after Monday 11:59 PM IST and cannot be edited.',
+                'This week is permanently locked at Tuesday 12:00 AM IST and cannot be edited.',
             code: 'WEEK_LOCKED',
           ),
         ),

@@ -26,8 +26,11 @@ class ShellDestination {
   final String tooltip;
 }
 
-/// Returns the visible primary destinations for [role] (strictly <= 5).
-List<ShellDestination> destinationsForRole(UserRole role) {
+/// Returns the visible primary destinations for [role] and [isIm] (strictly <= 5).
+List<ShellDestination> destinationsForRole(
+  UserRole role, {
+  bool isIm = false,
+}) {
   final base = <ShellDestination>[
     const ShellDestination(
       branchIndex: AppRoutes.branchSadhana,
@@ -62,7 +65,7 @@ List<ShellDestination> destinationsForRole(UserRole role) {
         tooltip: 'Preacher monitoring and approvals',
       ),
     );
-  } else if (role == UserRole.im) {
+  } else if (isIm) {
     base.add(
       const ShellDestination(
         branchIndex: AppRoutes.branchIm,
@@ -112,7 +115,10 @@ class AdaptiveAppShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(currentUserProvider);
     final unreadCount = ref.watch(unreadNotificationsCountProvider);
-    final destinations = destinationsForRole(user?.role ?? UserRole.devotee);
+    final destinations = destinationsForRole(
+      user?.role ?? UserRole.devotee,
+      isIm: user?.isIm ?? false,
+    );
 
     final selectedIndex = destinations
         .indexWhere((d) => d.branchIndex == currentBranchIndex)

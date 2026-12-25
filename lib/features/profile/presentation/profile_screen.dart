@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/config/app_env.dart';
 import '../../../core/constants/app_tokens.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/session/session_controller.dart';
@@ -346,77 +347,79 @@ class _OverviewSection extends ConsumerWidget {
             ],
           ),
         ),
-        const SizedBox(height: AppSpacing.bentoGap),
-        AppBentoCard(
-          radius: AppRadius.cardSm,
-          padding: EdgeInsets.zero,
-          child: ExpansionTile(
-            title: Text(
-              'Dev Tools (Emulator Testing)',
-              style: textTheme.titleSmall,
-            ),
-            subtitle: Text(
-              'Switch mock role or verify route guards',
-              style: textTheme.bodySmall,
-            ),
-            childrenPadding: const EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              0,
-              AppSpacing.md,
-              AppSpacing.md,
-            ),
-            children: [
-              Wrap(
-                spacing: AppSpacing.xs,
-                runSpacing: AppSpacing.xs,
-                children: [
-                  AppSecondaryButton(
-                    label: 'Devotee',
-                    expand: false,
-                    onPressed: sessionController.useMockDevotee,
-                  ),
-                  AppSecondaryButton(
-                    label: 'Preacher',
-                    expand: false,
-                    onPressed: sessionController.useMockPreacher,
-                  ),
-                  AppSecondaryButton(
-                    label: 'IM',
-                    expand: false,
-                    onPressed: sessionController.useMockIm,
-                  ),
-                  AppSecondaryButton(
-                    label: 'Pending',
-                    expand: false,
-                    onPressed: sessionController.useMockPending,
-                  ),
-                  AppSecondaryButton(
-                    label: 'Rejected',
-                    expand: false,
-                    onPressed: sessionController.useMockRejected,
-                  ),
-                ],
+        if (AppEnv.useMock) ...[
+          const SizedBox(height: AppSpacing.bentoGap),
+          AppBentoCard(
+            radius: AppRadius.cardSm,
+            padding: EdgeInsets.zero,
+            child: ExpansionTile(
+              title: Text(
+                'Dev Tools (Emulator Testing)',
+                style: textTheme.titleSmall,
               ),
-              const SizedBox(height: AppSpacing.sm),
-              Wrap(
-                spacing: AppSpacing.xs,
-                runSpacing: AppSpacing.xs,
-                children: [
-                  AppSecondaryButton(
-                    label: 'Test /preacher guard',
-                    expand: false,
-                    onPressed: () => context.go(AppRoutes.preacherPath),
-                  ),
-                  AppSecondaryButton(
-                    label: 'Test /im guard',
-                    expand: false,
-                    onPressed: () => context.go(AppRoutes.imPath),
-                  ),
-                ],
+              subtitle: Text(
+                'Switch mock role or verify route guards',
+                style: textTheme.bodySmall,
               ),
-            ],
+              childrenPadding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                0,
+                AppSpacing.md,
+                AppSpacing.md,
+              ),
+              children: [
+                Wrap(
+                  spacing: AppSpacing.xs,
+                  runSpacing: AppSpacing.xs,
+                  children: [
+                    AppSecondaryButton(
+                      label: 'Devotee',
+                      expand: false,
+                      onPressed: sessionController.useMockDevotee,
+                    ),
+                    AppSecondaryButton(
+                      label: 'Preacher',
+                      expand: false,
+                      onPressed: sessionController.useMockPreacher,
+                    ),
+                    AppSecondaryButton(
+                      label: 'IM',
+                      expand: false,
+                      onPressed: sessionController.useMockIm,
+                    ),
+                    AppSecondaryButton(
+                      label: 'Pending',
+                      expand: false,
+                      onPressed: sessionController.useMockPending,
+                    ),
+                    AppSecondaryButton(
+                      label: 'Rejected',
+                      expand: false,
+                      onPressed: sessionController.useMockRejected,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Wrap(
+                  spacing: AppSpacing.xs,
+                  runSpacing: AppSpacing.xs,
+                  children: [
+                    AppSecondaryButton(
+                      label: 'Test /preacher guard',
+                      expand: false,
+                      onPressed: () => context.go(AppRoutes.preacherPath),
+                    ),
+                    AppSecondaryButton(
+                      label: 'Test /im guard',
+                      expand: false,
+                      onPressed: () => context.go(AppRoutes.imPath),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-        ),
+        ],
         const SizedBox(height: AppSpacing.md),
         AppPrimaryButton(
           label: 'Sign out',

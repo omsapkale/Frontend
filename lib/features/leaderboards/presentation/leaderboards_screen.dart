@@ -6,19 +6,22 @@ import '../../../core/session/session_controller.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_time_utils.dart';
 import '../../../core/utils/responsive.dart';
+import '../../../core/utils/server_clock.dart';
 import '../../../shared/widgets/widgets.dart';
-import '../data/mock_leaderboard_repository.dart';
+import '../../groups/data/group_repository.dart';
+import '../../groups/domain/group_models.dart';
 import '../domain/leaderboard_models.dart';
 import 'leaderboard_controller.dart';
 
 /// Weekly and monthly group & combined leaderboards styled with dark-first
 /// bento cards and consistent per-group accent colours.
 ///
-/// Enforces:
-/// - Competition ranking (`1, 2, 2, 4, 5`) with ties crossing rank 5 included.
-/// - **SRS 10.5:** Devotees see Top 5 only; Preachers can toggle Full Rankings.
+/// Enforces (`openapi.yaml` v0.4.0):
+/// - `metricType`: `PERCENTAGE` (default) or `CONSISTENCY`, shown to 2 decimals.
+/// - Competition ranking (`1, 2, 2, 4, 5`) with ties shown as returned by server.
+/// - **SRS 10.5:** Devotees see Top 5 (+ own rank); Preachers can toggle Full Rankings.
 /// - **SRS 6:** Displays only `rank`, `devoteeName`, `uniqueId`, `groupName`, `score`.
-/// - `TODO`: Percentage / Consistency toggle awaits `metricType` in `openapi.yaml`.
+/// - Group filter chips load dynamically from `groupsListProvider`.
 class LeaderboardsScreen extends ConsumerWidget {
   const LeaderboardsScreen({super.key});
 
@@ -28,6 +31,8 @@ class LeaderboardsScreen extends ConsumerWidget {
     final controller = ref.read(leaderboardControllerProvider.notifier);
     final user = ref.watch(currentUserProvider);
     final isPreacher = user?.isPreacher ?? false;
+    final groupsAsync = ref.watch(groupsListProvider);
+    final nowUtc = ref.watch(serverClockProvider).nowUtc();
 
     return RefreshIndicator(
       onRefresh: controller.refresh,
@@ -46,8 +51,11 @@ class LeaderboardsScreen extends ConsumerWidget {
               _LeaderboardFiltersCard(
                 state: state,
                 isPreacher: isPreacher,
+                groupsAsync: groupsAsync,
+                nowUtc: nowUtc,
                 onScopeChanged: controller.setScope,
                 onPeriodChanged: controller.setPeriod,
+                onMetricTypeChanged: controller.setMetricType,
                 onGroupChanged: controller.setGroup,
                 onPreviousPeriod: controller.goPreviousPeriod,
                 onNextPeriod: controller.goNextPeriod,
@@ -76,6 +84,7 @@ class LeaderboardsScreen extends ConsumerWidget {
               else ...[
                 _RankingHeaderNote(
                   periodLabel: state.board?.periodLabel ?? '',
+                  metricType: state.metricType,
                   isMonthly: state.period == LeaderboardPeriod.monthly,
                   isFullView: state.showFullRankings && isPreacher,
                   entryCount: state.entries.length,
@@ -92,6 +101,7 @@ class LeaderboardsScreen extends ConsumerWidget {
                     final isMe = user != null && entry.uniqueId == user.uniqueId;
                     return _LeaderboardRowCard(
                       entry: entry,
+                      metricType: state.metricType,
                       isCurrentUser: isMe,
                     );
                   },
@@ -115,12 +125,6 @@ class LeaderboardsScreen extends ConsumerWidget {
                   style: context.textTheme.bodySmall,
                   textAlign: TextAlign.center,
                 ),
-                const SizedBox(height: AppSpacing.xxs),
-                Text(
-                  'TODO: Percentage / Consistency switcher awaits metricType in openapi.yaml.',
-                  style: context.textTheme.bodySmall,
-                  textAlign: TextAlign.center,
-                ),
               ],
             ],
           ),
@@ -141,7 +145,7 @@ class _MyRankingsCard extends StatelessWidget {
 
     String formatRank(LeaderboardEntry? e) => e != null ? '#${e.rank}' : '—';
     String? formatScore(LeaderboardEntry? e) =>
-        e != null ? 'Score ${e.score.toStringAsFixed(1)}' : null;
+        e != null ? '${e.score.toStringAsFixed(2)}%' : null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -222,8 +226,11 @@ class _LeaderboardFiltersCard extends StatelessWidget {
   const _LeaderboardFiltersCard({
     required this.state,
     required this.isPreacher,
+    required this.groupsAsync,
+    required this.nowUtc,
     required this.onScopeChanged,
     required this.onPeriodChanged,
+    required this.onMetricTypeChanged,
     required this.onGroupChanged,
     required this.onPreviousPeriod,
     required this.onNextPeriod,
@@ -232,8 +239,11 @@ class _LeaderboardFiltersCard extends StatelessWidget {
 
   final LeaderboardState state;
   final bool isPreacher;
+  final AsyncValue<List<GroupSummary>> groupsAsync;
+  final DateTime nowUtc;
   final ValueChanged<LeaderboardScope> onScopeChanged;
   final ValueChanged<LeaderboardPeriod> onPeriodChanged;
+  final ValueChanged<LeaderboardMetricType> onMetricTypeChanged;
   final ValueChanged<String> onGroupChanged;
   final VoidCallback onPreviousPeriod;
   final VoidCallback onNextPeriod;
@@ -245,8 +255,9 @@ class _LeaderboardFiltersCard extends StatelessWidget {
         ? AppDateTimeUtils.formatWeekRange(state.weekStartDate)
         : AppDateTimeUtils.formatMonthFriendly(state.monthDate);
     final canGoNext = state.period == LeaderboardPeriod.weekly
-        ? state.canGoNextWeek
-        : state.canGoNextMonth;
+        ? state.canGoNextWeekFrom(nowUtc)
+        : state.canGoNextMonthFrom(nowUtc);
+    final activeGroupId = state.selectedGroupId ?? state.board?.groupId;
 
     return AppBentoCard(
       child: Column(
@@ -270,32 +281,64 @@ class _LeaderboardFiltersCard extends StatelessWidget {
                 ),
             ],
           ),
+          const SizedBox(height: AppSpacing.xs),
+          Wrap(
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xs,
+            children: [
+              for (final metric in LeaderboardMetricType.values)
+                ChoiceChip(
+                  label: Text(metric.label),
+                  selected: state.metricType == metric,
+                  onSelected: (_) => onMetricTypeChanged(metric),
+                ),
+            ],
+          ),
           if (isPreacher && state.scope == LeaderboardScope.group) ...[
             const SizedBox(height: AppSpacing.sm),
-            Wrap(
-              spacing: AppSpacing.xs,
-              runSpacing: AppSpacing.xs,
-              children: [
-                for (final group in MockLeaderboardRepository.groups)
-                  Builder(
-                    builder: (context) {
-                      final groupAccent =
-                          context.accentColors.forGroup(group.name);
-                      final isSelected = state.selectedGroupId == group.id;
-                      return FilterChip(
-                        label: Text(group.name),
-                        selected: isSelected,
-                        selectedColor: groupAccent.tint,
-                        side: BorderSide(
-                          color: isSelected
-                              ? groupAccent.foreground
-                              : context.colorScheme.outlineVariant,
-                        ),
-                        onSelected: (_) => onGroupChanged(group.id),
-                      );
-                    },
-                  ),
-              ],
+            groupsAsync.when(
+              data: (groups) {
+                if (groups.isEmpty) {
+                  return Text(
+                    'No groups available.',
+                    style: context.textTheme.bodySmall,
+                  );
+                }
+                return Wrap(
+                  spacing: AppSpacing.xs,
+                  runSpacing: AppSpacing.xs,
+                  children: [
+                    for (final group in groups)
+                      Builder(
+                        builder: (context) {
+                          final groupAccent =
+                              context.accentColors.forGroup(group.name);
+                          final isSelected = activeGroupId == group.id;
+                          return FilterChip(
+                            label: Text(group.name),
+                            selected: isSelected,
+                            selectedColor: groupAccent.tint,
+                            side: BorderSide(
+                              color: isSelected
+                                  ? groupAccent.foreground
+                                  : context.colorScheme.outlineVariant,
+                            ),
+                            onSelected: (_) => onGroupChanged(group.id),
+                          );
+                        },
+                      ),
+                  ],
+                );
+              },
+              loading: () => const AppLoadingSkeleton(
+                height: 36,
+                borderRadius: AppRadius.full,
+                semanticLabel: 'Loading Sadhana groups',
+              ),
+              error: (_, _) => Text(
+                'Unable to load groups.',
+                style: context.textTheme.bodySmall,
+              ),
             ),
           ],
           const SizedBox(height: AppSpacing.sm),
@@ -347,12 +390,14 @@ class _LeaderboardFiltersCard extends StatelessWidget {
 class _RankingHeaderNote extends StatelessWidget {
   const _RankingHeaderNote({
     required this.periodLabel,
+    required this.metricType,
     required this.isMonthly,
     required this.isFullView,
     required this.entryCount,
   });
 
   final String periodLabel;
+  final LeaderboardMetricType metricType;
   final bool isMonthly;
   final bool isFullView;
   final int entryCount;
@@ -371,7 +416,9 @@ class _RankingHeaderNote extends StatelessWidget {
           icon: Icons.emoji_events_outlined,
         ),
         Text(
-          isMonthly ? '$periodLabel • Locked weekly avg' : periodLabel,
+          isMonthly
+              ? '${metricType.label} • $periodLabel • Locked weekly avg'
+              : '${metricType.label} • $periodLabel',
           style: context.textTheme.bodySmall,
         ),
       ],
@@ -382,10 +429,12 @@ class _RankingHeaderNote extends StatelessWidget {
 class _LeaderboardRowCard extends StatelessWidget {
   const _LeaderboardRowCard({
     required this.entry,
+    required this.metricType,
     required this.isCurrentUser,
   });
 
   final LeaderboardEntry entry;
+  final LeaderboardMetricType metricType;
   final bool isCurrentUser;
 
   @override
@@ -395,10 +444,11 @@ class _LeaderboardRowCard extends StatelessWidget {
     final accents = context.accentColors;
     final groupAccent = accents.forGroup(entry.groupName);
     final isTopThree = entry.rank <= 3;
+    final scoreText = '${entry.score.toStringAsFixed(2)}%';
 
     return Semantics(
       label:
-          'Rank ${entry.rank}, ${entry.devoteeName}, ${entry.uniqueId}, ${entry.groupName}, score ${entry.score.toStringAsFixed(1)}',
+          'Rank ${entry.rank}, ${entry.devoteeName}, ${entry.uniqueId}, ${entry.groupName}, ${metricType.label} $scoreText',
       child: ExcludeSemantics(
         child: AppBentoCard(
           radius: AppRadius.cardSm,
@@ -406,9 +456,12 @@ class _LeaderboardRowCard extends StatelessWidget {
           borderColor:
               isCurrentUser ? groupAccent.foreground.withValues(alpha: 0.6) : null,
           padding: const EdgeInsets.all(AppSpacing.md),
-          child: Row(
-            children: [
-              DecoratedBox(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final stackScore = constraints.maxWidth < 300 &&
+                  MediaQuery.textScalerOf(context).scale(14) > 20;
+
+              final rankBadge = DecoratedBox(
                 decoration: BoxDecoration(
                   color: isTopThree
                       ? accents.yellow.tint
@@ -438,63 +491,101 @@ class _LeaderboardRowCard extends StatelessWidget {
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      isCurrentUser
-                          ? '${entry.devoteeName} (You)'
-                          : entry.devoteeName,
-                      style: textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: AppSpacing.xxs),
-                    Wrap(
-                      spacing: AppSpacing.xs,
-                      runSpacing: AppSpacing.xxs,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(entry.uniqueId, style: textTheme.bodySmall),
-                        DecoratedBox(
-                          decoration: BoxDecoration(
-                            color: groupAccent.tint,
-                            borderRadius: BorderRadius.circular(AppRadius.full),
-                            border: Border.all(
-                              color: groupAccent.foreground
-                                  .withValues(alpha: 0.4),
-                            ),
+              );
+
+              final infoColumn = Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isCurrentUser
+                        ? '${entry.devoteeName} (You)'
+                        : entry.devoteeName,
+                    style: textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: AppSpacing.xxs),
+                  Wrap(
+                    spacing: AppSpacing.xs,
+                    runSpacing: AppSpacing.xxs,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(entry.uniqueId, style: textTheme.bodySmall),
+                      DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: groupAccent.tint,
+                          borderRadius: BorderRadius.circular(AppRadius.full),
+                          border: Border.all(
+                            color:
+                                groupAccent.foreground.withValues(alpha: 0.4),
                           ),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: AppSpacing.xs,
-                              vertical: 2,
-                            ),
-                            child: Text(
-                              entry.groupName,
-                              style: textTheme.labelSmall?.copyWith(
-                                letterSpacing: 0.2,
-                                color: groupAccent.foreground,
-                              ),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.xs,
+                            vertical: 2,
+                          ),
+                          child: Text(
+                            entry.groupName,
+                            style: textTheme.labelSmall?.copyWith(
+                              letterSpacing: 0.2,
+                              color: groupAccent.foreground,
                             ),
                           ),
                         ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: AppSpacing.xs),
-              Text(
-                entry.score.toStringAsFixed(1),
+                      ),
+                    ],
+                  ),
+                ],
+              );
+
+              final scoreWidget = Text(
+                scoreText,
                 style: textTheme.titleLarge?.copyWith(
                   color: isCurrentUser
                       ? groupAccent.foreground
                       : colorScheme.onSurface,
                 ),
-              ),
-            ],
+              );
+
+              if (stackScore) {
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        rankBadge,
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(child: infoColumn),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: scoreWidget,
+                      ),
+                    ),
+                  ],
+                );
+              }
+
+              return Row(
+                children: [
+                  rankBadge,
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(child: infoColumn),
+                  const SizedBox(width: AppSpacing.xs),
+                  Flexible(
+                    flex: 0,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: scoreWidget,
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),

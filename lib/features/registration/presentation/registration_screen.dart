@@ -548,7 +548,7 @@ class _PersonalDetailsStep extends StatelessWidget {
           controller: photoUrlController,
           hintText: 'https://...',
           helperText:
-              'TODO: Direct photo upload endpoint is not yet in the API contract.',
+              'Supports JPEG/PNG/WebP up to 5 MB via backend upload (picker TBD).',
           errorText: state.fieldErrors['profilePhotoUrl'],
           keyboardType: TextInputType.url,
           textInputAction: TextInputAction.done,

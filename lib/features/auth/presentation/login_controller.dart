@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/app_failure.dart';
 import '../../../core/session/session_controller.dart';
+import '../../../core/session/session_models.dart';
 import '../data/auth_dtos.dart';
 import '../data/auth_repository.dart';
 import '../domain/auth_models.dart';
@@ -376,6 +377,28 @@ class LoginController extends AutoDisposeNotifier<LoginState> {
               refreshToken: tokens.refreshToken,
             );
       case AuthError(:final failure):
+        // TODO(contract): Confirm whether GET /users/me returns 403 or 200
+        // (with PENDING_APPROVAL/REJECTED) for a limited token. Conservatively
+        // route 403 to /account-status without logging the user out.
+        if (failure is ForbiddenFailure) {
+          _cancelTimer();
+          state = state.copyWith(isSubmitting: false);
+          ref.read(sessionControllerProvider.notifier).completeSignIn(
+                user: const SessionUser(
+                  id: '',
+                  uniqueId: '',
+                  fullName: '',
+                  role: UserRole.devotee,
+                  accountStatus: AccountStatus.pendingApproval,
+                  residenceStatus: ResidenceStatus.activeResident,
+                  centreName: '',
+                  groupName: '',
+                ),
+                accessToken: tokens.accessToken,
+                refreshToken: tokens.refreshToken,
+              );
+          return;
+        }
         state = state.copyWith(
           isSubmitting: false,
           generalError: failure.message,

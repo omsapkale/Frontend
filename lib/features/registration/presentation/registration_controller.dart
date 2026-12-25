@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/config/app_env.dart';
+import '../../../core/network/app_failure.dart';
 import '../../../core/session/session_controller.dart';
 import '../../../core/session/session_models.dart';
 import '../../auth/data/auth_dtos.dart';
@@ -426,6 +428,15 @@ class RegistrationController
           resendAfterSeconds: value.resendAfterSeconds,
         );
       case AuthError(:final failure):
+        final retryAfter =
+            failure is RateLimitFailure ? failure.retryAfterSeconds : null;
+        if (retryAfter != null && retryAfter > 0) {
+          final expiry = state.otpExpiresAt ?? DateTime.now().toUtc();
+          _startTimer(
+            expiresAt: expiry,
+            resendAfterSeconds: retryAfter,
+          );
+        }
         state = state.copyWith(
           isSubmitting: false,
           isResending: false,
@@ -649,12 +660,12 @@ class RegistrationController
                 .where((c) => c.id == state.centreId)
                 .map((c) => c.name)
                 .firstOrNull ??
-            'GGD VOICE';
+            '';
         final groupName = options?.groups
                 .where((g) => g.id == state.groupId)
                 .map((g) => g.name)
                 .firstOrNull ??
-            'Nakula';
+            '';
 
         state = state.copyWith(
           isSubmitting: false,
@@ -662,21 +673,25 @@ class RegistrationController
           submittedRecord: value,
         );
 
-        // Transition session to PENDING_APPROVAL so go_router routes cleanly to /account-status.
-        ref.read(sessionControllerProvider.notifier).completeSignIn(
-              user: SessionUser(
-                id: value.id,
-                uniqueId: 'Pending ID',
-                fullName: state.fullName.trim(),
-                role: UserRole.devotee,
-                accountStatus: AccountStatus.pendingApproval,
-                residenceStatus: state.residenceStatus,
-                centreName: centreName,
-                groupName: groupName,
-              ),
-              accessToken: 'mock-pending-token',
-              refreshToken: 'mock-pending-refresh',
-            );
+        // TODO(contract): After POST /registrations/devotees, confirm whether
+        // the response includes a limited JWT or requires OTP login to get one.
+        // In mock mode, transition straight to PENDING_APPROVAL limited session.
+        if (AppEnv.useMock) {
+          ref.read(sessionControllerProvider.notifier).completeSignIn(
+                user: SessionUser(
+                  id: value.id,
+                  uniqueId: 'Pending ID',
+                  fullName: state.fullName.trim(),
+                  role: UserRole.devotee,
+                  accountStatus: AccountStatus.pendingApproval,
+                  residenceStatus: state.residenceStatus,
+                  centreName: centreName,
+                  groupName: groupName,
+                ),
+                accessToken: 'mock-pending-token',
+                refreshToken: 'mock-pending-refresh',
+              );
+        }
         return true;
 
       case RegistrationError(:final failure):

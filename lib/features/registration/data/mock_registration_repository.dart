@@ -1,7 +1,10 @@
+import 'dart:typed_data';
+
 import '../../../core/network/app_failure.dart';
 import '../../../core/network/problem_detail.dart';
 import '../../../core/session/session_models.dart';
 import '../domain/registration_models.dart';
+import 'dio_registration_repository.dart';
 import 'registration_dtos.dart';
 import 'registration_repository.dart';
 
@@ -184,6 +187,26 @@ class MockRegistrationRepository implements RegistrationRepository {
     );
     _currentStatus = record;
     return RegistrationSuccess<RegistrationStatusRecord>(record);
+  }
+
+  @override
+  Future<RegistrationResult<String>> uploadProfilePhoto({
+    required Uint8List bytes,
+    required String filename,
+    required String contentType,
+    String? verificationToken,
+  }) async {
+    await _delay();
+    final validationError = validateProfilePhotoUpload(
+      bytes: bytes,
+      contentType: contentType,
+    );
+    if (validationError != null) {
+      return RegistrationError<String>(validationError);
+    }
+    return RegistrationSuccess<String>(
+      'https://mock.storage.local/profile-photos/$filename',
+    );
   }
 
   @override

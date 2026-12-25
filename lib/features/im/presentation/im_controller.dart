@@ -276,6 +276,71 @@ class ImController extends Notifier<ImState> {
     state = state.copyWith(isMutating: false);
     return res;
   }
+
+  Future<ImResult<void>> endDevoteeBreak(String devoteeId) async {
+    state = state.copyWith(isMutating: true);
+    final res = await _repo.endDevoteeBreak(devoteeId);
+    if (res is ImSuccess<void>) {
+      await loadAll();
+    }
+    state = state.copyWith(isMutating: false);
+    return res;
+  }
+
+  Future<ImResult<SevaCatalogueItem>> createCustomSeva(
+    CustomSevaCreateRequestDto request,
+  ) async {
+    state = state.copyWith(isMutating: true);
+    final res = await _repo.createCustomSeva(request);
+    if (res is ImSuccess<SevaCatalogueItem>) {
+      await loadAll();
+    }
+    state = state.copyWith(isMutating: false);
+    return res;
+  }
+
+  Future<ImResult<SevaCatalogueItem>> updateCustomSeva(
+    String sevaId,
+    CustomSevaUpdateRequestDto request,
+  ) async {
+    state = state.copyWith(isMutating: true);
+    final res = await _repo.updateCustomSeva(sevaId, request);
+    if (res is ImSuccess<SevaCatalogueItem>) {
+      await loadAll();
+    }
+    state = state.copyWith(isMutating: false);
+    return res;
+  }
+
+  Future<ImResult<ImAppointmentData>> appointIm(
+    ImAppointmentCreateRequestDto request,
+  ) async {
+    state = state.copyWith(isMutating: true);
+    final res = await _repo.appointIm(request);
+    if (res is ImSuccess<ImAppointmentData>) {
+      await loadAll();
+    }
+    state = state.copyWith(isMutating: false);
+    return res;
+  }
+
+  Future<ImResult<ImAppointmentData>> terminateAppointment(
+    String appointmentId, {
+    String? reason,
+  }) async {
+    state = state.copyWith(isMutating: true);
+    final res = await _repo.terminateAppointment(
+      appointmentId,
+      request: reason == null || reason.trim().isEmpty
+          ? null
+          : ImAppointmentTerminateRequestDto(reason: reason.trim()),
+    );
+    if (res is ImSuccess<ImAppointmentData>) {
+      await loadAll();
+    }
+    state = state.copyWith(isMutating: false);
+    return res;
+  }
 }
 
 final imControllerProvider =

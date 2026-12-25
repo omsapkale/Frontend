@@ -528,7 +528,27 @@ class _ImCatalogueSection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Seva Capacity (Future Dates)', style: context.textTheme.titleMedium),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: AppSpacing.xs,
+          runSpacing: AppSpacing.xs,
+          children: [
+            Text(
+              'Seva Capacity (Future Dates)',
+              style: context.textTheme.titleMedium,
+            ),
+            if (FeatureFlags.imCustomSeva)
+              AppSecondaryButton(
+                label: 'New Custom Seva',
+                icon: Icons.add_outlined,
+                expand: false,
+                onPressed: state.isMutating
+                    ? null
+                    : () => _createCustomSeva(context, ref),
+              ),
+          ],
+        ),
         const SizedBox(height: AppSpacing.xxs),
         Text(
           'Applies to future dates only. Cannot drop below already-assigned count.',
@@ -569,15 +589,26 @@ class _ImCatalogueSection extends ConsumerWidget {
                     ),
                   ],
                   const SizedBox(height: AppSpacing.xs),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton.icon(
-                      onPressed: state.isMutating
-                          ? null
-                          : () => _editCapacity(context, ref, item),
-                      icon: const Icon(Icons.edit_outlined, size: 18),
-                      label: const Text('Edit Capacity'),
-                    ),
+                  Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: AppSpacing.xs,
+                    children: [
+                      if (FeatureFlags.imCustomSeva && item.isCustom)
+                        TextButton.icon(
+                          onPressed: state.isMutating
+                              ? null
+                              : () => _editCustomSeva(context, ref, item),
+                          icon: const Icon(Icons.settings_outlined, size: 18),
+                          label: const Text('Edit / Close'),
+                        ),
+                      TextButton.icon(
+                        onPressed: state.isMutating
+                            ? null
+                            : () => _editCapacity(context, ref, item),
+                        icon: const Icon(Icons.edit_outlined, size: 18),
+                        label: const Text('Edit Capacity'),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -585,6 +616,128 @@ class _ImCatalogueSection extends ConsumerWidget {
           },
         ),
       ],
+    );
+  }
+
+  Future<void> _createCustomSeva(BuildContext context, WidgetRef ref) async {
+    final nameController = TextEditingController();
+    final capController = TextEditingController(text: '1');
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        title: const Text('Create Custom Seva'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AppTextField(controller: nameController, label: 'Seva Name'),
+            const SizedBox(height: AppSpacing.xs),
+            AppTextField(
+              controller: capController,
+              label: 'Daily Capacity',
+              keyboardType: TextInputType.number,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            child: const Text('Create'),
+          ),
+        ],
+      ),
+    );
+    final name = nameController.text.trim();
+    final cap = int.tryParse(capController.text.trim()) ?? 1;
+    nameController.dispose();
+    capController.dispose();
+    if (saved != true || name.isEmpty || !context.mounted) return;
+    final nowUtc = ref.read(serverClockProvider).nowUtc();
+    final ist = AppDateTimeUtils.toIstWallClock(nowUtc);
+    final tomorrow = DateTime(ist.year, ist.month, ist.day + 1);
+    final res = await ref.read(imControllerProvider.notifier).createCustomSeva(
+          CustomSevaCreateRequestDto(
+            name: name,
+            dates: <DateTime>[tomorrow],
+            capacity: cap < 1 ? 1 : cap,
+          ),
+        );
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          switch (res) {
+            ImSuccess() => 'Custom Seva "$name" created.',
+            ImError(:final failure) => failure.message,
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _editCustomSeva(
+    BuildContext context,
+    WidgetRef ref,
+    SevaCatalogueItem item,
+  ) async {
+    final nameController = TextEditingController(text: item.name);
+    var isActive = item.active;
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => StatefulBuilder(
+        builder: (ctx, setStateDialog) => AlertDialog(
+          title: const Text('Edit Custom Seva'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppTextField(controller: nameController, label: 'Seva Name'),
+              const SizedBox(height: AppSpacing.xs),
+              SwitchListTile.adaptive(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Active'),
+                value: isActive,
+                onChanged: (v) => setStateDialog(() => isActive = v),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogCtx).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(dialogCtx).pop(true),
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+    final name = nameController.text.trim();
+    nameController.dispose();
+    if (saved != true || !context.mounted) return;
+    final res = await ref.read(imControllerProvider.notifier).updateCustomSeva(
+          item.id,
+          CustomSevaUpdateRequestDto(
+            name: name.isEmpty ? null : name,
+            active: isActive,
+          ),
+        );
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          switch (res) {
+            ImSuccess() => isActive
+                ? 'Custom Seva updated.'
+                : 'Custom Seva closed.',
+            ImError(:final failure) => failure.message,
+          },
+        ),
+      ),
     );
   }
 }
@@ -727,6 +880,63 @@ class _ImAssignSectionState extends ConsumerState<_ImAssignSection> {
             ],
           ),
         ),
+        if (FeatureFlags.imDevoteeLookup &&
+            widget.state.devotees.isNotEmpty) ...[
+          const SizedBox(height: AppSpacing.md),
+          Text('Centre Devotees Lookup', style: context.textTheme.titleMedium),
+          const SizedBox(height: AppSpacing.xs),
+          for (final dev in widget.state.devotees) ...[
+            AppBentoCard(
+              radius: AppRadius.cardSm,
+              onTap: () =>
+                  setState(() => _devoteeIdController.text = dev.id),
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: AppSpacing.xs,
+                runSpacing: AppSpacing.xxs,
+                children: [
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(dev.fullName, style: context.textTheme.titleSmall),
+                      Text(
+                        '${dev.uniqueId} • ${dev.groupName} • ${dev.weeklyVerified}/${dev.weeklyRequired} verified',
+                        style: context.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                  if (dev.onBreak)
+                    TextButton.icon(
+                      onPressed: widget.state.isMutating
+                          ? null
+                          : () async {
+                              final res = await ref
+                                  .read(imControllerProvider.notifier)
+                                  .endDevoteeBreak(dev.id);
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    switch (res) {
+                                      ImSuccess() =>
+                                        'Ended On Break for ${dev.fullName}.',
+                                      ImError(:final failure) =>
+                                        failure.message,
+                                    },
+                                  ),
+                                ),
+                              );
+                            },
+                      icon: const Icon(Icons.play_arrow_outlined, size: 18),
+                      label: const Text('End Break'),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+          ],
+        ],
         if (widget.state.assignments.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.md),
           Text('Recent Assignments', style: context.textTheme.titleMedium),
@@ -861,6 +1071,29 @@ class _ImAppointmentSection extends ConsumerWidget {
                 isLoading: state.isMutating,
                 onPressed: () => _confirmResign(context, ref),
               ),
+              if (FeatureFlags.imAppointments) ...[
+                const SizedBox(height: AppSpacing.xs),
+                if (current != null)
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: context.colorScheme.error,
+                      side: BorderSide(color: context.colorScheme.error),
+                      minimumSize: const Size.fromHeight(48),
+                    ),
+                    icon: const Icon(Icons.person_off_outlined),
+                    label: const Text('Terminate Appointment'),
+                    onPressed: state.isMutating
+                        ? null
+                        : () => _confirmTerminate(context, ref, current),
+                  ),
+                const SizedBox(height: AppSpacing.xs),
+                AppPrimaryButton(
+                  label: 'Appoint New IM',
+                  icon: Icons.person_add_outlined,
+                  isLoading: state.isMutating,
+                  onPressed: () => _openAppointDialog(context, ref),
+                ),
+              ],
             ],
           ),
         ),
@@ -914,6 +1147,120 @@ class _ImAppointmentSection extends ConsumerWidget {
           ],
         ],
       ],
+    );
+  }
+
+  Future<void> _confirmTerminate(
+    BuildContext context,
+    WidgetRef ref,
+    ImAppointmentData current,
+  ) async {
+    final reasonController = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        title: const Text('Terminate IM Appointment?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('End ${current.devoteeName}’s active IM appointment.'),
+            const SizedBox(height: AppSpacing.xs),
+            AppTextField(
+              controller: reasonController,
+              label: 'Reason (Optional)',
+              maxLines: 2,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            child: const Text('Terminate'),
+          ),
+        ],
+      ),
+    );
+    final reason = reasonController.text.trim();
+    reasonController.dispose();
+    if (confirmed != true || !context.mounted) return;
+    final res = await ref
+        .read(imControllerProvider.notifier)
+        .terminateAppointment(current.id, reason: reason);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          switch (res) {
+            ImSuccess() => 'IM appointment terminated.',
+            ImError(:final failure) => failure.message,
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openAppointDialog(BuildContext context, WidgetRef ref) async {
+    final devoteeController = TextEditingController();
+    final notesController = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) => AlertDialog(
+        title: const Text('Appoint New IM'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AppTextField(
+              controller: devoteeController,
+              label: 'Devotee ID',
+              hintText: 'Active resident devotee ID',
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            AppTextField(
+              controller: notesController,
+              label: 'Notes (Optional)',
+              maxLines: 2,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogCtx).pop(true),
+            child: const Text('Appoint'),
+          ),
+        ],
+      ),
+    );
+    final devoteeId = devoteeController.text.trim();
+    final notes = notesController.text.trim();
+    devoteeController.dispose();
+    notesController.dispose();
+    if (confirmed != true || devoteeId.isEmpty || !context.mounted) return;
+    final centreId = state.dashboard?.centreId ?? 'c-ggd';
+    final res = await ref.read(imControllerProvider.notifier).appointIm(
+          ImAppointmentCreateRequestDto(
+            centreId: centreId,
+            devoteeId: devoteeId,
+            notes: notes.isEmpty ? null : notes,
+          ),
+        );
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          switch (res) {
+            ImSuccess() => 'New IM appointed.',
+            ImError(:final failure) => failure.message,
+          },
+        ),
+      ),
     );
   }
 }

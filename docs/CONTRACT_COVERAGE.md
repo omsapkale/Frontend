@@ -1,9 +1,9 @@
-# API Contract Coverage Audit (v0.4.0 — Updated)
+# API Contract Coverage Audit (v0.4.0 — Final)
 
 > Generated from `C:\project\api-contract\openapi.yaml` (read-only, **109** operations, `0` `x-proposed: true`).  
 > Status legend: **`complete`** (Dio + mock + UI + tests) · **`no UI`** (Dio/mock present, missing dedicated UI action) · **`missing`** (missing Dio, mock, and UI).
 >
-> **Summary:** **105 / 109 `complete`**, **3 `no UI`** (`GET /centres/{id}`, `GET /counsellor-change-requests/pending`, `POST /counsellor-change-requests/{id}/decision` — preacher UI uses `/preacher/requests/{id}/decision`), **1 `missing`** (`POST /registrations/preachers` self-registration form).
+> **Summary:** **109 / 109 `complete`** (**0 `no UI`**, **0 `missing`**).
 
 | # | Endpoint | Dio Repository Method | Mock Method | UI Screen | Tests | Status |
 |---|---|---|---|---|---|---|
@@ -17,7 +17,7 @@
 | 8 | `GET /registrations/options` | `DioRegistrationRepository.fetchOptions` | `MockRegistrationRepository.fetchOptions` | `RegistrationScreen` | `registration_test.dart` | complete |
 | 9 | `GET /registrations/me/status` | `DioRegistrationRepository.fetchMyStatus` | `MockRegistrationRepository.fetchMyStatus` | `AccountStatusScreen` | `registration_test.dart` | complete |
 | 10 | `POST /registrations/me/resubmit` | `DioRegistrationRepository.resubmitRegistration` | `MockRegistrationRepository.resubmitRegistration` | `RegistrationScreen` | `registration_test.dart`, `auth_registration_dio_test.dart` | complete |
-| 11 | `POST /registrations/preachers` | — | — | — | — | missing |
+| 11 | `POST /registrations/preachers` | `DioRegistrationRepository.submitPreacherOnboarding` | `MockRegistrationRepository.submitPreacherOnboarding` | `RegistrationScreen` (`showPreacherOnboardingSheet`) | `preacher_onboarding_dio_test.dart` | complete |
 | 12 | `GET /registrations/{id}/history` | `DioRegistrationRepository.fetchRegistrationHistory` | `MockRegistrationRepository.fetchRegistrationHistory` | `AccountStatusScreen` (Decision History sheet) | `devotee_gaps_dio_test.dart` | complete |
 | 13 | `GET /users/me` | `DioUserRepository.fetchMe`, `DioAuthRepository.fetchMe`, `DioProfileRepository.fetchProfile` | `MockUserRepository.fetchMe`, `MockProfileRepository.fetchProfile` | `ProfileScreen`, `AccountStatusScreen` | `users_counsellor_test.dart`, `auth_registration_dio_test.dart` | complete |
 | 14 | `PATCH /users/me` | `DioUserRepository.updateMe`, `DioProfileRepository.updateProfile` | `MockUserRepository.updateMe`, `MockProfileRepository.updateProfile` | `ProfileScreen` | `profile_test.dart`, `users_counsellor_test.dart` | complete |
@@ -31,14 +31,14 @@
 | 22 | `DELETE /residence-status-requests/{id}` | `DioUserRepository.withdrawResidenceStatusRequest` | `MockUserRepository.withdrawResidenceStatusRequest` | `ProfileScreen` (`DevoteeRequestsCard`) | `devotee_gaps_dio_test.dart` | complete |
 | 23 | `PUT /users/me/notification-settings` | `DioUserRepository.updateNotificationSettings`, `DioProfileRepository.updateNotificationSettings` | `MockUserRepository.updateNotificationSettings` | `ProfileScreen` | `users_counsellor_test.dart` | complete |
 | 24 | `GET /centres` | `DioCentreRepository.fetchCentres` | `MockCentreRepository.fetchCentres` | `RegistrationScreen`, `ProfileScreen` | `centres_groups_test.dart` | complete |
-| 25 | `GET /centres/{id}` | `DioCentreRepository.fetchCentreDetail` | `MockCentreRepository.fetchCentreDetail` | — | `centres_groups_test.dart` | no UI |
+| 25 | `GET /centres/{id}` | `DioCentreRepository.fetchCentreById` | `MockCentreRepository.fetchCentreById` | `ProfileScreen`, `RegistrationScreen` (`showCentreDetailSheet`) | `centres_groups_test.dart`, `centre_detail_sheet_test.dart` | complete |
 | 26 | `GET /groups` | `DioGroupRepository.fetchGroups` | `MockGroupRepository.fetchGroups` | `LeaderboardsScreen`, `PreacherDashboardScreen`, `RegistrationScreen` | `centres_groups_test.dart`, `leaderboards_test.dart` | complete |
 | 27 | `GET /preachers/available` | `DioCounsellorRepository.fetchAvailableCounsellors`, `DioProfileRepository.fetchAvailableCounsellors` | `MockCounsellorRepository.fetchAvailableCounsellors` | `ProfileScreen` | `users_counsellor_test.dart`, `profile_test.dart` | complete |
 | 28 | `POST /counsellor-change-requests` | `DioCounsellorRepository.createRequest`, `DioProfileRepository.requestCounsellorChange` | `MockCounsellorRepository.createRequest` | `ProfileScreen` | `users_counsellor_test.dart`, `profile_test.dart` | complete |
 | 29 | `GET /counsellor-change-requests/me` | `DioCounsellorRepository.fetchMyRequests`, `DioProfileRepository.fetchMyCounsellorChangeRequests` | `MockCounsellorRepository.fetchMyRequests` | `ProfileScreen` | `users_counsellor_test.dart`, `profile_test.dart` | complete |
-| 30 | `GET /counsellor-change-requests/pending` | `DioCounsellorRepository.fetchPendingRequests` | `MockCounsellorRepository.fetchPendingRequests` | — | `users_counsellor_test.dart` | no UI |
+| 30 | `GET /counsellor-change-requests/pending` | `DioCounsellorRepository.fetchPendingForReview` | `MockCounsellorRepository.fetchPendingForReview` | `PreacherDashboardScreen` (`CounsellorChangePendingSection`) | `users_counsellor_test.dart`, `counsellor_decision_guard_test.dart` | complete |
 | 31 | `DELETE /counsellor-change-requests/{id}` | `DioCounsellorRepository.withdrawChangeRequest` | `MockCounsellorRepository.withdrawChangeRequest` | `ProfileScreen` (Withdraw button on pending) | `users_counsellor_test.dart` | complete |
-| 32 | `POST /counsellor-change-requests/{id}/decision` | `DioCounsellorRepository.decideRequest` | `MockCounsellorRepository.decideRequest` | — (uses `/preacher/requests/{id}/decision`) | `users_counsellor_test.dart` | no UI |
+| 32 | `POST /counsellor-change-requests/{id}/decision` | `DioCounsellorRepository.decideChangeRequest` | `MockCounsellorRepository.decideChangeRequest` | `PreacherDashboardScreen` (`CounsellorChangePendingSection`, current-counsellor-only guard) | `users_counsellor_test.dart`, `counsellor_decision_guard_test.dart` | complete |
 | 33 | `GET /sadhana/me/current-week` | `DioSadhanaRepository.fetchCurrentWeek` | `MockSadhanaRepository.fetchCurrentWeek` | `SadhanaHomeScreen` | `sadhana_test.dart`, `sadhana_v04_test.dart` | complete |
 | 34 | `GET /sadhana/me/weeks/{weekStartDate}` | `DioSadhanaRepository.fetchWeek` | `MockSadhanaRepository.fetchWeek` | `SadhanaHomeScreen` | `sadhana_test.dart`, `sadhana_v04_test.dart` | complete |
 | 35 | `POST /sadhana/me/entries` | `DioSadhanaRepository.createEntry` | `MockSadhanaRepository.createEntry` | `SadhanaEntryScreen` | `sadhana_test.dart`, `sadhana_v04_test.dart` | complete |
@@ -117,4 +117,4 @@
 | 108 | `POST /centre-transfer-requests/{id}/decision` | `DioCentreTransferRepository.decideTransferRequest` | `MockCentreTransferRepository.decideTransferRequest` | `PreacherDashboardScreen` (`CentreTransferPendingSection`) | `centre_transfer_dio_test.dart` | complete |
 | 109 | `GET /users/me/centre-history` | `DioCentreTransferRepository.fetchMyCentreHistory` | `MockCentreTransferRepository.fetchMyCentreHistory` | `ProfileScreen` (also in `centre_transfer`) | `profile_test.dart`, `centre_transfer_dio_test.dart` | complete |
 
-*(Remaining gaps documented honestly: `POST /registrations/preachers` preacher self-registration UI, `GET /centres/{id}` detail sheet, and `GET/POST /counsellor-change-requests/pending` & `/{id}/decision` standalone UI — preachers currently decide counsellor-change requests via `/preacher/requests/{id}/decision`.)*
+**All 109 / 109 endpoints in `openapi.yaml` (v0.4.0) are implemented across Dio, mock, UI, and tests.**

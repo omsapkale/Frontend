@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/utils/date_time_utils.dart';
+import '../../../core/utils/server_clock.dart';
 import '../data/sadhana_dtos.dart';
 import '../data/sadhana_repository.dart';
 import '../domain/sadhana_models.dart';
@@ -26,12 +27,14 @@ class SadhanaWeekState {
 
   SadhanaEntry? get selectedEntry => week?.entryForDate(selectedDate);
 
-  bool get canGoNextWeek {
+  bool canGoNextWeekFrom(DateTime nowUtc) {
     final currentWeekStart = AppDateTimeUtils.weekStartMonday(
-      AppDateTimeUtils.todayIstDate(),
+      AppDateTimeUtils.toIstWallClock(nowUtc),
     );
     return weekStartDate.isBefore(currentWeekStart);
   }
+
+  bool get canGoNextWeek => canGoNextWeekFrom(DateTime.now().toUtc());
 
   SadhanaWeekState copyWith({
     DateTime? weekStartDate,
@@ -126,7 +129,8 @@ class SadhanaWeekController extends Notifier<SadhanaWeekState> {
       loadWeek(state.weekStartDate.subtract(const Duration(days: 7)));
 
   Future<void> goNextWeek() {
-    if (!state.canGoNextWeek) return Future<void>.value();
+    final nowUtc = ref.read(serverClockProvider).nowUtc();
+    if (!state.canGoNextWeekFrom(nowUtc)) return Future<void>.value();
     return loadWeek(state.weekStartDate.add(const Duration(days: 7)));
   }
 

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/config/feature_flags.dart';
 import '../../../core/constants/app_tokens.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_theme.dart';
@@ -75,15 +76,22 @@ class SadhanaHomeScreen extends ConsumerWidget {
                 _HeroWeekCard(
                   week: state.week!,
                   selectedDate: state.selectedDate,
-                  canGoNext: state.canGoNextWeek,
+                  canGoNext: state.canGoNextWeekFrom(serverClock.nowUtc()),
                   nowUtc: serverClock.nowUtc(),
                   onPrevious: controller.goPreviousWeek,
                   onNext: controller.goNextWeek,
                   onSelectDate: controller.selectDate,
                 ),
+                if (state.week!.categorySummaries.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.bentoGap),
+                  _CategorySummariesCard(week: state.week!),
+                ],
                 if (state.summary != null) ...[
                   const SizedBox(height: AppSpacing.bentoGap),
-                  _ScoreBentoGrid(summary: state.summary!),
+                  _ScoreBentoGrid(
+                    summary: state.summary!,
+                    finalWeeklyPercentage: state.week!.finalWeeklyPercentage,
+                  ),
                 ],
                 const SizedBox(height: AppSpacing.bentoGap),
                 const _StreakPlaceholderRow(),
@@ -99,13 +107,15 @@ class SadhanaHomeScreen extends ConsumerWidget {
                       '${AppRoutes.sadhanaEntryPath}?date=$dateParam',
                     );
                   },
-                  onOpenAuditHistory: state.selectedEntry != null
-                      ? () => _showAuditHistorySheet(
-                            context,
-                            ref,
-                            state.selectedEntry!,
-                          )
-                      : null,
+                  onOpenAuditHistory:
+                      FeatureFlags.sadhanaAuditHistory &&
+                              state.selectedEntry != null
+                          ? () => _showAuditHistorySheet(
+                                context,
+                                ref,
+                                state.selectedEntry!,
+                              )
+                          : null,
                 ),
                 const SizedBox(height: AppSpacing.md),
                 AppSecondaryButton(
@@ -280,10 +290,89 @@ class _HeroWeekCard extends StatelessWidget {
   }
 }
 
+class _CategorySummariesCard extends StatelessWidget {
+  const _CategorySummariesCard({required this.week});
+
+  final SadhanaWeek week;
+
+  @override
+  Widget build(BuildContext context) {
+    final accents = context.accentColors;
+    final textTheme = context.textTheme;
+    final finalPct = week.finalWeeklyPercentage;
+
+    return AppBentoCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xxs,
+            children: [
+              Text('Weekly Category Breakdown', style: textTheme.titleMedium),
+              Text(
+                finalPct != null
+                    ? '${finalPct.toStringAsFixed(2)}%'
+                    : '—',
+                style: textTheme.titleMedium?.copyWith(
+                  color: accents.blue.foreground,
+                ),
+              ),
+            ],
+          ),
+          if (week.configVersion != null) ...[
+            const SizedBox(height: AppSpacing.xxs),
+            Text(
+              'Scoring config ${week.configVersion} (server-calculated)',
+              style: textTheme.bodySmall,
+            ),
+          ],
+          const SizedBox(height: AppSpacing.sm),
+          for (final item in week.categorySummaries) ...[
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    item.category.label,
+                    style: textTheme.bodyMedium,
+                  ),
+                ),
+                Text(
+                  '${item.percentage.toStringAsFixed(2)}%',
+                  style: textTheme.labelLarge,
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xxs),
+            AppProgressBar(
+              progress: (item.percentage / 100).clamp(0.0, 1.0),
+              color: switch (item.category) {
+                SadhanaCategory.body => accents.orange.foreground,
+                SadhanaCategory.soul => accents.purple.foreground,
+                SadhanaCategory.studiesAndCleanliness =>
+                  accents.green.foreground,
+              },
+              semanticLabel:
+                  '${item.category.label}: ${item.percentage.toStringAsFixed(2)} percent',
+            ),
+            const SizedBox(height: AppSpacing.xs),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _ScoreBentoGrid extends StatelessWidget {
-  const _ScoreBentoGrid({required this.summary});
+  const _ScoreBentoGrid({
+    required this.summary,
+    this.finalWeeklyPercentage,
+  });
 
   final SadhanaScoreSummary summary;
+  final double? finalWeeklyPercentage;
 
   @override
   Widget build(BuildContext context) {
@@ -293,8 +382,12 @@ class _ScoreBentoGrid extends StatelessWidget {
         final stack = constraints.maxWidth < 300;
         final weekTile = AppStatTile(
           label: 'Current Week Score',
-          value: summary.currentWeekScore.toStringAsFixed(0),
-          subtitle: 'Calculated by server',
+          value: finalWeeklyPercentage != null
+              ? '${finalWeeklyPercentage!.toStringAsFixed(2)}%'
+              : summary.currentWeekScore.toStringAsFixed(0),
+          subtitle: finalWeeklyPercentage != null
+              ? 'Server score ${summary.currentWeekScore.toStringAsFixed(0)}'
+              : 'Calculated by server',
           icon: Icons.insights_outlined,
           accent: accents.orange,
         );
@@ -443,6 +536,25 @@ class _SelectedDayCard extends StatelessWidget {
                     ? colorScheme.onSurface
                     : accents.green.foreground,
               ),
+            ),
+            const SizedBox(height: AppSpacing.xxs),
+            Wrap(
+              spacing: AppSpacing.xs,
+              runSpacing: AppSpacing.xxs,
+              children: [
+                Text(
+                  'Card-filling marks: ${entry!.cardFillingMarks.toStringAsFixed(0)}',
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                if (entry!.late)
+                  const AppStatusChip(
+                    label: 'Late',
+                    tone: AppStatusTone.warning,
+                    icon: Icons.schedule_outlined,
+                  ),
+              ],
             ),
             const SizedBox(height: AppSpacing.xxs),
             Text(

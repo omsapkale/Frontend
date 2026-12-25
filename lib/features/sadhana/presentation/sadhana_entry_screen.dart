@@ -70,27 +70,27 @@ class _SadhanaEntryScreenState extends ConsumerState<SadhanaEntryScreen> {
 
     for (final def in definitions) {
       final raw = existingById[def.id];
+      // v0.4.0 rule: NEVER auto-fill defaults on a new entry. Every activity
+      // requires an explicit value or its server-provided `notDoneValue`.
       switch (def.valueType) {
         case SadhanaValueType.boolean:
-          _values[def.id] = raw is bool ? raw : false;
+          _values[def.id] = raw is bool ? raw : null;
         case SadhanaValueType.integer:
-          final intVal = raw is num ? raw.toInt() : 0;
+          final intVal = raw is num ? raw.toInt() : null;
           _values[def.id] = intVal;
           _controllers[def.id] = TextEditingController(
-            text: raw != null ? intVal.toString() : '',
+            text: intVal != null ? intVal.toString() : '',
           );
         case SadhanaValueType.decimal:
-          final doubleVal = raw is num ? raw.toDouble() : 0.0;
+          final doubleVal = raw is num ? raw.toDouble() : null;
           _values[def.id] = doubleVal;
           _controllers[def.id] = TextEditingController(
-            text: raw != null ? doubleVal.toString() : '',
+            text: doubleVal != null ? doubleVal.toString() : '',
           );
         case SadhanaValueType.time:
-          _values[def.id] = raw is String ? raw : '04:00';
+          _values[def.id] = raw is String ? raw : null;
         case SadhanaValueType.enumValue:
-          _values[def.id] = raw is String
-              ? raw
-              : (def.allowedValues?.first ?? 'ON_TIME');
+          _values[def.id] = raw is String ? raw : null;
       }
     }
 
@@ -187,10 +187,16 @@ class _SadhanaEntryScreenState extends ConsumerState<SadhanaEntryScreen> {
         case SadhanaValueType.boolean:
         case SadhanaValueType.time:
         case SadhanaValueType.enumValue:
+          final chosen = _values[def.id];
+          if (chosen == null) {
+            errors[def.id] =
+                'Select a value or tap Not Done for ${def.name}.';
+            continue;
+          }
           inputs.add(
             SadhanaActivityInputDto(
               activityId: def.id,
-              value: _values[def.id]!,
+              value: chosen,
             ),
           );
       }
@@ -386,10 +392,22 @@ class _SadhanaEntryScreenState extends ConsumerState<SadhanaEntryScreen> {
                           onPickTime: _pickTime,
                           onBooleanChanged: (id, val) => setState(() {
                             _values[id] = val;
+                            _fieldErrors.remove(id);
                             _isDirty = true;
                           }),
                           onEnumChanged: (id, val) => setState(() {
                             _values[id] = val;
+                            _fieldErrors.remove(id);
+                            _isDirty = true;
+                          }),
+                          onNotDoneTapped: (def) => setState(() {
+                            final nd = def.notDoneValue;
+                            _values[def.id] = nd;
+                            if (def.valueType == SadhanaValueType.integer ||
+                                def.valueType == SadhanaValueType.decimal) {
+                              _controllers[def.id]?.text = nd.toString();
+                            }
+                            _fieldErrors.remove(def.id);
                             _isDirty = true;
                           }),
                           onTextChanged: (id) => setState(() {
@@ -428,7 +446,8 @@ class _SadhanaEntryScreenState extends ConsumerState<SadhanaEntryScreen> {
                             ],
                             const SizedBox(height: AppSpacing.xs),
                             Text(
-                              'Card-filling marks and all scores are calculated automatically by the server.',
+                              'Every activity needs an explicit value or Not Done (no partial entries). '
+                              'Config: ${definitions.isNotEmpty ? definitions.first.configVersion : '—'}',
                               style: context.textTheme.bodySmall,
                             ),
                           ],
@@ -458,6 +477,7 @@ class _CategorySection extends StatelessWidget {
     required this.onPickTime,
     required this.onBooleanChanged,
     required this.onEnumChanged,
+    required this.onNotDoneTapped,
     required this.onTextChanged,
   });
 
@@ -470,6 +490,7 @@ class _CategorySection extends StatelessWidget {
   final ValueChanged<SadhanaActivityDefinition> onPickTime;
   final void Function(String id, bool value) onBooleanChanged;
   final void Function(String id, String value) onEnumChanged;
+  final ValueChanged<SadhanaActivityDefinition> onNotDoneTapped;
   final ValueChanged<String> onTextChanged;
 
   @override
@@ -514,78 +535,151 @@ class _CategorySection extends StatelessWidget {
   }
 
   Widget _buildField(BuildContext context, SadhanaActivityDefinition def) {
+    final err = fieldErrors[def.id];
+    final notDoneChip = readOnly
+        ? null
+        : ActionChip(
+            label: const Text('Not Done'),
+            onPressed: () => onNotDoneTapped(def),
+          );
+
     switch (def.valueType) {
       case SadhanaValueType.time:
-        final hhMm = values[def.id] as String? ?? '04:00';
-        final parts = hhMm.split(':');
-        final tod = TimeOfDay(
-          hour: int.tryParse(parts.firstOrNull ?? '4') ?? 4,
-          minute: int.tryParse(parts.length > 1 ? parts[1] : '0') ?? 0,
-        );
-        return InkWell(
-          onTap: readOnly ? null : () => onPickTime(def),
-          borderRadius: BorderRadius.circular(AppRadius.md),
-          child: InputDecorator(
-            decoration: InputDecoration(
-              labelText: def.name,
-              helperText: def.helperText,
-              errorText: fieldErrors[def.id],
-              suffixIcon: const Icon(Icons.access_time_outlined),
-              constraints: const BoxConstraints(
-                minHeight: AppTouchTargets.minSize,
+        final hhMm = values[def.id] as String?;
+        String displayLabel = 'Tap to pick time';
+        if (hhMm != null) {
+          final parts = hhMm.split(':');
+          final tod = TimeOfDay(
+            hour: int.tryParse(parts.firstOrNull ?? '0') ?? 0,
+            minute: int.tryParse(parts.length > 1 ? parts[1] : '0') ?? 0,
+          );
+          displayLabel = AppDateTimeUtils.formatTimeOfDayFriendly(tod);
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            InkWell(
+              onTap: readOnly ? null : () => onPickTime(def),
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              child: InputDecorator(
+                decoration: InputDecoration(
+                  labelText: def.name,
+                  helperText: def.helperText,
+                  errorText: err,
+                  suffixIcon: const Icon(Icons.access_time_outlined),
+                  constraints: const BoxConstraints(
+                    minHeight: AppTouchTargets.minSize,
+                  ),
+                ),
+                child: Text(
+                  displayLabel,
+                  style: context.textTheme.bodyLarge?.copyWith(
+                    color: hhMm == null
+                        ? context.colorScheme.onSurfaceVariant
+                        : null,
+                  ),
+                ),
               ),
             ),
-            child: Text(
-              AppDateTimeUtils.formatTimeOfDayFriendly(tod),
-              style: context.textTheme.bodyLarge,
-            ),
-          ),
+            if (notDoneChip != null) ...[
+              const SizedBox(height: AppSpacing.xxs),
+              notDoneChip,
+            ],
+          ],
         );
 
       case SadhanaValueType.boolean:
-        final current = values[def.id] as bool? ?? false;
-        return SwitchListTile.adaptive(
-          contentPadding: EdgeInsets.zero,
-          title: Text(def.name, style: context.textTheme.bodyLarge),
-          subtitle:
-              def.helperText != null ? Text(def.helperText!) : null,
-          value: current,
-          onChanged: readOnly ? null : (val) => onBooleanChanged(def.id, val),
+        final current = values[def.id] as bool?;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(def.name, style: context.textTheme.labelLarge),
+            if (def.helperText != null) ...[
+              const SizedBox(height: AppSpacing.xxs),
+              Text(def.helperText!, style: context.textTheme.bodySmall),
+            ],
+            const SizedBox(height: AppSpacing.xs),
+            Wrap(
+              spacing: AppSpacing.xs,
+              runSpacing: AppSpacing.xs,
+              children: [
+                ChoiceChip(
+                  label: const Text('Yes'),
+                  selected: current == true,
+                  onSelected:
+                      readOnly ? null : (_) => onBooleanChanged(def.id, true),
+                ),
+                ChoiceChip(
+                  label: const Text('No (Not Done)'),
+                  selected: current == false,
+                  onSelected:
+                      readOnly ? null : (_) => onBooleanChanged(def.id, false),
+                ),
+              ],
+            ),
+            if (err != null) ...[
+              const SizedBox(height: AppSpacing.xxs),
+              Text(
+                err,
+                style: context.textTheme.bodySmall?.copyWith(
+                  color: context.colorScheme.error,
+                ),
+              ),
+            ],
+          ],
         );
 
       case SadhanaValueType.integer:
-        return AppTextField(
-          label: def.unit.shortLabel.isNotEmpty
-              ? '${def.name} (${def.unit.shortLabel})'
-              : def.name,
-          controller: controllers[def.id],
-          readOnly: readOnly,
-          helperText: def.helperText,
-          errorText: fieldErrors[def.id],
-          keyboardType: TextInputType.number,
-          textInputAction: TextInputAction.next,
-          inputFormatters: <TextInputFormatter>[
-            FilteringTextInputFormatter.digitsOnly,
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AppTextField(
+              label: def.unit.shortLabel.isNotEmpty
+                  ? '${def.name} (${def.unit.shortLabel})'
+                  : def.name,
+              controller: controllers[def.id],
+              readOnly: readOnly,
+              helperText: def.helperText,
+              errorText: err,
+              keyboardType: TextInputType.number,
+              textInputAction: TextInputAction.next,
+              inputFormatters: <TextInputFormatter>[
+                FilteringTextInputFormatter.digitsOnly,
+              ],
+              onChanged: (_) => onTextChanged(def.id),
+            ),
+            if (notDoneChip != null) ...[
+              const SizedBox(height: AppSpacing.xxs),
+              notDoneChip,
+            ],
           ],
-          onChanged: (_) => onTextChanged(def.id),
         );
 
       case SadhanaValueType.decimal:
-        return AppTextField(
-          label: def.unit.shortLabel.isNotEmpty
-              ? '${def.name} (${def.unit.shortLabel})'
-              : def.name,
-          controller: controllers[def.id],
-          readOnly: readOnly,
-          helperText: def.helperText,
-          errorText: fieldErrors[def.id],
-          keyboardType:
-              const TextInputType.numberWithOptions(decimal: true),
-          textInputAction: TextInputAction.next,
-          inputFormatters: <TextInputFormatter>[
-            FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*$')),
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AppTextField(
+              label: def.unit.shortLabel.isNotEmpty
+                  ? '${def.name} (${def.unit.shortLabel})'
+                  : def.name,
+              controller: controllers[def.id],
+              readOnly: readOnly,
+              helperText: def.helperText,
+              errorText: err,
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
+              textInputAction: TextInputAction.next,
+              inputFormatters: <TextInputFormatter>[
+                FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d*$')),
+              ],
+              onChanged: (_) => onTextChanged(def.id),
+            ),
+            if (notDoneChip != null) ...[
+              const SizedBox(height: AppSpacing.xxs),
+              notDoneChip,
+            ],
           ],
-          onChanged: (_) => onTextChanged(def.id),
         );
 
       case SadhanaValueType.enumValue:
@@ -613,6 +707,15 @@ class _CategorySection extends StatelessWidget {
                   ),
               ],
             ),
+            if (err != null) ...[
+              const SizedBox(height: AppSpacing.xxs),
+              Text(
+                err,
+                style: context.textTheme.bodySmall?.copyWith(
+                  color: context.colorScheme.error,
+                ),
+              ),
+            ],
           ],
         );
     }

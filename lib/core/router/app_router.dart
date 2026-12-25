@@ -16,7 +16,6 @@ import '../../features/sadhana/presentation/sadhana_home_screen.dart';
 import '../../features/seva/presentation/seva_assignment_detail_screen.dart';
 import '../../features/seva/presentation/seva_day_detail_screen.dart';
 import '../../features/seva/presentation/seva_home_screen.dart';
-import '../../features/seva/presentation/seva_request_detail_screen.dart';
 import '../config/app_config_repository.dart';
 import '../config/app_gate_screens.dart';
 import '../constants/app_tokens.dart';
@@ -222,19 +221,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             context: context,
             state: state,
             child: SevaAssignmentDetailScreen(assignmentId: id),
-          );
-        },
-      ),
-      GoRoute(
-        name: AppRoutes.sevaRequestDetailName,
-        path: AppRoutes.sevaRequestDetailPath,
-        parentNavigatorKey: _rootNavigatorKey,
-        pageBuilder: (context, state) {
-          final id = state.pathParameters['id']!;
-          return _fadePage(
-            context: context,
-            state: state,
-            child: SevaRequestDetailScreen(requestId: id),
           );
         },
       ),

@@ -3,6 +3,8 @@
 /// Defaults:
 /// - `USE_MOCK=true` until the Spring Boot backend is deployed.
 /// - `API_BASE_URL=http://10.0.2.2:8080/api/v1` (Android emulator localhost).
+/// - `ENABLE_PROPOSED=false` (debug-only override honoured only when
+///   `USE_MOCK=true` and `kDebugMode` is true).
 abstract final class AppEnv {
   /// Switch between mock and real Dio repositories.
   static const bool useMock = bool.fromEnvironment(
@@ -14,5 +16,12 @@ abstract final class AppEnv {
   static const String apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
     defaultValue: 'http://10.0.2.2:8080/api/v1',
+  );
+
+  /// Debug-only toggle enabling all `x-proposed` feature flags when
+  /// `USE_MOCK=true`. Ignored in release/profile builds and real backend mode.
+  static const bool enableProposed = bool.fromEnvironment(
+    'ENABLE_PROPOSED',
+    defaultValue: false,
   );
 }

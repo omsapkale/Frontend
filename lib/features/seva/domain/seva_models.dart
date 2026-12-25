@@ -1,9 +1,5 @@
 import '../../../core/network/app_failure.dart';
 
-// Re-export legacy v0.2.0 types solely so unmigrated IM files keep compiling.
-// Module 7 (Seva v2) does not use these types.
-export 'legacy_seva_models.dart';
-
 /// Exact merged 9-value enum from `SevaAssignmentData.status` in `openapi.yaml` (v0.4.0).
 enum SevaAssignmentDataStatus {
   assigned('ASSIGNED', 'Assigned'),
@@ -193,7 +189,7 @@ class SevaCatalogueItem {
     required this.id,
     required this.name,
     this.description,
-    this.capacityPerDay = 1,
+    required this.capacityPerDay,
     this.frequencyLimit,
     this.offeringWindow,
     this.groupEligibility = const <String>[],

@@ -33,9 +33,6 @@ abstract final class AppRoutes {
   static const String sevaAssignmentDetailName = 'seva-assignment-detail';
   static const String sevaAssignmentDetailPath = '/seva/assignments/:id';
 
-  static const String sevaRequestDetailName = 'seva-request-detail';
-  static const String sevaRequestDetailPath = '/seva/requests/:id';
-
   static const String sevaDayDetailName = 'seva-day-detail';
   static const String sevaDayDetailPath = '/seva/roster/:date';
 

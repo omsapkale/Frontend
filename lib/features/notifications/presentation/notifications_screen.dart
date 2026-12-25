@@ -133,8 +133,9 @@ class _NotificationsBody extends ConsumerWidget {
         ],
         const SizedBox(height: AppSpacing.md),
         Text(
-          'Push notifications (FCM) registration is prepared behind '
-          'NotificationRepository (/devices/fcm-token) for backend integration.',
+          'Push notifications (FCM) sync automatically via /devices/fcm-token '
+          'when USE_MOCK=false and Firebase is configured; skipped safely in '
+          'mock mode.',
           style: context.textTheme.bodySmall?.copyWith(
             color: context.colorScheme.onSurfaceVariant,
           ),

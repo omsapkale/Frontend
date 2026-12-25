@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/feature_flags.dart';
 import '../../../core/network/app_failure.dart';
 import '../../../shared/models/decision_request.dart';
+import '../../sadhana/domain/sadhana_models.dart';
+import '../../seva/domain/seva_models.dart';
 import '../../users/domain/user_models.dart';
 import '../data/preacher_dtos.dart';
 import '../data/preacher_repository.dart';
@@ -42,6 +44,7 @@ class PreacherState {
     this.pendingRegistrations = const <PreacherRegistrationItem>[],
     this.pendingOnboarding = const <PreacherRegistrationItem>[],
     this.pendingRequests = const <PreacherRequestItem>[],
+    this.pendingResidenceRequests = const <ResidenceStatusChangeItem>[],
     this.isLoading = true,
     this.isLoadingDevotees = false,
     this.isMutating = false,
@@ -63,6 +66,7 @@ class PreacherState {
   final List<PreacherRegistrationItem> pendingRegistrations;
   final List<PreacherRegistrationItem> pendingOnboarding;
   final List<PreacherRequestItem> pendingRequests;
+  final List<ResidenceStatusChangeItem> pendingResidenceRequests;
   final bool isLoading;
   final bool isLoadingDevotees;
   final bool isMutating;
@@ -81,6 +85,7 @@ class PreacherState {
     List<PreacherRegistrationItem>? pendingRegistrations,
     List<PreacherRegistrationItem>? pendingOnboarding,
     List<PreacherRequestItem>? pendingRequests,
+    List<ResidenceStatusChangeItem>? pendingResidenceRequests,
     bool? isLoading,
     bool? isLoadingDevotees,
     bool? isMutating,
@@ -100,6 +105,8 @@ class PreacherState {
       pendingRegistrations: pendingRegistrations ?? this.pendingRegistrations,
       pendingOnboarding: pendingOnboarding ?? this.pendingOnboarding,
       pendingRequests: pendingRequests ?? this.pendingRequests,
+      pendingResidenceRequests:
+          pendingResidenceRequests ?? this.pendingResidenceRequests,
       isLoading: isLoading ?? this.isLoading,
       isLoadingDevotees: isLoadingDevotees ?? this.isLoadingDevotees,
       isMutating: isMutating ?? this.isMutating,
@@ -160,18 +167,28 @@ class PreacherController extends Notifier<PreacherState> {
       _repo.fetchPendingRegistrations(),
       _repo.fetchPendingRequests(),
       if (FeatureFlags.preacherOnboarding) _repo.fetchPendingOnboarding(),
+      if (FeatureFlags.preacherResidenceStatusQueue)
+        _repo.fetchPendingResidenceStatusRequests(),
     ];
 
     final results = await Future.wait<Object>(futures);
-    final dashRes = results[0] as PreacherResult<PreacherDashboardData>;
-    final devoteesRes = results[1] as PreacherResult<List<MonitoredDevoteeItem>>;
+    var nextIdx = 0;
+    final dashRes = results[nextIdx++] as PreacherResult<PreacherDashboardData>;
+    final devoteesRes =
+        results[nextIdx++] as PreacherResult<List<MonitoredDevoteeItem>>;
     final regsRes =
-        results[2] as PreacherResult<List<PreacherRegistrationItem>>;
-    final reqsRes = results[3] as PreacherResult<List<PreacherRequestItem>>;
+        results[nextIdx++] as PreacherResult<List<PreacherRegistrationItem>>;
+    final reqsRes =
+        results[nextIdx++] as PreacherResult<List<PreacherRequestItem>>;
     final onbRes = FeatureFlags.preacherOnboarding
-        ? results[4] as PreacherResult<List<PreacherRegistrationItem>>
+        ? results[nextIdx++] as PreacherResult<List<PreacherRegistrationItem>>
         : const PreacherSuccess<List<PreacherRegistrationItem>>(
             <PreacherRegistrationItem>[],
+          );
+    final resReqRes = FeatureFlags.preacherResidenceStatusQueue
+        ? results[nextIdx++] as PreacherResult<List<ResidenceStatusChangeItem>>
+        : const PreacherSuccess<List<ResidenceStatusChangeItem>>(
+            <ResidenceStatusChangeItem>[],
           );
 
     AppFailure? firstFailure;
@@ -181,6 +198,7 @@ class PreacherController extends Notifier<PreacherState> {
       regsRes,
       reqsRes,
       onbRes,
+      resReqRes,
     ]) {
       if (res is PreacherError<dynamic>) {
         firstFailure = res.failure;
@@ -213,6 +231,10 @@ class PreacherController extends Notifier<PreacherState> {
       pendingRequests: switch (reqsRes) {
         PreacherSuccess(:final value) => value,
         PreacherError() => state.pendingRequests,
+      },
+      pendingResidenceRequests: switch (resReqRes) {
+        PreacherSuccess(:final value) => value,
+        PreacherError() => state.pendingResidenceRequests,
       },
       isLoading: false,
       errorMessage: firstFailure?.message,
@@ -324,22 +346,68 @@ class PreacherController extends Notifier<PreacherState> {
     return result;
   }
 
+  Future<PreacherResult<List<SadhanaWeek>>> fetchDevoteeSadhanaHistory(
+    String devoteeId,
+  ) =>
+      _repo.fetchDevoteeSadhanaHistory(devoteeId);
+
+  Future<PreacherResult<List<SevaAssignmentData>>> fetchDevoteeSevaHistory(
+    String devoteeId,
+  ) =>
+      _repo.fetchDevoteeSevaHistory(devoteeId);
+
+  Future<PreacherResult<ApiUserProfile>> promoteCounselee(
+    String devoteeId,
+    GroupPromotionRequestDto request,
+  ) async {
+    state = state.copyWith(isMutating: true);
+    final result = await _repo.promoteCounselee(devoteeId, request);
+    if (result is PreacherSuccess<ApiUserProfile>) {
+      await _reloadDevotees();
+    }
+    state = state.copyWith(isMutating: false);
+    return result;
+  }
+
+  Future<PreacherResult<ResidenceStatusChangeItem>>
+      decideResidenceStatusRequest(
+    String requestId,
+    DecisionRequestDto decision,
+  ) async {
+    state = state.copyWith(isMutating: true);
+    final result = await _repo.decideResidenceStatusRequest(requestId, decision);
+    if (result is PreacherSuccess<ResidenceStatusChangeItem>) {
+      await _refreshDashboardAndQueues();
+    }
+    state = state.copyWith(isMutating: false);
+    return result;
+  }
+
   Future<void> _refreshDashboardAndQueues() async {
     final futures = <Future<Object>>[
       _repo.fetchDashboard(),
       _repo.fetchPendingRegistrations(),
       _repo.fetchPendingRequests(),
       if (FeatureFlags.preacherOnboarding) _repo.fetchPendingOnboarding(),
+      if (FeatureFlags.preacherResidenceStatusQueue)
+        _repo.fetchPendingResidenceStatusRequests(),
     ];
     final results = await Future.wait<Object>(futures);
-    final dashRes = results[0] as PreacherResult<PreacherDashboardData>;
+    var nextIdx = 0;
+    final dashRes = results[nextIdx++] as PreacherResult<PreacherDashboardData>;
     final regsRes =
-        results[1] as PreacherResult<List<PreacherRegistrationItem>>;
-    final reqsRes = results[2] as PreacherResult<List<PreacherRequestItem>>;
+        results[nextIdx++] as PreacherResult<List<PreacherRegistrationItem>>;
+    final reqsRes =
+        results[nextIdx++] as PreacherResult<List<PreacherRequestItem>>;
     final onbRes = FeatureFlags.preacherOnboarding
-        ? results[3] as PreacherResult<List<PreacherRegistrationItem>>
+        ? results[nextIdx++] as PreacherResult<List<PreacherRegistrationItem>>
         : const PreacherSuccess<List<PreacherRegistrationItem>>(
             <PreacherRegistrationItem>[],
+          );
+    final resReqRes = FeatureFlags.preacherResidenceStatusQueue
+        ? results[nextIdx++] as PreacherResult<List<ResidenceStatusChangeItem>>
+        : const PreacherSuccess<List<ResidenceStatusChangeItem>>(
+            <ResidenceStatusChangeItem>[],
           );
 
     state = state.copyWith(
@@ -358,6 +426,10 @@ class PreacherController extends Notifier<PreacherState> {
       pendingRequests: switch (reqsRes) {
         PreacherSuccess(:final value) => value,
         PreacherError() => state.pendingRequests,
+      },
+      pendingResidenceRequests: switch (resReqRes) {
+        PreacherSuccess(:final value) => value,
+        PreacherError() => state.pendingResidenceRequests,
       },
     );
   }

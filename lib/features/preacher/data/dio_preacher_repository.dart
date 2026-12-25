@@ -4,7 +4,12 @@ import '../../../core/config/feature_flags.dart';
 import '../../../core/network/api_response.dart';
 import '../../../core/network/app_failure.dart';
 import '../../../core/network/problem_detail.dart';
+import '../../../core/utils/date_time_utils.dart';
 import '../../../shared/models/decision_request.dart';
+import '../../sadhana/data/sadhana_dtos.dart';
+import '../../sadhana/domain/sadhana_models.dart';
+import '../../seva/data/seva_dtos.dart';
+import '../../seva/domain/seva_models.dart';
 import '../../users/domain/user_models.dart';
 import '../domain/preacher_models.dart';
 import 'preacher_dtos.dart';
@@ -452,6 +457,220 @@ class DioPreacherRepository implements PreacherRepository {
       return PreacherError<void>(AppFailure.fromDioException(err));
     } catch (_) {
       return const PreacherError<void>(UnexpectedFailure());
+    }
+  }
+
+  @override
+  Future<PreacherResult<List<SadhanaWeek>>> fetchDevoteeSadhanaHistory(
+    String devoteeId, {
+    DateTime? fromDate,
+    DateTime? toDate,
+    int page = 0,
+    int size = 20,
+  }) async {
+    if (!FeatureFlags.preacherDevoteeDrillDown) {
+      return _featureDisabled<List<SadhanaWeek>>(
+        'Devotee Sadhana drill-down',
+      );
+    }
+    try {
+      final response = await _dio.get<Map<String, dynamic>>(
+        '/preacher/devotees/$devoteeId/sadhana',
+        queryParameters: <String, dynamic>{
+          if (fromDate != null)
+            'fromDate': AppDateTimeUtils.formatDateForApi(fromDate),
+          if (toDate != null)
+            'toDate': AppDateTimeUtils.formatDateForApi(toDate),
+          'page': page,
+          'size': size.clamp(1, 100),
+        },
+      );
+      final body = response.data;
+      if (body == null) {
+        return const PreacherError<List<SadhanaWeek>>(
+          ServerFailure(message: 'Empty response from devotee Sadhana history.'),
+        );
+      }
+      final wrapped = ApiResponse<List<SadhanaWeek>>.fromJson(
+        body,
+        (raw) => (raw as List<dynamic>? ?? const <dynamic>[])
+            .whereType<Map<String, dynamic>>()
+            .map((m) => SadhanaWeekDto.fromJson(m).toDomain())
+            .toList(growable: false),
+      );
+      return PreacherSuccess<List<SadhanaWeek>>(wrapped.data);
+    } on DioException catch (err) {
+      return PreacherError<List<SadhanaWeek>>(
+        AppFailure.fromDioException(err),
+      );
+    } catch (_) {
+      return const PreacherError<List<SadhanaWeek>>(UnexpectedFailure());
+    }
+  }
+
+  @override
+  Future<PreacherResult<List<SevaAssignmentData>>> fetchDevoteeSevaHistory(
+    String devoteeId, {
+    DateTime? fromDate,
+    DateTime? toDate,
+    int page = 0,
+    int size = 20,
+  }) async {
+    if (!FeatureFlags.preacherDevoteeDrillDown) {
+      return _featureDisabled<List<SevaAssignmentData>>(
+        'Devotee Seva drill-down',
+      );
+    }
+    try {
+      final response = await _dio.get<Map<String, dynamic>>(
+        '/preacher/devotees/$devoteeId/seva',
+        queryParameters: <String, dynamic>{
+          if (fromDate != null)
+            'fromDate': AppDateTimeUtils.formatDateForApi(fromDate),
+          if (toDate != null)
+            'toDate': AppDateTimeUtils.formatDateForApi(toDate),
+          'page': page,
+          'size': size.clamp(1, 100),
+        },
+      );
+      final body = response.data;
+      if (body == null) {
+        return const PreacherError<List<SevaAssignmentData>>(
+          ServerFailure(message: 'Empty response from devotee Seva history.'),
+        );
+      }
+      final wrapped = ApiResponse<List<SevaAssignmentData>>.fromJson(
+        body,
+        (raw) => (raw as List<dynamic>? ?? const <dynamic>[])
+            .whereType<Map<String, dynamic>>()
+            .map(SevaAssignmentDataDto.fromJson)
+            .toList(growable: false),
+      );
+      return PreacherSuccess<List<SevaAssignmentData>>(wrapped.data);
+    } on DioException catch (err) {
+      return PreacherError<List<SevaAssignmentData>>(
+        AppFailure.fromDioException(err),
+      );
+    } catch (_) {
+      return const PreacherError<List<SevaAssignmentData>>(UnexpectedFailure());
+    }
+  }
+
+  @override
+  Future<PreacherResult<ApiUserProfile>> promoteCounselee(
+    String devoteeId,
+    GroupPromotionRequestDto request,
+  ) async {
+    if (!FeatureFlags.preacherGroupPromotion) {
+      return _featureDisabled<ApiUserProfile>('Group promotion');
+    }
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(
+        '/preacher/counselees/$devoteeId/promote',
+        data: request.toJson(),
+      );
+      final body = response.data;
+      if (body == null) {
+        return const PreacherError<ApiUserProfile>(
+          ServerFailure(message: 'Empty response from group promotion.'),
+        );
+      }
+      final wrapped = ApiResponse<ApiUserProfile>.fromJson(
+        body,
+        (raw) => ApiUserProfile.fromJson(raw as Map<String, dynamic>),
+      );
+      return PreacherSuccess<ApiUserProfile>(wrapped.data);
+    } on DioException catch (err) {
+      return PreacherError<ApiUserProfile>(AppFailure.fromDioException(err));
+    } catch (_) {
+      return const PreacherError<ApiUserProfile>(UnexpectedFailure());
+    }
+  }
+
+  @override
+  Future<PreacherResult<List<ResidenceStatusChangeItem>>>
+      fetchPendingResidenceStatusRequests({
+    int page = 0,
+    int size = 50,
+  }) async {
+    if (!FeatureFlags.preacherResidenceStatusQueue) {
+      return _featureDisabled<List<ResidenceStatusChangeItem>>(
+        'Residence status request queue',
+      );
+    }
+    try {
+      final response = await _dio.get<Map<String, dynamic>>(
+        '/preacher/residence-status-requests/pending',
+        queryParameters: <String, dynamic>{
+          'page': page,
+          'size': size.clamp(1, 100),
+        },
+      );
+      final body = response.data;
+      if (body == null) {
+        return const PreacherError<List<ResidenceStatusChangeItem>>(
+          ServerFailure(
+            message: 'Empty response from residence status requests.',
+          ),
+        );
+      }
+      final wrapped = ApiResponse<List<ResidenceStatusChangeItem>>.fromJson(
+        body,
+        (raw) => (raw as List<dynamic>? ?? const <dynamic>[])
+            .whereType<Map<String, dynamic>>()
+            .map(ResidenceStatusChangeItemDto.fromJson)
+            .toList(growable: false),
+      );
+      return PreacherSuccess<List<ResidenceStatusChangeItem>>(wrapped.data);
+    } on DioException catch (err) {
+      return PreacherError<List<ResidenceStatusChangeItem>>(
+        AppFailure.fromDioException(err),
+      );
+    } catch (_) {
+      return const PreacherError<List<ResidenceStatusChangeItem>>(
+        UnexpectedFailure(),
+      );
+    }
+  }
+
+  @override
+  Future<PreacherResult<ResidenceStatusChangeItem>>
+      decideResidenceStatusRequest(
+    String requestId,
+    DecisionRequestDto decision,
+  ) async {
+    if (!FeatureFlags.preacherResidenceStatusQueue) {
+      return _featureDisabled<ResidenceStatusChangeItem>(
+        'Residence status request decision',
+      );
+    }
+    try {
+      final response = await _dio.post<Map<String, dynamic>>(
+        '/preacher/residence-status-requests/$requestId/decision',
+        data: decision.toJson(),
+      );
+      final body = response.data;
+      if (body == null) {
+        return const PreacherError<ResidenceStatusChangeItem>(
+          ServerFailure(
+            message: 'Empty response from residence status decision.',
+          ),
+        );
+      }
+      final wrapped = ApiResponse<ResidenceStatusChangeItem>.fromJson(
+        body,
+        (raw) =>
+            ResidenceStatusChangeItemDto.fromJson(raw as Map<String, dynamic>),
+      );
+      return PreacherSuccess<ResidenceStatusChangeItem>(wrapped.data);
+    } on DioException catch (err) {
+      return PreacherError<ResidenceStatusChangeItem>(
+        AppFailure.fromDioException(err),
+      );
+    } catch (_) {
+      return const PreacherError<ResidenceStatusChangeItem>(
+        UnexpectedFailure(),
+      );
     }
   }
 }

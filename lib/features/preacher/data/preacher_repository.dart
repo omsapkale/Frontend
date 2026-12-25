@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/config/app_env.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../shared/models/decision_request.dart';
+import '../../sadhana/domain/sadhana_models.dart';
+import '../../seva/domain/seva_models.dart';
 import '../../users/domain/user_models.dart';
 import '../domain/preacher_models.dart';
 import 'dio_preacher_repository.dart';
@@ -99,6 +101,49 @@ abstract interface class PreacherRepository {
   /// `POST /preacher/onboarding/{id}/decision` (`FeatureFlags.preacherOnboarding`)
   Future<PreacherResult<void>> decideOnboarding(
     String onboardingId,
+    DecisionRequestDto decision,
+  );
+
+  /// `GET /preacher/devotees/{devoteeId}/sadhana` (read-only,
+  /// `FeatureFlags.preacherDevoteeDrillDown`)
+  Future<PreacherResult<List<SadhanaWeek>>> fetchDevoteeSadhanaHistory(
+    String devoteeId, {
+    DateTime? fromDate,
+    DateTime? toDate,
+    int page = 0,
+    int size = 20,
+  });
+
+  /// `GET /preacher/devotees/{devoteeId}/seva` (read-only,
+  /// `FeatureFlags.preacherDevoteeDrillDown`)
+  Future<PreacherResult<List<SevaAssignmentData>>> fetchDevoteeSevaHistory(
+    String devoteeId, {
+    DateTime? fromDate,
+    DateTime? toDate,
+    int page = 0,
+    int size = 20,
+  });
+
+  /// `POST /preacher/counselees/{id}/promote`
+  /// (`FeatureFlags.preacherGroupPromotion`)
+  Future<PreacherResult<ApiUserProfile>> promoteCounselee(
+    String devoteeId,
+    GroupPromotionRequestDto request,
+  );
+
+  /// `GET /preacher/residence-status-requests/pending`
+  /// (`FeatureFlags.preacherResidenceStatusQueue`)
+  Future<PreacherResult<List<ResidenceStatusChangeItem>>>
+      fetchPendingResidenceStatusRequests({
+    int page = 0,
+    int size = 50,
+  });
+
+  /// `POST /preacher/residence-status-requests/{id}/decision`
+  /// (`FeatureFlags.preacherResidenceStatusQueue`)
+  Future<PreacherResult<ResidenceStatusChangeItem>>
+      decideResidenceStatusRequest(
+    String requestId,
     DecisionRequestDto decision,
   );
 }

@@ -4,6 +4,8 @@ import '../../../core/session/session_models.dart';
 import '../../../shared/models/decision_request.dart';
 import '../../centres/domain/centre_models.dart';
 import '../../groups/domain/group_models.dart';
+import '../../sadhana/domain/sadhana_models.dart';
+import '../../seva/domain/seva_models.dart';
 import '../../users/domain/user_models.dart';
 import '../domain/preacher_models.dart';
 import 'preacher_dtos.dart';
@@ -32,6 +34,8 @@ class MockPreacherRepository implements PreacherRepository {
   final List<PreacherRequestItem> _pendingRequests = <PreacherRequestItem>[];
   final List<PreacherRegistrationItem> _pendingOnboarding =
       <PreacherRegistrationItem>[];
+  final List<ResidenceStatusChangeItem> _pendingResidenceRequests =
+      <ResidenceStatusChangeItem>[];
 
   static const Map<String, String> _groupNamesById = <String, String>{
     'grp-nakula': 'Nakula',
@@ -196,6 +200,18 @@ class MockPreacherRepository implements PreacherRepository {
         status: 'PENDING',
         submittedAt: now.subtract(const Duration(days: 2)),
         isPreacherOnboarding: true,
+      ),
+    );
+
+    _pendingResidenceRequests.add(
+      ResidenceStatusChangeItem(
+        id: 'rsr-1',
+        userId: 'u-ext-1',
+        previousStatus: ResidenceStatus.nonResident,
+        requestedStatus: ResidenceStatus.activeResident,
+        status: 'PENDING',
+        reason: 'Shifting into VOICE hostel next week',
+        createdAt: now.subtract(const Duration(hours: 8)),
       ),
     );
   }
@@ -564,5 +580,155 @@ class MockPreacherRepository implements PreacherRepository {
     }
     _pendingOnboarding.removeAt(idx);
     return const PreacherSuccess<void>(null);
+  }
+
+  @override
+  Future<PreacherResult<List<SadhanaWeek>>> fetchDevoteeSadhanaHistory(
+    String devoteeId, {
+    DateTime? fromDate,
+    DateTime? toDate,
+    int page = 0,
+    int size = 20,
+  }) async {
+    await _delay();
+    return PreacherSuccess<List<SadhanaWeek>>(<SadhanaWeek>[
+      SadhanaWeek(
+        weekStartDate: DateTime(2026, 12, 14),
+        weekEndDate: DateTime(2026, 12, 20),
+        locked: true,
+        weeklyTotalScore: 84.50,
+        finalWeeklyPercentage: 84.50,
+        entries: const <SadhanaEntry>[],
+      ),
+      SadhanaWeek(
+        weekStartDate: DateTime(2026, 12, 7),
+        weekEndDate: DateTime(2026, 12, 13),
+        locked: true,
+        weeklyTotalScore: 79.25,
+        finalWeeklyPercentage: 79.25,
+        entries: const <SadhanaEntry>[],
+      ),
+    ]);
+  }
+
+  @override
+  Future<PreacherResult<List<SevaAssignmentData>>> fetchDevoteeSevaHistory(
+    String devoteeId, {
+    DateTime? fromDate,
+    DateTime? toDate,
+    int page = 0,
+    int size = 20,
+  }) async {
+    await _delay();
+    return PreacherSuccess<List<SevaAssignmentData>>(<SevaAssignmentData>[
+      SevaAssignmentData(
+        id: 'mock-sa-1',
+        devoteeId: devoteeId,
+        devoteeName: 'Arjuna Das',
+        sevaId: 'seva-morning-offering',
+        sevaName: 'Morning Offering',
+        assignmentDate: DateTime(2026, 12, 21),
+        status: SevaAssignmentDataStatus.verified,
+      ),
+      SevaAssignmentData(
+        id: 'mock-sa-2',
+        devoteeId: devoteeId,
+        devoteeName: 'Arjuna Das',
+        sevaId: 'seva-prasadam-area',
+        sevaName: 'Prasadam Area Cleaning',
+        assignmentDate: DateTime(2026, 12, 23),
+        status: SevaAssignmentDataStatus.notReported,
+      ),
+    ]);
+  }
+
+  @override
+  Future<PreacherResult<ApiUserProfile>> promoteCounselee(
+    String devoteeId,
+    GroupPromotionRequestDto request,
+  ) async {
+    await _delay();
+    final idx = _devotees.indexWhere((d) => d.id == devoteeId);
+    if (idx == -1) {
+      return PreacherError<ApiUserProfile>(
+        AppFailure.fromProblemDetail(
+          const ProblemDetail(
+            type: 'about:blank',
+            title: 'Not Found',
+            status: 404,
+            detail: 'Counselee not found.',
+          ),
+        ),
+      );
+    }
+    final nextGroupName =
+        _groupNamesById[request.targetGroupId] ?? request.targetGroupId;
+    final old = _devotees[idx];
+    final updated = MonitoredDevoteeItem(
+      id: old.id,
+      uniqueId: old.uniqueId,
+      fullName: old.fullName,
+      centreName: old.centreName,
+      groupName: nextGroupName,
+      residenceStatus: old.residenceStatus,
+      accountStatus: old.accountStatus,
+      relationship: old.relationship,
+    );
+    _devotees[idx] = updated;
+    return PreacherSuccess<ApiUserProfile>(_toUserProfile(updated));
+  }
+
+  @override
+  Future<PreacherResult<List<ResidenceStatusChangeItem>>>
+      fetchPendingResidenceStatusRequests({
+    int page = 0,
+    int size = 50,
+  }) async {
+    await _delay();
+    return PreacherSuccess<List<ResidenceStatusChangeItem>>(
+      List<ResidenceStatusChangeItem>.unmodifiable(_pendingResidenceRequests),
+    );
+  }
+
+  @override
+  Future<PreacherResult<ResidenceStatusChangeItem>>
+      decideResidenceStatusRequest(
+    String requestId,
+    DecisionRequestDto decision,
+  ) async {
+    await _delay();
+    final validationErr =
+        _validateDecision<ResidenceStatusChangeItem>(decision);
+    if (validationErr != null) return validationErr;
+
+    final idx = _pendingResidenceRequests.indexWhere((r) => r.id == requestId);
+    if (idx == -1) {
+      return PreacherError<ResidenceStatusChangeItem>(
+        AppFailure.fromProblemDetail(
+          const ProblemDetail(
+            type: 'about:blank',
+            title: 'Conflict',
+            status: 409,
+            detail: 'This residence status request has already been decided.',
+          ),
+        ),
+      );
+    }
+    final removed = _pendingResidenceRequests.removeAt(idx);
+    return PreacherSuccess<ResidenceStatusChangeItem>(
+      ResidenceStatusChangeItem(
+        id: removed.id,
+        userId: removed.userId,
+        previousStatus: removed.previousStatus,
+        requestedStatus: removed.requestedStatus,
+        status: decision.decision == DecisionAction.approve
+            ? 'APPROVED'
+            : 'REJECTED',
+        reason: removed.reason,
+        decisionReason: decision.reason,
+        reviewedAt: _clock().toUtc(),
+        createdAt: removed.createdAt,
+      ),
+    );
   }
 }

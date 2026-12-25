@@ -7,6 +7,8 @@ import 'package:sadhna_tracker/core/session/session_models.dart';
 import 'package:sadhna_tracker/features/preacher/data/dio_preacher_repository.dart';
 import 'package:sadhna_tracker/features/preacher/data/preacher_dtos.dart';
 import 'package:sadhna_tracker/features/preacher/domain/preacher_models.dart';
+import 'package:sadhna_tracker/features/sadhana/domain/sadhana_models.dart';
+import 'package:sadhna_tracker/features/seva/domain/seva_models.dart';
 import 'package:sadhna_tracker/features/users/domain/user_models.dart';
 import 'package:sadhna_tracker/shared/models/decision_request.dart';
 
@@ -117,6 +119,37 @@ void main() {
               200,
               headers: jsonHeaders,
             );
+          case 'GET /preacher/devotees/u1/sadhana':
+            return ResponseBody.fromString(
+              '{"success":true,"message":"OK","data":[{"weekStartDate":"2026-12-14","weekEndDate":"2026-12-20","locked":true,"groupName":"Arjuna","finalWeeklyPercentage":84.5,"entries":[]}],"meta":{"page":0,"size":20,"totalElements":1,"totalPages":1}}',
+              200,
+              headers: jsonHeaders,
+            );
+          case 'GET /preacher/devotees/u1/seva':
+            return ResponseBody.fromString(
+              '{"success":true,"message":"OK","data":[{"id":"a1","devoteeId":"u1","devoteeName":"Arjuna Das","sevaId":"s1","sevaName":"Morning Offering","assignmentDate":"2026-12-21","status":"VERIFIED"}],"meta":{"page":0,"size":20,"totalElements":1,"totalPages":1}}',
+              200,
+              headers: jsonHeaders,
+            );
+          case 'POST /preacher/counselees/u1/promote':
+            return ResponseBody.fromString(
+              '{"success":true,"message":"Promoted","data":$userJson,"meta":null}',
+              200,
+              headers: jsonHeaders,
+            );
+          case 'GET /preacher/residence-status-requests/pending':
+            return ResponseBody.fromString(
+              '{"success":true,"message":"OK","data":[{"id":"rsr-1","userId":"u1","previousStatus":"NON_RESIDENT","requestedStatus":"ACTIVE_RESIDENT","status":"PENDING","createdAt":"2026-12-24T10:00:00Z"}],"meta":{"page":0,"size":50,"totalElements":1,"totalPages":1}}',
+              200,
+              headers: jsonHeaders,
+            );
+          case 'POST /preacher/residence-status-requests/rsr-1/decision':
+            lastDecisionBody = options.data as Map<String, dynamic>;
+            return ResponseBody.fromString(
+              '{"success":true,"message":"OK","data":{"id":"rsr-1","userId":"u1","previousStatus":"NON_RESIDENT","requestedStatus":"ACTIVE_RESIDENT","status":"REJECTED","decisionReason":"Need confirmation","createdAt":"2026-12-24T10:00:00Z"},"meta":null}',
+              200,
+              headers: jsonHeaders,
+            );
           default:
             throw StateError('Unexpected request: ${options.method} ${options.path}');
         }
@@ -198,6 +231,37 @@ void main() {
         const DecisionRequestDto(decision: DecisionAction.approve),
       );
 
+      final sadhanaHist = await repo.fetchDevoteeSadhanaHistory('u1');
+      expect(sadhanaHist, isA<PreacherSuccess<List<SadhanaWeek>>>());
+
+      final sevaHist = await repo.fetchDevoteeSevaHistory('u1');
+      expect(sevaHist, isA<PreacherSuccess<List<SevaAssignmentData>>>());
+
+      final promoted = await repo.promoteCounselee(
+        'u1',
+        const GroupPromotionRequestDto(
+          targetGroupId: 'grp-bhima',
+          reason: 'Consistent Sadhana',
+        ),
+      );
+      expect(promoted, isA<PreacherSuccess<ApiUserProfile>>());
+
+      final resQueue = await repo.fetchPendingResidenceStatusRequests();
+      expect(
+        resQueue,
+        isA<PreacherSuccess<List<ResidenceStatusChangeItem>>>(),
+      );
+
+      final resDecided = await repo.decideResidenceStatusRequest(
+        'rsr-1',
+        const DecisionRequestDto(
+          decision: DecisionAction.reject,
+          reason: 'Need confirmation',
+        ),
+      );
+      expect(resDecided, isA<PreacherSuccess<ResidenceStatusChangeItem>>());
+      expect(lastDecisionBody?['reason'], 'Need confirmation');
+
       expect(calls, containsAll(<String>[
         'GET /preacher/dashboard',
         'GET /preacher/counselees',
@@ -212,6 +276,11 @@ void main() {
         'POST /preacher/requests/prq-1/decision',
         'GET /preacher/onboarding/pending',
         'POST /preacher/onboarding/onb-1/decision',
+        'GET /preacher/devotees/u1/sadhana',
+        'GET /preacher/devotees/u1/seva',
+        'POST /preacher/counselees/u1/promote',
+        'GET /preacher/residence-status-requests/pending',
+        'POST /preacher/residence-status-requests/rsr-1/decision',
       ]));
     });
   });

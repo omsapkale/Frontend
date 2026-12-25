@@ -10,6 +10,8 @@ import '../../../core/utils/responsive.dart';
 import '../../../shared/models/decision_request.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../groups/data/group_repository.dart';
+import '../../sadhana/domain/sadhana_models.dart';
+import '../../seva/domain/seva_models.dart';
 import '../data/preacher_dtos.dart';
 import '../domain/preacher_models.dart';
 import 'preacher_controller.dart';
@@ -481,16 +483,59 @@ void _showDevoteeActionSheet({
                 child: Text(
                   'Read-only monitoring: Sadhana entries/scores, Seva '
                   'completion verification, and IM allocations cannot be '
-                  'modified here. Per-devotee Sadhana/Seva drill-down, group '
-                  'promotion, and residence-status queues stay gated behind '
-                  'feature flags.',
+                  'modified here.',
                   style: sheetContext.textTheme.bodySmall?.copyWith(
                     color: sheetContext.semanticColors.onInfoContainer,
                   ),
                 ),
               ),
             ),
-            const SizedBox(height: AppSpacing.md),
+            if (FeatureFlags.preacherDevoteeDrillDown) ...[
+              const SizedBox(height: AppSpacing.md),
+              AppSecondaryButton(
+                label: 'View Sadhana History (Read-Only)',
+                icon: Icons.self_improvement_outlined,
+                onPressed: () {
+                  Navigator.of(sheetContext).pop();
+                  _showDevoteeSadhanaSheet(
+                    context: context,
+                    ref: ref,
+                    item: item,
+                  );
+                },
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              AppSecondaryButton(
+                label: 'View Seva History (Read-Only)',
+                icon: Icons.volunteer_activism_outlined,
+                onPressed: () {
+                  Navigator.of(sheetContext).pop();
+                  _showDevoteeSevaSheet(
+                    context: context,
+                    ref: ref,
+                    item: item,
+                  );
+                },
+              ),
+            ],
+            if (FeatureFlags.preacherGroupPromotion && item.isCounselee) ...[
+              const SizedBox(height: AppSpacing.xs),
+              AppSecondaryButton(
+                label: 'Promote Group',
+                icon: Icons.upgrade_outlined,
+                onPressed: isMutating
+                    ? null
+                    : () {
+                        Navigator.of(sheetContext).pop();
+                        _showPromoteGroupSheet(
+                          context: context,
+                          ref: ref,
+                          item: item,
+                        );
+                      },
+              ),
+            ],
+            const SizedBox(height: AppSpacing.xs),
             AppSecondaryButton(
               label: 'Update Residence Status',
               icon: Icons.home_work_outlined,
@@ -1050,7 +1095,149 @@ class _RequestsSection extends ConsumerWidget {
               );
             },
           ),
+        if (FeatureFlags.preacherResidenceStatusQueue) ...[
+          const SizedBox(height: AppSpacing.lg),
+          Text(
+            'Residence Status Change Requests',
+            style: textTheme.titleMedium,
+          ),
+          const SizedBox(height: AppSpacing.xxs),
+          Text(
+            'Only the devotee’s current assigned counsellor can approve or '
+            'reject. Rejections require a reason.',
+            style: textTheme.bodySmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          if (state.pendingResidenceRequests.isEmpty)
+            const AppEmptyState(
+              icon: Icons.home_work_outlined,
+              title: 'No residence status requests',
+              message: 'Pending residence-status changes appear here.',
+            )
+          else
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: state.pendingResidenceRequests.length,
+              separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),
+              itemBuilder: (context, index) {
+                final item = state.pendingResidenceRequests[index];
+                return AppBentoCard(
+                  radius: AppRadius.cardSm,
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: AppSpacing.xs,
+                        runSpacing: AppSpacing.xs,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            '${item.previousStatus.label} → ${item.requestedStatus.label}',
+                            style: textTheme.titleSmall,
+                          ),
+                          const AppStatusChip(
+                            label: 'Pending',
+                            tone: AppStatusTone.warning,
+                            icon: Icons.hourglass_top_outlined,
+                          ),
+                        ],
+                      ),
+                      if (item.reason != null && item.reason!.isNotEmpty) ...[
+                        const SizedBox(height: AppSpacing.xxs),
+                        Text(
+                          item.reason!,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: AppSpacing.xxs),
+                      Text(
+                        'Submitted: ${AppDateTimeUtils.formatDateTimeIst(item.createdAt)}',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Wrap(
+                        spacing: AppSpacing.xs,
+                        runSpacing: AppSpacing.xs,
+                        children: [
+                          AppPrimaryButton(
+                            label: 'Approve',
+                            icon: Icons.check,
+                            expand: false,
+                            onPressed: state.isMutating
+                                ? null
+                                : () => _decideResidence(
+                                      context: context,
+                                      ref: ref,
+                                      item: item,
+                                      action: DecisionAction.approve,
+                                    ),
+                          ),
+                          OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: colorScheme.error,
+                              side: BorderSide(color: colorScheme.error),
+                            ),
+                            icon: const Icon(Icons.close, size: 20),
+                            label: const Text('Reject'),
+                            onPressed: state.isMutating
+                                ? null
+                                : () => _decideResidence(
+                                      context: context,
+                                      ref: ref,
+                                      item: item,
+                                      action: DecisionAction.reject,
+                                    ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
+        ],
       ],
+    );
+  }
+
+  Future<void> _decideResidence({
+    required BuildContext context,
+    required WidgetRef ref,
+    required ResidenceStatusChangeItem item,
+    required DecisionAction action,
+  }) async {
+    final dto = await showAppDecisionSheet(
+      context: context,
+      action: action,
+      title: '${action.label} Residence Change',
+      subtitle:
+          '${item.previousStatus.label} → ${item.requestedStatus.label}. '
+          '${action == DecisionAction.reject ? 'A reason is mandatory.' : 'Confirm this residence status change.'}',
+    );
+    if (dto == null || !context.mounted) return;
+    final res = await ref
+        .read(preacherControllerProvider.notifier)
+        .decideResidenceStatusRequest(item.id, dto);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          switch (res) {
+            PreacherSuccess() => action == DecisionAction.approve
+                ? 'Residence status request approved.'
+                : 'Residence status request rejected.',
+            PreacherError(:final failure) => failure.message,
+          },
+        ),
+      ),
     );
   }
 
@@ -1092,4 +1279,332 @@ class _RequestsSection extends ConsumerWidget {
         );
     }
   }
+}
+
+void _showDevoteeSadhanaSheet({
+  required BuildContext context,
+  required WidgetRef ref,
+  required MonitoredDevoteeItem item,
+}) {
+  final future = ref
+      .read(preacherControllerProvider.notifier)
+      .fetchDevoteeSadhanaHistory(item.id);
+  showModalBottomSheet<void>(
+    context: context,
+    useSafeArea: true,
+    isScrollControlled: true,
+    builder: (sheetContext) => Padding(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              '${item.fullName} — Sadhana',
+              style: sheetContext.textTheme.titleLarge,
+            ),
+            const SizedBox(height: AppSpacing.xxs),
+            Text(
+              'Read-only weekly history (SRS 3.2)',
+              style: sheetContext.textTheme.bodySmall?.copyWith(
+                color: sheetContext.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            FutureBuilder<PreacherResult<List<SadhanaWeek>>>(
+              future: future,
+              builder: (ctx, snap) {
+                if (!snap.hasData) {
+                  return const AppSkeletonList(
+                    itemCount: 2,
+                    itemHeight: 72,
+                    semanticLabel: 'Loading devotee Sadhana history',
+                  );
+                }
+                final res = snap.data!;
+                if (res is PreacherError<List<SadhanaWeek>>) {
+                  return AppErrorState(
+                    message: res.failure.message,
+                    isOffline: res.failure.isOffline,
+                    onRetry: () => Navigator.of(sheetContext).pop(),
+                  );
+                }
+                final weeks = (res as PreacherSuccess<List<SadhanaWeek>>).value;
+                if (weeks.isEmpty) {
+                  return const AppEmptyState(
+                    icon: Icons.self_improvement_outlined,
+                    title: 'No Sadhana history yet',
+                    message: 'No weekly Sadhana records found for this devotee.',
+                  );
+                }
+                return Column(
+                  children: [
+                    for (final w in weeks) ...[
+                      AppBentoCard(
+                        radius: AppRadius.cardSm,
+                        padding: const EdgeInsets.all(AppSpacing.sm),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${AppDateTimeUtils.formatDateShort(w.weekStartDate)} – ${AppDateTimeUtils.formatDateShort(w.weekEndDate)}',
+                                    style: ctx.textTheme.titleSmall,
+                                  ),
+                                  Text(
+                                    '${w.entries.length} day(s) • ${w.locked ? 'Locked' : 'Open'}',
+                                    style: ctx.textTheme.bodySmall?.copyWith(
+                                      color: ctx.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            Text(
+                              w.finalWeeklyPercentage != null
+                                  ? '${w.finalWeeklyPercentage!.toStringAsFixed(2)}%'
+                                  : w.weeklyTotalScore.toStringAsFixed(2),
+                              style: ctx.textTheme.titleMedium,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                    ],
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: AppSpacing.md),
+            AppSecondaryButton(
+              label: 'Close',
+              onPressed: () => Navigator.of(sheetContext).pop(),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+void _showDevoteeSevaSheet({
+  required BuildContext context,
+  required WidgetRef ref,
+  required MonitoredDevoteeItem item,
+}) {
+  final future = ref
+      .read(preacherControllerProvider.notifier)
+      .fetchDevoteeSevaHistory(item.id);
+  showModalBottomSheet<void>(
+    context: context,
+    useSafeArea: true,
+    isScrollControlled: true,
+    builder: (sheetContext) => Padding(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              '${item.fullName} — Seva',
+              style: sheetContext.textTheme.titleLarge,
+            ),
+            const SizedBox(height: AppSpacing.xxs),
+            Text(
+              'Read-only Seva assignments (IM holds verification authority)',
+              style: sheetContext.textTheme.bodySmall?.copyWith(
+                color: sheetContext.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            FutureBuilder<PreacherResult<List<SevaAssignmentData>>>(
+              future: future,
+              builder: (ctx, snap) {
+                if (!snap.hasData) {
+                  return const AppSkeletonList(
+                    itemCount: 2,
+                    itemHeight: 72,
+                    semanticLabel: 'Loading devotee Seva history',
+                  );
+                }
+                final res = snap.data!;
+                if (res is PreacherError<List<SevaAssignmentData>>) {
+                  return AppErrorState(
+                    message: res.failure.message,
+                    isOffline: res.failure.isOffline,
+                    onRetry: () => Navigator.of(sheetContext).pop(),
+                  );
+                }
+                final items =
+                    (res as PreacherSuccess<List<SevaAssignmentData>>).value;
+                if (items.isEmpty) {
+                  return const AppEmptyState(
+                    icon: Icons.volunteer_activism_outlined,
+                    title: 'No Seva assignments yet',
+                    message: 'No Seva history found for this devotee.',
+                  );
+                }
+                return Column(
+                  children: [
+                    for (final a in items) ...[
+                      AppBentoCard(
+                        radius: AppRadius.cardSm,
+                        padding: const EdgeInsets.all(AppSpacing.sm),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(a.sevaName, style: ctx.textTheme.titleSmall),
+                            const SizedBox(height: 2),
+                            Text(
+                              AppDateTimeUtils.formatDateShort(a.assignmentDate),
+                              style: ctx.textTheme.bodySmall?.copyWith(
+                                color: ctx.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: AppSpacing.xxs),
+                            AppStatusChip(
+                              label: a.status.label,
+                              tone: a.status.isRejected
+                                  ? AppStatusTone.error
+                                  : (a.status.isVerified
+                                      ? AppStatusTone.success
+                                      : AppStatusTone.info),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.xs),
+                    ],
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: AppSpacing.md),
+            AppSecondaryButton(
+              label: 'Close',
+              onPressed: () => Navigator.of(sheetContext).pop(),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+Future<void> _showPromoteGroupSheet({
+  required BuildContext context,
+  required WidgetRef ref,
+  required MonitoredDevoteeItem item,
+}) async {
+  final groups = await ref.read(groupsListProvider.future);
+  if (!context.mounted) return;
+  if (groups.isEmpty) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('No Sadhana groups available.')),
+    );
+    return;
+  }
+
+  String selectedGroupId = groups
+      .firstWhere(
+        (g) => g.name.toLowerCase() != (item.groupName ?? '').toLowerCase(),
+        orElse: () => groups.first,
+      )
+      .id;
+  final reasonController = TextEditingController();
+
+  final submitted = await showModalBottomSheet<GroupPromotionRequestDto>(
+    context: context,
+    useSafeArea: true,
+    isScrollControlled: true,
+    builder: (sheetContext) => StatefulBuilder(
+      builder: (ctx, setModalState) {
+        final bottomInset = MediaQuery.viewInsetsOf(ctx).bottom;
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.md,
+            AppSpacing.md,
+            AppSpacing.md + bottomInset,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Promote Group', style: ctx.textTheme.titleLarge),
+                const SizedBox(height: AppSpacing.xxs),
+                Text(
+                  '${item.fullName} (current: ${item.groupName ?? '—'}). '
+                  'Historical scores remain preserved under previous group rules.',
+                  style: ctx.textTheme.bodySmall?.copyWith(
+                    color: ctx.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Wrap(
+                  spacing: AppSpacing.xs,
+                  runSpacing: AppSpacing.xs,
+                  children: [
+                    for (final g in groups)
+                      ChoiceChip(
+                        label: Text(g.name),
+                        selected: selectedGroupId == g.id,
+                        onSelected: (_) =>
+                            setModalState(() => selectedGroupId = g.id),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.md),
+                AppTextField(
+                  label: 'Reason (Optional)',
+                  controller: reasonController,
+                  maxLength: 500,
+                  maxLines: 2,
+                  hintText: 'Optional note for group promotion',
+                ),
+                const SizedBox(height: AppSpacing.md),
+                AppPrimaryButton(
+                  label: 'Confirm Promotion',
+                  onPressed: () => Navigator.of(ctx).pop(
+                    GroupPromotionRequestDto(
+                      targetGroupId: selectedGroupId,
+                      reason: reasonController.text.trim(),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                AppSecondaryButton(
+                  label: 'Cancel',
+                  onPressed: () => Navigator.of(ctx).pop(),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    ),
+  );
+  reasonController.dispose();
+  if (submitted == null || !context.mounted) return;
+
+  final res = await ref
+      .read(preacherControllerProvider.notifier)
+      .promoteCounselee(item.id, submitted);
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(
+        switch (res) {
+          PreacherSuccess(:final value) =>
+            'Promoted ${item.fullName} to ${value.group?.name ?? 'new group'}.',
+          PreacherError(:final failure) => failure.message,
+        },
+      ),
+    ),
+  );
 }

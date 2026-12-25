@@ -120,3 +120,48 @@ class DirectResidenceStatusRequestDto {
     };
   }
 }
+
+/// Request DTO matching `GroupPromotionRequest` in `openapi.yaml` (v0.4.0).
+class GroupPromotionRequestDto {
+  const GroupPromotionRequestDto({
+    required this.targetGroupId,
+    this.reason,
+  });
+
+  final String targetGroupId;
+  final String? reason;
+
+  Map<String, dynamic> toJson() {
+    final trimmed = reason?.trim();
+    return <String, dynamic>{
+      'targetGroupId': targetGroupId,
+      if (trimmed != null && trimmed.isNotEmpty) 'reason': trimmed,
+    };
+  }
+}
+
+/// Response DTO matching `ResidenceStatusChangeData` in `openapi.yaml` (v0.4.0).
+abstract final class ResidenceStatusChangeItemDto {
+  static ResidenceStatusChangeItem fromJson(Map<String, dynamic> json) {
+    final reviewedRaw = json['reviewedAt'] as String?;
+    return ResidenceStatusChangeItem(
+      id: json['id'] as String,
+      userId: json['userId'] as String? ?? '',
+      previousStatus: ResidenceStatus.fromApi(
+        json['previousStatus'] as String? ?? 'ACTIVE_RESIDENT',
+      ),
+      requestedStatus: ResidenceStatus.fromApi(
+        json['requestedStatus'] as String? ?? 'ACTIVE_RESIDENT',
+      ),
+      status: json['status'] as String? ?? 'PENDING',
+      reason: json['reason'] as String?,
+      decisionReason: json['decisionReason'] as String?,
+      reviewedAt: reviewedRaw == null
+          ? null
+          : AppDateTimeUtils.parseUtcTimestamp(reviewedRaw),
+      createdAt: AppDateTimeUtils.parseUtcTimestamp(
+        json['createdAt'] as String,
+      ),
+    );
+  }
+}

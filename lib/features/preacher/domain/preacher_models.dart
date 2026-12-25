@@ -158,6 +158,31 @@ class PreacherRequestItem {
       };
 }
 
+/// Matches `ResidenceStatusChangeData` in `openapi.yaml` (v0.4.0).
+class ResidenceStatusChangeItem {
+  const ResidenceStatusChangeItem({
+    required this.id,
+    required this.userId,
+    required this.previousStatus,
+    required this.requestedStatus,
+    required this.status,
+    this.reason,
+    this.decisionReason,
+    this.reviewedAt,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String userId;
+  final ResidenceStatus previousStatus;
+  final ResidenceStatus requestedStatus;
+  final String status;
+  final String? reason;
+  final String? decisionReason;
+  final DateTime? reviewedAt;
+  final DateTime createdAt;
+}
+
 sealed class PreacherResult<T> {
   const PreacherResult();
 }

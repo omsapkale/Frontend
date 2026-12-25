@@ -18,6 +18,7 @@ import '../../../core/utils/responsive.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../auth/data/auth_dtos.dart';
 import '../../auth/data/auth_repository.dart';
+import '../../centres/presentation/centre_detail_sheet.dart';
 import '../../counsellor/data/counsellor_repository.dart';
 import '../../counsellor/domain/counsellor_models.dart';
 import '../data/profile_dtos.dart';
@@ -234,6 +235,13 @@ class _OverviewSection extends ConsumerWidget {
                 icon: Icons.location_city_outlined,
                 label: 'Centre',
                 value: profile.centre?.name ?? '—',
+                onTap: profile.centre == null
+                    ? null
+                    : () => showCentreDetailSheet(
+                          context: context,
+                          ref: ref,
+                          centreId: profile.centre!.id,
+                        ),
               ),
               const SizedBox(height: AppSpacing.xs),
               _ProfileInfoRow(
@@ -1641,17 +1649,19 @@ class _ProfileInfoRow extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.value,
+    this.onTap,
   });
 
   final IconData icon;
   final String label;
   final String value;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = context.textTheme;
     final colorScheme = context.colorScheme;
-    return Row(
+    final row = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Icon(icon, size: 18, color: colorScheme.onSurfaceVariant),
@@ -1671,7 +1681,18 @@ class _ProfileInfoRow extends StatelessWidget {
             ],
           ),
         ),
+        if (onTap != null)
+          Icon(Icons.info_outline, size: 18, color: colorScheme.primary),
       ],
+    );
+    if (onTap == null) return row;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadius.xs),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: row,
+      ),
     );
   }
 }

@@ -9,6 +9,7 @@ import '../../../core/session/session_models.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../../centres/presentation/centre_detail_sheet.dart';
 import 'preacher_onboarding_sheet.dart';
 import 'registration_controller.dart';
 
@@ -643,6 +644,21 @@ class _CommunityDetailsStep extends StatelessWidget {
           ],
           onChanged: state.isSubmitting ? null : onCentreChanged,
         ),
+        if (state.centreId != null && state.centreId!.isNotEmpty)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Consumer(
+              builder: (context, ref, _) => TextButton.icon(
+                onPressed: () => showCentreDetailSheet(
+                  context: context,
+                  ref: ref,
+                  centreId: state.centreId!,
+                ),
+                icon: const Icon(Icons.info_outline, size: 16),
+                label: const Text('View centre details'),
+              ),
+            ),
+          ),
         const SizedBox(height: AppSpacing.md),
         _LabeledDropdown<String>(
           label: 'Sadhana Group',

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/config/feature_flags.dart';
 import '../../../core/constants/app_tokens.dart';
 import '../../../core/session/session_models.dart';
 import '../../../core/theme/app_theme.dart';
@@ -8,12 +9,15 @@ import '../../../core/utils/date_time_utils.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../shared/models/decision_request.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../../groups/data/group_repository.dart';
+import '../data/preacher_dtos.dart';
 import '../domain/preacher_models.dart';
 import 'preacher_controller.dart';
 
-/// Preacher Dashboard: summary KPIs, deduplicated read-only monitoring scope
-/// (assigned counselees + active centre residents), pending registrations,
-/// `[Proposed]` preacher onboarding, and workflow approval requests.
+/// Preacher Dashboard (v0.4.0): summary KPIs, server-deduplicated monitoring
+/// scope (`GET /preacher/devotees` with `relationship`, group & search filters),
+/// account suspend/reactivate, direct residence-status updates, pending
+/// registrations, flag-gated preacher onboarding, and workflow approvals.
 class PreacherDashboardScreen extends ConsumerWidget {
   const PreacherDashboardScreen({super.key});
 
@@ -55,7 +59,8 @@ class PreacherDashboardScreen extends ConsumerWidget {
                 )
               else
                 switch (state.section) {
-                  PreacherSection.monitoring => _MonitoringSection(state: state),
+                  PreacherSection.monitoring =>
+                    _MonitoringSection(state: state),
                   PreacherSection.registrations =>
                     _RegistrationsSection(state: state),
                   PreacherSection.requests => _RequestsSection(state: state),
@@ -201,19 +206,33 @@ class _PreacherSectionSelector extends StatelessWidget {
 }
 
 // =============================================================================
-// 1. DEDUPLICATED MONITORING SCOPE
+// 1. DEDUPLICATED MONITORING SCOPE (`GET /preacher/devotees`)
 // =============================================================================
 
-class _MonitoringSection extends ConsumerWidget {
+class _MonitoringSection extends ConsumerStatefulWidget {
   const _MonitoringSection({required this.state});
 
   final PreacherState state;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_MonitoringSection> createState() => _MonitoringSectionState();
+}
+
+class _MonitoringSectionState extends ConsumerState<_MonitoringSection> {
+  final _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final controller = ref.read(preacherControllerProvider.notifier);
-    final list = state.deduplicatedDevotees;
-    final counts = state.uniqueMonitoringCount;
+    final groupsAsync = ref.watch(groupsListProvider);
+    final state = widget.state;
+    final list = state.devotees;
     final textTheme = context.textTheme;
     final colorScheme = context.colorScheme;
 
@@ -233,21 +252,79 @@ class _MonitoringSection extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: AppSpacing.xs),
+        TextField(
+          controller: _searchController,
+          decoration: InputDecoration(
+            hintText: 'Search by name or Member ID',
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: _searchController.text.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: 'Clear search',
+                    icon: const Icon(Icons.close),
+                    onPressed: () {
+                      _searchController.clear();
+                      setState(() {});
+                      controller.setSearchQuery('');
+                    },
+                  ),
+            isDense: true,
+          ),
+          onChanged: (value) {
+            setState(() {});
+            controller.setSearchQuery(value);
+          },
+        ),
+        groupsAsync.when(
+          data: (groups) => groups.isEmpty
+              ? const SizedBox.shrink()
+              : Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.xs),
+                  child: Wrap(
+                    spacing: AppSpacing.xs,
+                    runSpacing: AppSpacing.xs,
+                    children: [
+                      FilterChip(
+                        label: const Text('All groups'),
+                        selected: state.selectedGroupId == null,
+                        onSelected: (_) => controller.selectGroupFilter(null),
+                      ),
+                      for (final g in groups)
+                        FilterChip(
+                          label: Text(g.name),
+                          selected: state.selectedGroupId == g.id,
+                          onSelected: (_) => controller.selectGroupFilter(
+                            state.selectedGroupId == g.id ? null : g.id,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+          loading: () => const SizedBox.shrink(),
+          error: (_, _) => const SizedBox.shrink(),
+        ),
+        const SizedBox(height: AppSpacing.xs),
         Text(
           'Showing ${list.length} unique devotee(s)'
-          '${counts.overlapCount > 0 ? ' (${counts.overlapCount} in both categories deduplicated)' : ''}. '
-          'Access is strictly read-only — Sadhana entries, scores, and IM Seva '
-          'allocations cannot be modified.',
+          '${state.overlapCount > 0 ? ' (${state.overlapCount} in both categories deduplicated)' : ''}. '
+          'Sadhana entries, scores, and IM Seva allocations are strictly read-only.',
           style: textTheme.bodySmall?.copyWith(
             color: colorScheme.onSurfaceVariant,
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
-        if (list.isEmpty)
+        if (state.isLoadingDevotees)
+          const AppSkeletonList(
+            itemCount: 3,
+            itemHeight: 84,
+            semanticLabel: 'Loading devotees',
+          )
+        else if (list.isEmpty)
           const AppEmptyState(
             icon: Icons.groups_outlined,
             title: 'No devotees in this scope',
-            message: 'Assigned counselees and active centre residents will appear here.',
+            message:
+                'Assigned counselees and active centre residents will appear here.',
           )
         else
           ListView.separated(
@@ -257,14 +334,18 @@ class _MonitoringSection extends ConsumerWidget {
             separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),
             itemBuilder: (context, index) {
               final item = list[index];
-              final d = item.devotee;
-              final groupAccent = d.groupName != null
-                  ? context.accentColors.forGroup(d.groupName!)
+              final groupAccent = item.groupName != null
+                  ? context.accentColors.forGroup(item.groupName!)
                   : null;
               return AppBentoCard(
                 radius: AppRadius.cardSm,
                 padding: const EdgeInsets.all(AppSpacing.md),
-                onTap: () => _showDevoteeReadOnlySheet(context, item),
+                onTap: () => _showDevoteeActionSheet(
+                  context: context,
+                  ref: ref,
+                  item: item,
+                  isMutating: state.isMutating,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -274,11 +355,10 @@ class _MonitoringSection extends ConsumerWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(d.fullName, style: textTheme.titleSmall),
+                              Text(item.fullName, style: textTheme.titleSmall),
                               const SizedBox(height: 2),
                               Text(
-                                '${d.uniqueId}'
-                                '${d.centreName != null ? ' • ${d.centreName}' : ''}',
+                                '${item.uniqueId} • ${item.centreName}',
                                 style: textTheme.bodySmall?.copyWith(
                                   color: colorScheme.onSurfaceVariant,
                                 ),
@@ -294,8 +374,8 @@ class _MonitoringSection extends ConsumerWidget {
                       spacing: AppSpacing.xs,
                       runSpacing: AppSpacing.xs,
                       children: [
-                        if (d.groupName != null && groupAccent != null)
-                          AppBadge(label: d.groupName!, accent: groupAccent),
+                        if (item.groupName != null && groupAccent != null)
+                          AppBadge(label: item.groupName!, accent: groupAccent),
                         if (item.isCounselee)
                           const AppStatusChip(
                             label: 'Counselee',
@@ -309,12 +389,18 @@ class _MonitoringSection extends ConsumerWidget {
                             icon: Icons.home_outlined,
                           ),
                         AppStatusChip(
-                          label: d.residenceStatus.label,
-                          tone: d.residenceStatus ==
+                          label: item.residenceStatus.label,
+                          tone: item.residenceStatus ==
                                   ResidenceStatus.temporarilyInactive
                               ? AppStatusTone.warning
                               : AppStatusTone.neutral,
                         ),
+                        if (item.isSuspended)
+                          const AppStatusChip(
+                            label: 'Suspended',
+                            tone: AppStatusTone.error,
+                            icon: Icons.block_outlined,
+                          ),
                       ],
                     ),
                   ],
@@ -327,24 +413,29 @@ class _MonitoringSection extends ConsumerWidget {
   }
 }
 
-void _showDevoteeReadOnlySheet(BuildContext context, MonitoredDevotee item) {
-  final d = item.devotee;
+void _showDevoteeActionSheet({
+  required BuildContext context,
+  required WidgetRef ref,
+  required MonitoredDevoteeItem item,
+  required bool isMutating,
+}) {
   showModalBottomSheet<void>(
     context: context,
     useSafeArea: true,
+    isScrollControlled: true,
     builder: (sheetContext) => Padding(
       padding: const EdgeInsets.all(AppSpacing.md),
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(d.fullName, style: context.textTheme.titleLarge),
+            Text(item.fullName, style: sheetContext.textTheme.titleLarge),
             const SizedBox(height: AppSpacing.xxs),
             Text(
-              'Member ID: ${d.uniqueId}',
-              style: context.textTheme.bodyMedium?.copyWith(
-                color: context.colorScheme.onSurfaceVariant,
+              'Member ID: ${item.uniqueId}',
+              style: sheetContext.textTheme.bodyMedium?.copyWith(
+                color: sheetContext.colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: AppSpacing.sm),
@@ -363,35 +454,135 @@ void _showDevoteeReadOnlySheet(BuildContext context, MonitoredDevotee item) {
                     tone: AppStatusTone.success,
                   ),
                 AppStatusChip(
-                  label: d.residenceStatus.label,
+                  label: item.residenceStatus.label,
                   tone: AppStatusTone.neutral,
                 ),
+                if (item.isSuspended)
+                  const AppStatusChip(
+                    label: 'Suspended',
+                    tone: AppStatusTone.error,
+                    icon: Icons.block_outlined,
+                  ),
               ],
             ),
             const SizedBox(height: AppSpacing.md),
             Text(
-              'Centre: ${d.centreName ?? '—'}\nGroup: ${d.groupName ?? '—'}',
-              style: context.textTheme.bodyMedium,
+              'Centre: ${item.centreName}\nGroup: ${item.groupName ?? '—'}',
+              style: sheetContext.textTheme.bodyMedium,
             ),
             const SizedBox(height: AppSpacing.sm),
             DecoratedBox(
               decoration: BoxDecoration(
-                color: context.semanticColors.infoContainer,
+                color: sheetContext.semanticColors.infoContainer,
                 borderRadius: BorderRadius.circular(AppRadius.sm),
               ),
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.sm),
                 child: Text(
-                  'Read-only view. Detailed per-devotee Sadhana/Seva drill-down '
-                  'and group promotion endpoints are not yet included in '
-                  'openapi.yaml (v0.2.0).',
-                  style: context.textTheme.bodySmall?.copyWith(
-                    color: context.semanticColors.onInfoContainer,
+                  'Read-only monitoring: Sadhana entries/scores, Seva '
+                  'completion verification, and IM allocations cannot be '
+                  'modified here. Per-devotee Sadhana/Seva drill-down, group '
+                  'promotion, and residence-status queues stay gated behind '
+                  'feature flags.',
+                  style: sheetContext.textTheme.bodySmall?.copyWith(
+                    color: sheetContext.semanticColors.onInfoContainer,
                   ),
                 ),
               ),
             ),
             const SizedBox(height: AppSpacing.md),
+            AppSecondaryButton(
+              label: 'Update Residence Status',
+              icon: Icons.home_work_outlined,
+              onPressed: isMutating
+                  ? null
+                  : () async {
+                      Navigator.of(sheetContext).pop();
+                      await _showResidenceStatusDialog(
+                        context: context,
+                        ref: ref,
+                        item: item,
+                      );
+                    },
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            if (item.isSuspended)
+              AppPrimaryButton(
+                label: 'Reactivate Account',
+                icon: Icons.check_circle_outline,
+                onPressed: isMutating
+                    ? null
+                    : () async {
+                        Navigator.of(sheetContext).pop();
+                        final confirmed = await showAppConfirmationDialog(
+                          context: context,
+                          title: 'Reactivate Account',
+                          message:
+                              'Restore active access for ${item.fullName} (${item.uniqueId})?',
+                          confirmLabel: 'Reactivate',
+                        );
+                        if (!confirmed || !context.mounted) return;
+                        final res = await ref
+                            .read(preacherControllerProvider.notifier)
+                            .reactivateDevotee(item.id);
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              switch (res) {
+                                PreacherSuccess() =>
+                                  '${item.fullName} reactivated.',
+                                PreacherError(:final failure) => failure.message,
+                              },
+                            ),
+                          ),
+                        );
+                      },
+              )
+            else
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: sheetContext.colorScheme.error,
+                  side: BorderSide(color: sheetContext.colorScheme.error),
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                icon: const Icon(Icons.block_outlined),
+                label: const Text('Suspend Account'),
+                onPressed: isMutating
+                    ? null
+                    : () async {
+                        Navigator.of(sheetContext).pop();
+                        final dto = await showAppDecisionSheet(
+                          context: context,
+                          action: DecisionAction.reject,
+                          title: 'Suspend Account',
+                          subtitle:
+                              'Suspending ${item.fullName} (${item.uniqueId}) blocks access until reactivated. A reason is mandatory.',
+                          confirmLabel: 'Confirm Suspend',
+                        );
+                        if (dto == null || !context.mounted) return;
+                        final reason = dto.reason?.trim() ?? '';
+                        final res = await ref
+                            .read(preacherControllerProvider.notifier)
+                            .suspendDevotee(
+                              item.id,
+                              SuspendDevoteeRequestDto(reason: reason),
+                            );
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              switch (res) {
+                                PreacherSuccess() =>
+                                  '${item.fullName} suspended.',
+                                PreacherError(:final failure) => failure.message,
+                              },
+                            ),
+                          ),
+                        );
+                      },
+              ),
+            const SizedBox(height: AppSpacing.xs),
             AppSecondaryButton(
               label: 'Close',
               onPressed: () => Navigator.of(sheetContext).pop(),
@@ -403,8 +594,146 @@ void _showDevoteeReadOnlySheet(BuildContext context, MonitoredDevotee item) {
   );
 }
 
+Future<void> _showResidenceStatusDialog({
+  required BuildContext context,
+  required WidgetRef ref,
+  required MonitoredDevoteeItem item,
+}) async {
+  var selected = item.residenceStatus;
+  final reasonController = TextEditingController();
+
+  final submitted = await showModalBottomSheet<DirectResidenceStatusRequestDto>(
+    context: context,
+    useSafeArea: true,
+    isScrollControlled: true,
+    builder: (sheetContext) => StatefulBuilder(
+      builder: (ctx, setModalState) {
+        final bottomInset = MediaQuery.viewInsetsOf(ctx).bottom;
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.md,
+            AppSpacing.md,
+            AppSpacing.md + bottomInset,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'Update Residence Status',
+                  style: ctx.textTheme.titleLarge,
+                ),
+                const SizedBox(height: AppSpacing.xxs),
+                Text(
+                  '${item.fullName} (${item.uniqueId})',
+                  style: ctx.textTheme.bodyMedium?.copyWith(
+                    color: ctx.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Wrap(
+                  spacing: AppSpacing.xs,
+                  runSpacing: AppSpacing.xs,
+                  children: [
+                    for (final status in ResidenceStatus.values)
+                      ChoiceChip(
+                        label: Text(status.label),
+                        selected: selected == status,
+                        onSelected: (_) =>
+                            setModalState(() => selected = status),
+                      ),
+                  ],
+                ),
+                if (selected == ResidenceStatus.nonResident) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: ctx.semanticColors.warningContainer,
+                      borderRadius: BorderRadius.circular(AppRadius.sm),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.sm),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.warning_amber_outlined,
+                            color: ctx.semanticColors.onWarningContainer,
+                            size: 20,
+                          ),
+                          const SizedBox(width: AppSpacing.xs),
+                          Expanded(
+                            child: Text(
+                              'Setting Non-resident automatically releases all '
+                              'future booked Sevas for this devotee.',
+                              style: ctx.textTheme.bodySmall?.copyWith(
+                                color: ctx.semanticColors.onWarningContainer,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: AppSpacing.md),
+                AppTextField(
+                  label: 'Reason (Optional)',
+                  controller: reasonController,
+                  maxLength: 500,
+                  maxLines: 3,
+                  minLines: 2,
+                  hintText: 'Optional note for this status update',
+                ),
+                const SizedBox(height: AppSpacing.md),
+                AppPrimaryButton(
+                  label: 'Save Status',
+                  onPressed: () {
+                    Navigator.of(ctx).pop(
+                      DirectResidenceStatusRequestDto(
+                        residenceStatus: selected,
+                        reason: reasonController.text.trim(),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                AppSecondaryButton(
+                  label: 'Cancel',
+                  onPressed: () => Navigator.of(ctx).pop(),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    ),
+  );
+  reasonController.dispose();
+
+  if (submitted == null || !context.mounted) return;
+  final res = await ref
+      .read(preacherControllerProvider.notifier)
+      .updateResidenceStatus(item.id, submitted);
+  if (!context.mounted) return;
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(
+        switch (res) {
+          PreacherSuccess() => submitted.residenceStatus ==
+                  ResidenceStatus.nonResident
+              ? 'Residence updated to Non-resident. Future Sevas released.'
+              : 'Residence status updated to ${submitted.residenceStatus.label}.',
+          PreacherError(:final failure) => failure.message,
+        },
+      ),
+    ),
+  );
+}
+
 // =============================================================================
-// 2. PENDING REGISTRATIONS & [PROPOSED] PREACHER ONBOARDING
+// 2. PENDING REGISTRATIONS & FLAG-GATED PREACHER ONBOARDING
 // =============================================================================
 
 class _RegistrationsSection extends ConsumerWidget {
@@ -437,36 +766,39 @@ class _RegistrationsSection extends ConsumerWidget {
               isMutating: state.isMutating,
             ),
           ),
-        const SizedBox(height: AppSpacing.lg),
-        Text(
-          'Preacher Onboarding [Proposed]',
-          style: textTheme.titleMedium,
-        ),
-        const SizedBox(height: AppSpacing.xxs),
-        Text(
-          'Marked x-proposed in openapi.yaml (v0.2.0) — Option A approval workflow.',
-          style: textTheme.bodySmall?.copyWith(
-            color: context.colorScheme.onSurfaceVariant,
+        if (FeatureFlags.preacherOnboarding) ...[
+          const SizedBox(height: AppSpacing.lg),
+          Text(
+            'Preacher Onboarding [Proposed]',
+            style: textTheme.titleMedium,
           ),
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        if (state.pendingOnboarding.isEmpty)
-          const AppEmptyState(
-            icon: Icons.badge_outlined,
-            title: 'No pending preacher onboarding',
-            message: 'Self-registered preacher accounts awaiting approval appear here.',
-          )
-        else
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: state.pendingOnboarding.length,
-            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),
-            itemBuilder: (context, index) => _RegistrationApprovalCard(
-              item: state.pendingOnboarding[index],
-              isMutating: state.isMutating,
+          const SizedBox(height: AppSpacing.xxs),
+          Text(
+            'Gated behind FeatureFlags.preacherOnboarding — Option A approval workflow.',
+            style: textTheme.bodySmall?.copyWith(
+              color: context.colorScheme.onSurfaceVariant,
             ),
           ),
+          const SizedBox(height: AppSpacing.xs),
+          if (state.pendingOnboarding.isEmpty)
+            const AppEmptyState(
+              icon: Icons.badge_outlined,
+              title: 'No pending preacher onboarding',
+              message:
+                  'Self-registered preacher accounts awaiting approval appear here.',
+            )
+          else
+            ListView.separated(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: state.pendingOnboarding.length,
+              separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),
+              itemBuilder: (context, index) => _RegistrationApprovalCard(
+                item: state.pendingOnboarding[index],
+                isMutating: state.isMutating,
+              ),
+            ),
+        ],
       ],
     );
   }
@@ -624,7 +956,7 @@ class _RequestsSection extends ConsumerWidget {
         const SizedBox(height: AppSpacing.xxs),
         Text(
           'Decisions on requests requiring your authority (e.g. counsellor '
-          'change, centre transfer approval stage). Rejections require a reason.',
+          'change, residence status, centre transfer stage). Rejections require a reason.',
           style: textTheme.bodySmall?.copyWith(
             color: colorScheme.onSurfaceVariant,
           ),
@@ -650,69 +982,69 @@ class _RequestsSection extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                      Wrap(
-                        spacing: AppSpacing.xs,
-                        runSpacing: AppSpacing.xs,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(
-                            req.requesterName ?? 'Devotee',
-                            style: textTheme.titleSmall,
-                          ),
-                          AppStatusChip(
-                            label: req.readableType,
-                            tone: AppStatusTone.info,
-                            icon: Icons.swap_horiz_outlined,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.xxs),
-                      Text(
-                        'Submitted: ${AppDateTimeUtils.formatDateTimeIst(req.createdAt)}',
-                        style: textTheme.bodySmall?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
+                    Wrap(
+                      spacing: AppSpacing.xs,
+                      runSpacing: AppSpacing.xs,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Text(
+                          req.requesterName ?? 'Devotee',
+                          style: textTheme.titleSmall,
                         ),
+                        AppStatusChip(
+                          label: req.readableType,
+                          tone: AppStatusTone.info,
+                          icon: Icons.swap_horiz_outlined,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(
+                      'Submitted: ${AppDateTimeUtils.formatDateTimeIst(req.createdAt)}',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
                       ),
-                      const SizedBox(height: AppSpacing.sm),
-                      Wrap(
-                        spacing: AppSpacing.xs,
-                        runSpacing: AppSpacing.xs,
-                        children: [
-                          AppPrimaryButton(
-                            label: 'Approve',
-                            icon: Icons.check,
-                            expand: false,
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Wrap(
+                      spacing: AppSpacing.xs,
+                      runSpacing: AppSpacing.xs,
+                      children: [
+                        AppPrimaryButton(
+                          label: 'Approve',
+                          icon: Icons.check,
+                          expand: false,
+                          onPressed: state.isMutating
+                              ? null
+                              : () => _decide(
+                                    context: context,
+                                    ref: ref,
+                                    req: req,
+                                    action: DecisionAction.approve,
+                                  ),
+                        ),
+                        Semantics(
+                          button: true,
+                          label: 'Reject ${req.readableType} request',
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: colorScheme.error,
+                              side: BorderSide(color: colorScheme.error),
+                            ),
+                            icon: const Icon(Icons.close, size: 20),
+                            label: const Text('Reject'),
                             onPressed: state.isMutating
                                 ? null
                                 : () => _decide(
                                       context: context,
                                       ref: ref,
                                       req: req,
-                                      action: DecisionAction.approve,
+                                      action: DecisionAction.reject,
                                     ),
                           ),
-                          Semantics(
-                            button: true,
-                            label: 'Reject ${req.readableType} request',
-                            child: OutlinedButton.icon(
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: colorScheme.error,
-                                side: BorderSide(color: colorScheme.error),
-                              ),
-                              icon: const Icon(Icons.close, size: 20),
-                              label: const Text('Reject'),
-                              onPressed: state.isMutating
-                                  ? null
-                                  : () => _decide(
-                                        context: context,
-                                        ref: ref,
-                                        req: req,
-                                        action: DecisionAction.reject,
-                                      ),
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               );

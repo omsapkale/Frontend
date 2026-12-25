@@ -9,9 +9,17 @@ import '../../../core/session/session_models.dart';
 import '../../auth/data/auth_dtos.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../auth/domain/auth_models.dart';
+import '../../users/data/user_repository.dart';
+import '../../users/domain/user_models.dart';
 import '../data/registration_dtos.dart';
 import '../data/registration_repository.dart';
 import '../domain/registration_models.dart';
+
+/// Controls whether registration creates an immediate mock pending session
+/// (`USE_MOCK=true`) or routes through the real OTP login flow (`USE_MOCK=false`)
+/// after `POST /registrations/devotees` returns `201 RegistrationStatusData`.
+final useMockRegistrationSessionProvider =
+    Provider<bool>((ref) => AppEnv.useMock);
 
 enum RegistrationStep {
   mobileVerification,
@@ -49,6 +57,8 @@ class RegistrationState {
     this.statusMessage,
     this.fieldErrors = const <String, String>{},
     this.submittedRecord,
+    this.needsOtpLogin = false,
+    this.hasPrefilledFromProfile = false,
   });
 
   final bool isResubmitMode;
@@ -89,6 +99,13 @@ class RegistrationState {
   final String? statusMessage;
   final Map<String, String> fieldErrors;
   final RegistrationStatusRecord? submittedRecord;
+
+  /// `true` after a real (`!useMockRegistrationSession`) `POST /registrations/devotees`
+  /// succeeds so the screen sends the user through OTP login (`purpose: LOGIN`).
+  final bool needsOtpLogin;
+
+  /// `true` once `GET /users/me` successfully pre-filled a rejected resubmission.
+  final bool hasPrefilledFromProfile;
 
   String get fullMobileNumber => '+91$mobileDigits';
 
@@ -152,6 +169,8 @@ class RegistrationState {
     bool clearStatusMessage = false,
     Map<String, String>? fieldErrors,
     RegistrationStatusRecord? submittedRecord,
+    bool? needsOtpLogin,
+    bool? hasPrefilledFromProfile,
   }) {
     return RegistrationState(
       isResubmitMode: isResubmitMode ?? this.isResubmitMode,
@@ -189,6 +208,9 @@ class RegistrationState {
           clearStatusMessage ? null : (statusMessage ?? this.statusMessage),
       fieldErrors: fieldErrors ?? this.fieldErrors,
       submittedRecord: submittedRecord ?? this.submittedRecord,
+      needsOtpLogin: needsOtpLogin ?? this.needsOtpLogin,
+      hasPrefilledFromProfile:
+          hasPrefilledFromProfile ?? this.hasPrefilledFromProfile,
     );
   }
 }
@@ -204,6 +226,7 @@ class RegistrationController
     if (isResubmitMode) {
       final draft = ref.read(registrationRepositoryProvider).getCurrentDraft();
       Future<void>.microtask(loadOptions);
+      Future<void>.microtask(_prefillFromProfile);
       return RegistrationState(
         isResubmitMode: true,
         step: RegistrationStep.personalDetails,
@@ -218,6 +241,30 @@ class RegistrationController
     }
 
     return const RegistrationState();
+  }
+
+  /// Pre-fills the resubmit form from `GET /users/me` when available for a
+  /// `REJECTED` applicant. Silently keeps the local draft fallback on 403/error.
+  Future<void> _prefillFromProfile() async {
+    final session = ref.read(sessionControllerProvider);
+    if (session is! AuthenticatedSession) return;
+
+    final result = await ref.read(userRepositoryProvider).fetchMe();
+    if (state.isDirty) return;
+
+    if (result case UserSuccess<ApiUserProfile>(:final value)) {
+      if (value.accountStatus != AccountStatus.rejected.apiValue) return;
+      state = state.copyWith(
+        fullName: value.fullName.isNotEmpty ? value.fullName : state.fullName,
+        email: value.email ?? state.email,
+        centreId: value.centre?.id ?? state.centreId,
+        groupId: value.group?.id ?? state.groupId,
+        counsellorId: value.counsellor?.id ?? state.counsellorId,
+        residenceStatus: ResidenceStatus.fromApi(value.residenceStatus),
+        profilePhotoUrl: value.profilePhotoUrl ?? state.profilePhotoUrl,
+        hasPrefilledFromProfile: true,
+      );
+    }
   }
 
   void _cancelTimer() {
@@ -667,16 +714,24 @@ class RegistrationController
                 .firstOrNull ??
             '';
 
+        final useMockSession =
+            ref.read(useMockRegistrationSessionProvider);
+        final shouldRouteToOtpLogin =
+            !state.isResubmitMode && !useMockSession;
+
         state = state.copyWith(
           isSubmitting: false,
           isDirty: false,
           submittedRecord: value,
+          needsOtpLogin: shouldRouteToOtpLogin,
         );
 
-        // TODO(contract): After POST /registrations/devotees, confirm whether
-        // the response includes a limited JWT or requires OTP login to get one.
-        // In mock mode, transition straight to PENDING_APPROVAL limited session.
-        if (AppEnv.useMock) {
+        // `POST /registrations/devotees` returns `201 RegistrationStatusData`
+        // with no token. In mock mode, transition straight to a mock pending
+        // session (also keeps mock resubmit synced). In real (Dio) mode, route
+        // new registrations through OTP login (`purpose: LOGIN`) to obtain a
+        // limited token before showing `/account-status`.
+        if (useMockSession) {
           ref.read(sessionControllerProvider.notifier).completeSignIn(
                 user: SessionUser(
                   id: value.id,

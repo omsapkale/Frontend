@@ -178,6 +178,7 @@ class DioAuthRepository implements AuthRepository {
           ),
           centreName: centre?['name'] as String? ?? '',
           groupName: group?['name'] as String? ?? '',
+          rejectionReason: json['rejectionReason'] as String?,
         ),
       );
     } on DioException catch (err) {

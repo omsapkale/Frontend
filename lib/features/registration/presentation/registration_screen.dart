@@ -103,6 +103,23 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
   Future<void> _submitForm(RegistrationController controller) async {
     final success = await controller.submit();
     if (!success || !mounted) return;
+
+    final updated =
+        ref.read(registrationControllerProvider(widget.isResubmitMode));
+    if (updated.needsOtpLogin) {
+      context.go(
+        '${AppRoutes.loginPath}?mobile=${updated.mobileDigits}&registered=true',
+      );
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Registration submitted. Verify with login OTP to view your approval status.',
+          ),
+        ),
+      );
+      return;
+    }
+
     context.go(AppRoutes.accountStatusPath);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -130,6 +147,13 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
       }
       if ((prev?.otpSent ?? false) && !next.otpSent) {
         _otpController.clear();
+      }
+      if (!(prev?.hasPrefilledFromProfile ?? false) &&
+          next.hasPrefilledFromProfile &&
+          !next.isDirty) {
+        _nameController.text = next.fullName;
+        _emailController.text = next.email;
+        _photoUrlController.text = next.profilePhotoUrl;
       }
     });
 

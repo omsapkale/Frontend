@@ -192,6 +192,26 @@ class LoginController extends AutoDisposeNotifier<LoginState> {
     );
   }
 
+  /// Pre-fills mobile number and kicks off `otp/request` (`purpose: LOGIN`)
+  /// right after `POST /registrations/devotees` returns `201` (no token).
+  Future<void> startPostRegistrationOtpLogin(String mobileDigits) async {
+    final digitsOnly = mobileDigits.replaceAll(RegExp(r'\D'), '');
+    if (digitsOnly.length != 10 ||
+        state.step != LoginStep.mobileEntry ||
+        state.isSubmitting ||
+        state.isResending) {
+      return;
+    }
+    state = state.copyWith(
+      mobileDigits: digitsOnly,
+      clearMobileError: true,
+      clearGeneralError: true,
+      statusMessage:
+          'Registration submitted! Verifying your mobile via login OTP to check your approval status.',
+    );
+    await requestOtp();
+  }
+
   void changeMobileNumber() {
     _cancelTimer();
     state = state.copyWith(
@@ -377,9 +397,9 @@ class LoginController extends AutoDisposeNotifier<LoginState> {
               refreshToken: tokens.refreshToken,
             );
       case AuthError(:final failure):
-        // TODO(contract): Confirm whether GET /users/me returns 403 or 200
-        // (with PENDING_APPROVAL/REJECTED) for a limited token. Conservatively
-        // route 403 to /account-status without logging the user out.
+        // Backend will return 200 with accountStatus for limited tokens.
+        // Keep the 403 fallback routing to /account-status without logging out
+        // until the backend fix is deployed everywhere.
         if (failure is ForbiddenFailure) {
           _cancelTimer();
           state = state.copyWith(isSubmitting: false);

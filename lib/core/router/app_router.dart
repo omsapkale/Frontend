@@ -141,11 +141,19 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         name: AppRoutes.loginName,
         path: AppRoutes.loginPath,
-        pageBuilder: (context, state) => _fadePage(
-          context: context,
-          state: state,
-          child: const LoginScreen(),
-        ),
+        pageBuilder: (context, state) {
+          final initialMobile = state.uri.queryParameters['mobile'];
+          final fromRegistration =
+              state.uri.queryParameters['registered'] == 'true';
+          return _fadePage(
+            context: context,
+            state: state,
+            child: LoginScreen(
+              initialMobileDigits: initialMobile,
+              fromRegistration: fromRegistration,
+            ),
+          );
+        },
       ),
       GoRoute(
         name: AppRoutes.registerName,

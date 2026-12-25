@@ -18,7 +18,14 @@ import 'login_controller.dart';
 /// - 5-minute OTP expiry countdown, 45-second resend cooldown.
 /// - Unlimited verification attempts (no lockout).
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({
+    super.key,
+    this.initialMobileDigits,
+    this.fromRegistration = false,
+  });
+
+  final String? initialMobileDigits;
+  final bool fromRegistration;
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -29,6 +36,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final TextEditingController _otpController = TextEditingController();
   final FocusNode _mobileFocusNode = FocusNode();
   final FocusNode _otpFocusNode = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    final initialMobile = widget.initialMobileDigits;
+    if (initialMobile != null && initialMobile.isNotEmpty) {
+      _mobileController.text = initialMobile;
+      if (widget.fromRegistration) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          ref
+              .read(loginControllerProvider.notifier)
+              .startPostRegistrationOtpLogin(initialMobile);
+        });
+      }
+    }
+  }
 
   @override
   void dispose() {

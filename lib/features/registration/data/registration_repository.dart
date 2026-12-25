@@ -48,9 +48,8 @@ abstract interface class RegistrationRepository {
     String? verificationToken,
   });
 
-  /// Returns the latest client draft for pre-filling rejected resubmissions.
-  /// TODO(contract): Confirm whether backend returns rejected applicant draft
-  /// fields directly on `GET /registrations/me/status` or `GET /users/me`.
+  /// Returns the latest client draft as a fallback for pre-filling rejected
+  /// resubmissions when `GET /users/me` data is unavailable (e.g. 403 fallback).
   RegistrationDraft getCurrentDraft();
 }
 

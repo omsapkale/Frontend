@@ -90,11 +90,10 @@ class _AccountStatusScreenState extends ConsumerState<AccountStatusScreen> {
     final textTheme = context.textTheme;
     final colorScheme = context.colorScheme;
 
-    final isRejectedFromUser =
-        user?.accountStatus == AccountStatus.rejected;
-    final effectiveStatus = isRejectedFromUser
-        ? RegistrationWorkflowStatus.rejected
-        : (_record?.status ?? RegistrationWorkflowStatus.pending);
+    final effectiveStatus = _record?.status ??
+        (user?.accountStatus == AccountStatus.rejected
+            ? RegistrationWorkflowStatus.rejected
+            : RegistrationWorkflowStatus.pending);
     final rejectionReason =
         user?.rejectionReason ?? _record?.rejectionReason;
 

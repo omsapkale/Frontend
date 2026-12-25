@@ -46,11 +46,10 @@ abstract interface class LeaderboardRepository {
     int size = 20,
   });
 
-  /// `GET /leaderboards/me`
-  ///
-  /// TODO(contract): `/leaderboards/me` in v0.4.0 defines no `metricType`
-  /// query parameter; confirm whether it always returns PERCENTAGE.
-  Future<LeaderboardResult<MyLeaderboardSummary>> fetchMyRankings();
+  /// `GET /leaderboards/me?metricType=`
+  Future<LeaderboardResult<MyLeaderboardSummary>> fetchMyRankings({
+    LeaderboardMetricType metricType = LeaderboardMetricType.percentage,
+  });
 }
 
 final leaderboardRepositoryProvider = Provider<LeaderboardRepository>((ref) {

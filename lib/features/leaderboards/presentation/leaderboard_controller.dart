@@ -192,8 +192,9 @@ class LeaderboardController extends Notifier<LeaderboardState> {
 
     MyLeaderboardSummary? nextSummary = state.mySummary;
     if (alsoLoadMySummary) {
-      final summaryResult =
-          await ref.read(leaderboardRepositoryProvider).fetchMyRankings();
+      final summaryResult = await ref
+          .read(leaderboardRepositoryProvider)
+          .fetchMyRankings(metricType: state.metricType);
       if (summaryResult is LeaderboardSuccess<MyLeaderboardSummary>) {
         nextSummary = summaryResult.value;
       }
@@ -265,7 +266,7 @@ class LeaderboardController extends Notifier<LeaderboardState> {
   Future<void> setMetricType(LeaderboardMetricType metricType) {
     if (state.metricType == metricType) return Future<void>.value();
     state = state.copyWith(metricType: metricType);
-    return load();
+    return load(alsoLoadMySummary: true);
   }
 
   Future<void> setGroup(String groupId) {

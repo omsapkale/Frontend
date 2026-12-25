@@ -197,9 +197,7 @@ class MockSadhanaRepository implements SadhanaRepository {
       notDoneValue: 'ABSENT',
       configVersion: _configVersion,
     ),
-    // STUDIES & CLEANLINESS
-    // TODO(contract): Confirm Yudhishtir omission of STUDY_HOURS & exact weekly
-    // target hours (13/30/30) with backend.
+    // STUDIES & CLEANLINESS (Yudhishtir omits STUDY_HOURS; max 115 vs 170)
     SadhanaActivityDefinition(
       id: 'act-study',
       code: 'STUDY_HOURS',
@@ -238,7 +236,6 @@ class MockSadhanaRepository implements SadhanaRepository {
       notDoneValue: false,
       configVersion: _configVersion,
     ),
-    // TODO(contract): Confirm Skill Learning weekly target minutes per group.
     SadhanaActivityDefinition(
       id: 'act-skill-learning',
       code: 'SKILL_LEARNING',
@@ -249,9 +246,10 @@ class MockSadhanaRepository implements SadhanaRepository {
       minValue: 0,
       maxValue: 480,
       weeklyMaxMarks: 10,
+      weeklyTarget: 600,
       notDoneValue: 0,
       configVersion: _configVersion,
-      helperText: 'Minutes practiced today',
+      helperText: 'Minutes practiced today (600 min/week target)',
     ),
   ];
 
@@ -464,7 +462,38 @@ class MockSadhanaRepository implements SadhanaRepository {
     String? groupId,
   }) async {
     await _delay();
-    return const SadhanaSuccess<List<SadhanaActivityDefinition>>(activities);
+    final lower = (groupId ?? '').toLowerCase();
+    final isYudhishtir = lower.contains('yudhishtir');
+    final isNakula = lower.contains('nakula');
+    final list = <SadhanaActivityDefinition>[];
+    for (final act in activities) {
+      if (act.code == 'STUDY_HOURS') {
+        if (isYudhishtir) continue;
+        final target = isNakula ? 13.0 : 30.0;
+        list.add(
+          SadhanaActivityDefinition(
+            id: act.id,
+            code: act.code,
+            name: act.name,
+            category: act.category,
+            valueType: act.valueType,
+            unit: act.unit,
+            allowedValues: act.allowedValues,
+            minValue: act.minValue,
+            maxValue: act.maxValue,
+            weeklyMaxMarks: act.weeklyMaxMarks,
+            weeklyTarget: target,
+            notDoneValue: act.notDoneValue,
+            slabs: act.slabs,
+            configVersion: act.configVersion,
+            helperText: act.helperText,
+          ),
+        );
+      } else {
+        list.add(act);
+      }
+    }
+    return SadhanaSuccess<List<SadhanaActivityDefinition>>(list);
   }
 
   @override

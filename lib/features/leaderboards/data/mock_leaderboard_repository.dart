@@ -274,30 +274,32 @@ class MockLeaderboardRepository implements LeaderboardRepository {
   }
 
   @override
-  Future<LeaderboardResult<MyLeaderboardSummary>> fetchMyRankings() async {
+  Future<LeaderboardResult<MyLeaderboardSummary>> fetchMyRankings({
+    LeaderboardMetricType metricType = LeaderboardMetricType.percentage,
+  }) async {
     await _delay();
     final wg = _rankEntries(
       source: _seed.where((d) => d.groupId == _mockCallerGroupId).toList(),
       monthly: false,
-      metricType: LeaderboardMetricType.percentage,
+      metricType: metricType,
       periodOffset: 0,
     ).where((e) => e.uniqueId == _mockCallerUniqueId).firstOrNull;
     final wc = _rankEntries(
       source: _seed,
       monthly: false,
-      metricType: LeaderboardMetricType.percentage,
+      metricType: metricType,
       periodOffset: 0,
     ).where((e) => e.uniqueId == _mockCallerUniqueId).firstOrNull;
     final mg = _rankEntries(
       source: _seed.where((d) => d.groupId == _mockCallerGroupId).toList(),
       monthly: true,
-      metricType: LeaderboardMetricType.percentage,
+      metricType: metricType,
       periodOffset: 0,
     ).where((e) => e.uniqueId == _mockCallerUniqueId).firstOrNull;
     final mc = _rankEntries(
       source: _seed,
       monthly: true,
-      metricType: LeaderboardMetricType.percentage,
+      metricType: metricType,
       periodOffset: 0,
     ).where((e) => e.uniqueId == _mockCallerUniqueId).firstOrNull;
 

@@ -1,8 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/config/app_env.dart';
 import '../../../core/constants/app_tokens.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_theme.dart';
@@ -183,8 +185,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: AppSpacing.md),
-                  const _MockCredentialsCard(),
+                  if (kDebugMode && AppEnv.useMock) ...[
+                    const SizedBox(height: AppSpacing.md),
+                    const _MockCredentialsCard(),
+                  ],
                 ],
               ),
             ),

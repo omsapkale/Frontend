@@ -88,11 +88,14 @@ void main() {
       expect(captured[3].path, '/leaderboards/monthly/combined');
       expect(captured[3].queryParameters['metricType'], 'PERCENTAGE');
 
-      final meRes = await repo.fetchMyRankings();
+      final meRes = await repo.fetchMyRankings(
+        metricType: LeaderboardMetricType.consistency,
+      );
       final me = (meRes as LeaderboardSuccess<MyLeaderboardSummary>).value;
       expect(me.weeklyGroupRank?.rank, 2);
       expect(me.weeklyGroupRank?.score, 88.25);
       expect(captured[4].path, '/leaderboards/me');
+      expect(captured[4].queryParameters['metricType'], 'CONSISTENCY');
     });
 
     test('maps RFC 9457 403 error when devotee requests full=true', () async {

@@ -129,14 +129,17 @@ class DioLeaderboardRepository implements LeaderboardRepository {
     );
   }
 
-  /// TODO(contract): `/leaderboards/me` in v0.4.0 takes no `metricType` query
-  /// parameter. Confirm whether it always returns PERCENTAGE or should accept
-  /// `metricType`.
   @override
-  Future<LeaderboardResult<MyLeaderboardSummary>> fetchMyRankings() async {
+  Future<LeaderboardResult<MyLeaderboardSummary>> fetchMyRankings({
+    LeaderboardMetricType metricType = LeaderboardMetricType.percentage,
+  }) async {
     try {
-      final response =
-          await _dio.get<Map<String, dynamic>>('/leaderboards/me');
+      final response = await _dio.get<Map<String, dynamic>>(
+        '/leaderboards/me',
+        queryParameters: <String, dynamic>{
+          'metricType': metricType.apiValue,
+        },
+      );
       final body = response.data;
       if (body == null) {
         return const LeaderboardError<MyLeaderboardSummary>(

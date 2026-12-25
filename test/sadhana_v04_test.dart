@@ -13,6 +13,7 @@ import 'package:sadhna_tracker/features/sadhana/data/sadhana_dtos.dart';
 import 'package:sadhna_tracker/features/sadhana/data/sadhana_repository.dart';
 import 'package:sadhna_tracker/features/sadhana/domain/sadhana_models.dart';
 import 'package:sadhna_tracker/features/sadhana/presentation/sadhana_entry_screen.dart';
+import 'package:sadhna_tracker/features/sadhana/presentation/sadhana_home_screen.dart';
 
 class _FakeAdapter implements HttpClientAdapter {
   _FakeAdapter(this._handler);
@@ -49,13 +50,33 @@ void main() {
       expect(unitApiValues, isNot(contains('COUNT')));
     });
 
-    test('DioSadhanaRepository parses v0.4.0 week/activity DTOs & gates proposed APIs',
+    test('DioSadhanaRepository parses v0.4.0 DTOs and calls un-gated stats/audit APIs',
         () async {
+      final calledPaths = <String>[];
       final dio = Dio(BaseOptions(baseUrl: 'http://10.0.2.2:8080/api/v1'));
       dio.httpClientAdapter = _FakeAdapter((options) async {
+        calledPaths.add(options.path);
         if (options.path == '/sadhana/activities') {
           return ResponseBody.fromString(
             '{"success":true,"message":"OK","data":[{"id":"a1","code":"WAKE_UP_TIME","name":"Wake Up","category":"BODY","valueType":"TIME","unit":"HH_MM","weeklyMaxMarks":175,"notDoneValue":"23:59","slabs":[{"upToAndIncluding":"04:00","marks":25},{"upToAndIncluding":null,"marks":-5}],"configVersion":"2026.12.22-v1"}],"meta":null}',
+            200,
+            headers: <String, List<String>>{
+              Headers.contentTypeHeader: <String>['application/json'],
+            },
+          );
+        }
+        if (options.path == '/sadhana/me/stats') {
+          return ResponseBody.fromString(
+            '{"success":true,"message":"OK","data":{"currentStreakDays":14,"bestStreakDays":28,"totalDaysFilled":90,"daysFilledInMonth":18,"eligibleDaysInMonth":22,"monthlyConsistencyPercent":81.82,"previousMonthDaysFilled":25,"asOfIstDate":"2026-12-25"},"meta":null}',
+            200,
+            headers: <String, List<String>>{
+              Headers.contentTypeHeader: <String>['application/json'],
+            },
+          );
+        }
+        if (options.path == '/sadhana/me/entries/e1/audit-history') {
+          return ResponseBody.fromString(
+            '{"success":true,"message":"OK","data":[{"id":"au1","action":"CORRECTED","actorId":"u1","actorName":"Dev","reason":"Fix","timestamp":"2026-12-21T16:00:00Z"}],"meta":null}',
             200,
             headers: <String, List<String>>{
               Headers.contentTypeHeader: <String>['application/json'],
@@ -88,11 +109,68 @@ void main() {
       expect(week.entries.single.cardFillingMarks, 5);
       expect(week.entries.single.late, isFalse);
 
-      // Feature-flagged x-proposed endpoints return empty/null when flags are false.
-      final stats = await repo.fetchStats();
-      expect((stats as SadhanaSuccess<SadhanaStats?>).value, isNull);
-      final audit = await repo.fetchEntryAuditHistory('e1');
-      expect((audit as SadhanaSuccess<List<SadhanaAuditItem>>).value, isEmpty);
+      // Un-gated endpoints now make real HTTP calls.
+      final stats = (await repo.fetchStats() as SadhanaSuccess<SadhanaStats?>).value;
+      expect(stats?.currentStreakDays, 14);
+      expect(stats?.bestStreakDays, 28);
+      final audit = (await repo.fetchEntryAuditHistory('e1')
+              as SadhanaSuccess<List<SadhanaAuditItem>>)
+          .value;
+      expect(audit.single.action, 'CORRECTED');
+      expect(calledPaths, contains('/sadhana/me/stats'));
+      expect(calledPaths, contains('/sadhana/me/entries/e1/audit-history'));
+    });
+
+    test('MockSadhanaRepository applies finalized group rules (13/30/30, Yudhishtir, 600)',
+        () async {
+      final repo = MockSadhanaRepository(simulatedDelay: Duration.zero);
+      final yud = (await repo.fetchActivities(groupId: 'grp-yudhishtir')
+              as SadhanaSuccess<List<SadhanaActivityDefinition>>)
+          .value;
+      expect(yud.any((a) => a.code == 'STUDY_HOURS'), isFalse);
+      expect(yud.firstWhere((a) => a.code == 'SKILL_LEARNING').weeklyTarget, 600);
+
+      final nak = (await repo.fetchActivities(groupId: 'grp-nakula')
+              as SadhanaSuccess<List<SadhanaActivityDefinition>>)
+          .value;
+      expect(nak.firstWhere((a) => a.code == 'STUDY_HOURS').weeklyTarget, 13);
+
+      final arj = (await repo.fetchActivities(groupId: 'grp-arjuna')
+              as SadhanaSuccess<List<SadhanaActivityDefinition>>)
+          .value;
+      expect(arj.firstWhere((a) => a.code == 'STUDY_HOURS').weeklyTarget, 30);
+    });
+
+    testWidgets('SadhanaHomeScreen shows server streak stats instead of placeholders',
+        (tester) async {
+      final container = ProviderContainer(
+        overrides: [
+          sadhanaRepositoryProvider.overrideWithValue(
+            MockSadhanaRepository(
+              simulatedDelay: Duration.zero,
+              clock: () => DateTime.utc(2026, 12, 25, 6, 0),
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.read(sessionControllerProvider.notifier).useMockDevotee();
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: AppTheme.dark,
+            home: const Scaffold(body: SadhanaHomeScreen()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('12'), findsOneWidget);
+      expect(find.text('21'), findsOneWidget);
+      expect(find.text('Pending stats API'), findsNothing);
+      expect(tester.takeException(), isNull);
     });
 
     test('request DTOs never serialize scores', () {

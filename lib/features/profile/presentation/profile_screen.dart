@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -368,7 +369,7 @@ class _OverviewSection extends ConsumerWidget {
             ],
           ),
         ),
-        if (AppEnv.useMock) ...[
+        if (kDebugMode && AppEnv.useMock) ...[
           const SizedBox(height: AppSpacing.bentoGap),
           AppBentoCard(
             radius: AppRadius.cardSm,

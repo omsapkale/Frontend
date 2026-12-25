@@ -29,36 +29,53 @@ class _FakeAdapter implements HttpClientAdapter {
 }
 
 void main() {
-  group('DioImRepository v0.4.0', () {
-    test('default FeatureFlags override is false', () {
+  group('DioImRepository v0.4.0 (all finalized endpoints enabled)', () {
+    test('all finalized FeatureFlags default to true without ENABLE_PROPOSED',
+        () {
       expect(FeatureFlags.proposedOverrideActive, isFalse);
-      expect(FeatureFlags.imDayTable, isFalse);
-      expect(FeatureFlags.imDevoteeLookup, isFalse);
-      expect(FeatureFlags.imCustomSeva, isFalse);
-      expect(FeatureFlags.imAppointments, isFalse);
+      expect(FeatureFlags.sadhanaStats, isTrue);
+      expect(FeatureFlags.sadhanaAuditHistory, isTrue);
+      expect(FeatureFlags.sevaWeekStatus, isTrue);
+      expect(FeatureFlags.sevaAvailability, isTrue);
+      expect(FeatureFlags.sevaDirectBooking, isTrue);
+      expect(FeatureFlags.sevaWeeklyProgress, isTrue);
+      expect(FeatureFlags.sevaPeerReplacement, isTrue);
+      expect(FeatureFlags.userOnBreak, isTrue);
+      expect(FeatureFlags.residenceStatusRequests, isTrue);
+      expect(FeatureFlags.counsellorChangePendingAndWithdraw, isTrue);
+      expect(FeatureFlags.preacherOnboarding, isTrue);
+      expect(FeatureFlags.registrationHistory, isTrue);
+      expect(FeatureFlags.preacherDevoteeDrillDown, isTrue);
+      expect(FeatureFlags.preacherGroupPromotion, isTrue);
+      expect(FeatureFlags.preacherResidenceStatusQueue, isTrue);
+      expect(FeatureFlags.imDayTable, isTrue);
+      expect(FeatureFlags.imDevoteeLookup, isTrue);
+      expect(FeatureFlags.imCustomSeva, isTrue);
+      expect(FeatureFlags.imAppointments, isTrue);
+      expect(FeatureFlags.centreTransfer, isTrue);
     });
 
-    test('calls all non-proposed /im/* endpoints and gates x-proposed calls',
-        () async {
+    test('calls all core and un-gated /im/* endpoints over HTTP', () async {
       final capturedPaths = <String>[];
       Map<String, dynamic>? lastAssignmentBody;
       final dio = Dio(BaseOptions(baseUrl: 'http://10.0.2.2:8080/api/v1'));
       dio.httpClientAdapter = _FakeAdapter((options) async {
         capturedPaths.add(options.path);
+        const headers = <String, List<String>>{
+          Headers.contentTypeHeader: <String>['application/json'],
+        };
         if (options.path == '/im/dashboard') {
           return ResponseBody.fromString(
             '{"success":true,"message":"OK","data":{"centreId":"c-ggd","totalBookingsCount":24,"pendingReplacementsCount":2,"pendingCompletionsCount":5,"activeShortagesCount":3},"meta":null}',
             200,
-            headers: <String, List<String>>{
-              Headers.contentTypeHeader: <String>['application/json'],
-            },
+            headers: headers,
           );
         }
         if (options.path == '/im/seva/catalogue/s1') {
           return ResponseBody.fromString(
-            '{"type":"about:blank","title":"Conflict","status":409,"detail":"Capacity below assigned.","code":"CAPACITY_BELOW_ASSIGNED"}',
+            '{"type":"about:blank","title":"Conflict","status":409,"detail":"Capacity below booked.","code":"CAPACITY_BELOW_BOOKED"}',
             409,
-            headers: <String, List<String>>{
+            headers: const <String, List<String>>{
               Headers.contentTypeHeader: <String>['application/problem+json'],
             },
           );
@@ -68,45 +85,74 @@ void main() {
           return ResponseBody.fromString(
             '{"success":true,"message":"Created","data":{"id":"a1","devoteeId":"u1","devoteeName":"Dhruv","sevaId":"s1","sevaName":"Corridor Area","assignmentDate":"2026-12-26","status":"ASSIGNED"},"meta":null}',
             201,
-            headers: <String, List<String>>{
-              Headers.contentTypeHeader: <String>['application/json'],
-            },
+            headers: headers,
           );
         }
         if (options.path == '/im/seva/assignments/a1') {
           return ResponseBody.fromString(
             '{"success":true,"message":"OK","data":{"id":"a1","devoteeId":"u1","devoteeName":"Dhruv","sevaId":"s1","sevaName":"Corridor Area","assignmentDate":"2026-12-26","status":"RELEASED"},"meta":null}',
             200,
-            headers: <String, List<String>>{
-              Headers.contentTypeHeader: <String>['application/json'],
-            },
+            headers: headers,
           );
         }
         if (options.path == '/im/seva/completions/c1/decision') {
           return ResponseBody.fromString(
             '{"success":true,"message":"OK","data":{"id":"c1","assignmentId":"a1","completed":true,"reportedAt":"2026-12-25T10:00:00Z","verificationStatus":"REJECTED","rejectionReason":"Incomplete"},"meta":null}',
             200,
-            headers: <String, List<String>>{
-              Headers.contentTypeHeader: <String>['application/json'],
-            },
+            headers: headers,
           );
         }
         if (options.path == '/im/seva/shortages') {
           return ResponseBody.fromString(
             '{"success":true,"message":"OK","data":[{"sevaId":"s1","sevaName":"Corridor Area","date":"2026-12-26","requiredCount":2,"assignedCount":1,"shortageCount":1}],"meta":{"page":0,"size":50,"totalElements":1,"totalPages":1}}',
             200,
-            headers: <String, List<String>>{
-              Headers.contentTypeHeader: <String>['application/json'],
-            },
+            headers: headers,
           );
         }
-        if (options.path == '/im/appointments/resign') {
+        if (options.path == '/im/appointments/resign' ||
+            options.path == '/im/appointments/current' ||
+            options.path == '/im/appointments' ||
+            options.path == '/im/appointments/ap1/terminate') {
           return ResponseBody.fromString(
             '{"success":true,"message":"OK","data":{"id":"ap1","centreId":"c-ggd","devoteeId":"u-im","devoteeName":"Mock IM","status":"ENDED","startedAt":"2026-10-01T06:00:00Z","endedAt":"2026-12-25T11:00:00Z"},"meta":null}',
             200,
-            headers: <String, List<String>>{
-              Headers.contentTypeHeader: <String>['application/json'],
-            },
+            headers: headers,
+          );
+        }
+        if (options.path == '/im/seva/day') {
+          return ResponseBody.fromString(
+            '{"success":true,"message":"OK","data":[],"meta":null}',
+            200,
+            headers: headers,
+          );
+        }
+        if (options.path == '/im/devotees') {
+          return ResponseBody.fromString(
+            '{"success":true,"message":"OK","data":[],"meta":{"page":0,"size":50,"totalElements":0,"totalPages":0}}',
+            200,
+            headers: headers,
+          );
+        }
+        if (options.path == '/im/devotees/u1/break/end') {
+          return ResponseBody.fromString(
+            '{"success":true,"message":"OK","data":{},"meta":null}',
+            200,
+            headers: headers,
+          );
+        }
+        if (options.path == '/im/seva/custom' ||
+            options.path == '/im/seva/custom/cs1') {
+          return ResponseBody.fromString(
+            '{"success":true,"message":"OK","data":{"id":"cs1","name":"Special","capacityPerDay":2,"isCustom":true,"active":true},"meta":null}',
+            200,
+            headers: headers,
+          );
+        }
+        if (options.path == '/im/appointments/history') {
+          return ResponseBody.fromString(
+            '{"success":true,"message":"OK","data":[],"meta":{"page":0,"size":50,"totalElements":0,"totalPages":0}}',
+            200,
+            headers: headers,
           );
         }
         return ResponseBody.fromString('{}', 404);
@@ -165,48 +211,42 @@ void main() {
           (await repo.resignAppointment() as ImSuccess<ImAppointmentData>).value;
       expect(resigned.status, ImAppointmentStatus.ended);
 
-      // Verify x-proposed endpoints make ZERO HTTP calls when flags are off.
-      final beforeProposed = capturedPaths.length;
-      expect(
-        (await repo.fetchDayTable(DateTime(2026, 12, 26))
-                as ImSuccess<List<SevaAvailabilityItem>>)
-            .value,
-        isEmpty,
+      // Verify all un-gated IM v0.4.0 endpoints make HTTP calls directly.
+      await repo.fetchDayTable(DateTime(2026, 12, 26));
+      await repo.fetchDevotees();
+      await repo.endDevoteeBreak('u1');
+      await repo.createCustomSeva(
+        CustomSevaCreateRequestDto(
+          name: 'Special',
+          dates: <DateTime>[DateTime(2026, 12, 26)],
+          capacity: 2,
+        ),
       );
-      expect(
-        (await repo.fetchDevotees() as ImSuccess<List<ImDevoteeLookupItem>>)
-            .value,
-        isEmpty,
+      await repo.updateCustomSeva(
+        'cs1',
+        const CustomSevaUpdateRequestDto(active: false),
       );
-      expect(
-        (await repo.endDevoteeBreak('u1') as ImError<void>).failure.code,
-        'FEATURE_DISABLED',
+      await repo.fetchCurrentAppointment();
+      await repo.fetchAppointmentHistory();
+      await repo.appointIm(
+        const ImAppointmentCreateRequestDto(centreId: 'c-ggd', devoteeId: 'u1'),
       );
+      await repo.terminateAppointment('ap1');
+
       expect(
-        (await repo.createCustomSeva(
-          CustomSevaCreateRequestDto(
-            name: 'Special Seva',
-            dates: <DateTime>[DateTime(2026, 12, 26)],
-            capacity: 2,
-          ),
-        ) as ImError<SevaCatalogueItem>)
-            .failure
-            .code,
-        'FEATURE_DISABLED',
+        capturedPaths,
+        containsAll(<String>[
+          '/im/seva/day',
+          '/im/devotees',
+          '/im/devotees/u1/break/end',
+          '/im/seva/custom',
+          '/im/seva/custom/cs1',
+          '/im/appointments/current',
+          '/im/appointments/history',
+          '/im/appointments',
+          '/im/appointments/ap1/terminate',
+        ]),
       );
-      expect(
-        (await repo.fetchCurrentAppointment()
-                as ImSuccess<ImAppointmentData?>)
-            .value,
-        isNull,
-      );
-      expect(
-        (await repo.fetchAppointmentHistory()
-                as ImSuccess<List<ImAppointmentData>>)
-            .value,
-        isEmpty,
-      );
-      expect(capturedPaths.length, beforeProposed);
     });
   });
 }

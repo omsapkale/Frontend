@@ -12,8 +12,8 @@ import 'seva_repository.dart';
 /// - Seva weeks keyed by Monday; next week opens **Saturday 00:00:00 IST**.
 /// - Merged 9-value `SevaAssignmentDataStatus` including `RELEASED`.
 /// - Completion reporting + resubmission after rejection.
-/// - `TODO(contract)` notes for Prasadam Area capacity (`1` vs `2`) and
-///   rejected-after-week-end Seva count recalculation.
+/// - Late reports awaiting verification count toward weekly minimum; rejecting
+///   after week end excludes the Seva from the weekly count.
 class MockSevaRepository implements SevaRepository {
   MockSevaRepository({
     this.simulatedDelay = const Duration(milliseconds: 250),
@@ -31,12 +31,11 @@ class MockSevaRepository implements SevaRepository {
   static const String mockUserName = 'Mock Devotee';
 
   /// Default 10 Sevas matching BUSINESS_LOGIC_REFERENCE §8–9.
-  ///
-  /// TODO(contract): Confirm Prasadam Hall Area daily capacity (`1` vs `2`).
+  /// Confirmed: Prasadam Area Cleaning default daily capacity = 2.
   static const List<SevaCatalogueItem> catalogueSeed = <SevaCatalogueItem>[
     SevaCatalogueItem(
       id: 'seva-prasadam-area',
-      name: 'Prasadam Hall Area',
+      name: 'Prasadam Area Cleaning',
       description: 'Clean and organise the prasadam hall.',
       capacityPerDay: 2,
       active: true,
@@ -646,8 +645,9 @@ class MockSevaRepository implements SevaRepository {
     return SevaSuccess<SevaAssignmentData>(created);
   }
 
-  /// TODO(contract): Confirm whether rejected-after-week-end Seva count
-  /// recalculates the previous week's `remainingCount` / completion tally.
+  /// Late reports awaiting verification count as done toward weekly minimum;
+  /// `REJECTED` / `LATE_REJECTED` (including post-week-end rejections) are
+  /// excluded so the weekly count recalculates automatically.
   @override
   Future<SevaResult<SevaWeeklyProgressData?>> fetchWeeklyProgress(
     DateTime weekStartDate,
@@ -663,7 +663,8 @@ class MockSevaRepository implements SevaRepository {
           a.devoteeId == mockUserId &&
           !a.assignmentDate.isBefore(monday) &&
           !a.assignmentDate.isAfter(sunday) &&
-          a.status != SevaAssignmentDataStatus.released,
+          a.status != SevaAssignmentDataStatus.released &&
+          !a.status.isRejected,
     );
     final booked = weekMine.length;
     final awaiting = weekMine

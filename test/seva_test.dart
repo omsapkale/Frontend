@@ -170,7 +170,10 @@ void main() {
       await tester.tap(find.text('Seva'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Morning Offering'));
+      final morningOffering = find.text('Morning Offering');
+      await tester.ensureVisible(morningOffering);
+      await tester.pumpAndSettle();
+      await tester.tap(morningOffering);
       await tester.pumpAndSettle();
 
       expect(find.textContaining('05:00 – 10:00 IST (inclusive)'), findsOneWidget);

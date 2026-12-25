@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -274,7 +275,7 @@ class _AccountStatusScreenState extends ConsumerState<AccountStatusScreen> {
                                 isLoading: _isLoading,
                                 onPressed: _loadStatus,
                               ),
-                              if (AppEnv.useMock) ...[
+                              if (kDebugMode && AppEnv.useMock) ...[
                                 const SizedBox(height: AppSpacing.xs),
                                 AppPrimaryButton(
                                   label: 'Simulate Approval (Mock Devotee)',

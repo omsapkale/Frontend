@@ -11,7 +11,7 @@ import 'sadhana_controller.dart';
 
 /// Paginated historical Sadhana entries screen styled with dark-first bento
 /// cards, Monday-first [AppMonthCalendar], relative-intensity [AppHeatmapGrid],
-/// accessible [AppLineChart], and honest `TODO(API-PROPOSAL-1)` placeholders.
+/// accessible [AppLineChart], and server-calculated streak stats.
 class SadhanaHistoryScreen extends ConsumerStatefulWidget {
   const SadhanaHistoryScreen({super.key});
 
@@ -100,6 +100,7 @@ class _SadhanaHistoryScreenState extends ConsumerState<SadhanaHistoryScreen> {
                                 maxWidth: AppBreakpoints.readableContentMaxWidth,
                                 child: _HistoryInsightsHeader(
                                   entries: state.entries,
+                                  stats: state.stats,
                                   hasMore: state.hasNextPage,
                                 ),
                               );
@@ -146,10 +147,12 @@ class _SadhanaHistoryScreenState extends ConsumerState<SadhanaHistoryScreen> {
 class _HistoryInsightsHeader extends StatelessWidget {
   const _HistoryInsightsHeader({
     required this.entries,
+    this.stats,
     required this.hasMore,
   });
 
   final List<SadhanaEntry> entries;
+  final SadhanaStats? stats;
   final bool hasMore;
 
   @override
@@ -197,8 +200,6 @@ class _HistoryInsightsHeader extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // TODO(API-PROPOSAL-1): Wire real bestStreakDays & totalCompletions
-          // once GET /api/v1/sadhana/me/stats is approved.
           LayoutBuilder(
             builder: (context, constraints) {
               final stack = constraints.maxWidth < 300;
@@ -209,10 +210,13 @@ class _HistoryInsightsHeader extends StatelessWidget {
                 icon: Icons.check_circle_outline,
                 accent: accents.green,
               );
+              final current = stats;
               final bestTile = AppStatTile(
                 label: 'Best Streak',
-                value: '—',
-                subtitle: 'Pending stats API',
+                value: current != null ? '${current.bestStreakDays}' : '—',
+                subtitle: current != null
+                    ? 'Current: ${current.currentStreakDays} days'
+                    : 'Server stats unavailable',
                 icon: Icons.workspace_premium_outlined,
                 accent: accents.yellow,
               );

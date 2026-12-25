@@ -15,8 +15,8 @@ import '../domain/sadhana_models.dart';
 import 'sadhana_controller.dart';
 
 /// Main Sadhana tab styled with dark-first bento cards, hero week summary,
-/// Monday-first [AppWeekStrip], honest `TODO(API-PROPOSAL-1)` streak placeholders,
-/// IST lock banner, and selected day actions.
+/// Monday-first [AppWeekStrip], server-calculated streak stats, IST lock
+/// banner, and selected day actions.
 ///
 /// NOTE: Never computes a consistency percentage client-side; displays
 /// `"N of 7 days filled"` from loaded `SadhanaWeek.entries` only.
@@ -94,7 +94,7 @@ class SadhanaHomeScreen extends ConsumerWidget {
                   ),
                 ],
                 const SizedBox(height: AppSpacing.bentoGap),
-                const _StreakPlaceholderRow(),
+                _StreakStatsRow(stats: state.stats),
                 const SizedBox(height: AppSpacing.bentoGap),
                 _SelectedDayCard(
                   date: state.selectedDate,
@@ -422,29 +422,38 @@ class _ScoreBentoGrid extends StatelessWidget {
   }
 }
 
-/// Honest placeholder row for all-time streak metrics pending `API-PROPOSAL-1`.
-class _StreakPlaceholderRow extends StatelessWidget {
-  const _StreakPlaceholderRow();
+/// Displays server-calculated streak metrics from `GET /sadhana/me/stats`.
+/// Falls back to `'—'` only when stats are unavailable.
+class _StreakStatsRow extends StatelessWidget {
+  const _StreakStatsRow({this.stats});
+
+  final SadhanaStats? stats;
 
   @override
   Widget build(BuildContext context) {
     final accents = context.accentColors;
-    // TODO(API-PROPOSAL-1): Wire real currentStreakDays & bestStreakDays once
-    // GET /api/v1/sadhana/me/stats is approved and added to openapi.yaml.
+    final current = stats;
+    final streakSubtitle = current != null
+        ? '${current.daysFilledInMonth}/${current.eligibleDaysInMonth} days • '
+            '${current.monthlyConsistencyPercent.toStringAsFixed(2)}%'
+        : 'Server stats unavailable';
+
     return LayoutBuilder(
       builder: (context, constraints) {
         final stack = constraints.maxWidth < 300;
         final streakTile = AppStatTile(
           label: 'Streak Days',
-          value: '—',
-          subtitle: 'Pending stats API',
+          value: current != null ? '${current.currentStreakDays}' : '—',
+          subtitle: streakSubtitle,
           icon: Icons.local_fire_department_outlined,
           accent: accents.pink,
         );
         final bestTile = AppStatTile(
           label: 'Best Streak',
-          value: '—',
-          subtitle: 'Pending stats API',
+          value: current != null ? '${current.bestStreakDays}' : '—',
+          subtitle: current != null
+              ? '${current.totalDaysFilled} total days filled'
+              : 'Server stats unavailable',
           icon: Icons.workspace_premium_outlined,
           accent: accents.yellow,
         );

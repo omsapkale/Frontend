@@ -9,6 +9,7 @@ import '../../../core/utils/date_time_utils.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../shared/models/decision_request.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../../centre_transfer/presentation/centre_transfer_pending_section.dart';
 import '../../groups/data/group_repository.dart';
 import '../../sadhana/domain/sadhana_models.dart';
 import '../../seva/domain/seva_models.dart';
@@ -1095,6 +1096,7 @@ class _RequestsSection extends ConsumerWidget {
               );
             },
           ),
+        const CentreTransferPendingSection(),
         if (FeatureFlags.preacherResidenceStatusQueue) ...[
           const SizedBox(height: AppSpacing.lg),
           Text(

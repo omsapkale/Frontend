@@ -540,6 +540,10 @@ class _StubUserRepository implements UserRepository {
       throw UnimplementedError();
 
   @override
+  Future<UserResult<void>> requestAccountDeletion() =>
+      throw UnimplementedError();
+
+  @override
   Future<UserResult<ResidenceStatusChangeItem>> createResidenceStatusRequest({
     required ResidenceStatus requestedStatus,
     String? reason,

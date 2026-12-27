@@ -93,7 +93,7 @@ sealed class AppFailure {
       debugPrint(
         '[DioError] ${error.requestOptions.method} $url '
         'type=${error.type.name} status=${error.response?.statusCode} '
-        'body=${error.response?.data}',
+        'error=${error.error} body=${error.response?.data}',
       );
     }
 
@@ -114,12 +114,18 @@ sealed class AppFailure {
       );
     }
     if (error.type == DioExceptionType.connectionError) {
-      return const NetworkFailure();
+      return const NetworkFailure(
+        message:
+            'Unable to reach the server (it may be waking up or your connection changed). Please try again.',
+      );
     }
 
     final response = error.response;
     if (response == null) {
-      return const NetworkFailure();
+      return const NetworkFailure(
+        message:
+            'Unable to reach the server (it may be waking up or your connection changed). Please try again.',
+      );
     }
 
     final retryAfterSeconds = parseRetryAfterSeconds(
@@ -230,7 +236,9 @@ sealed class AppFailure {
           message: _formatMessage(
             status: problem.status,
             code: problem.code,
-            detail: problem.detail,
+            // Never surface raw server stack traces (e.g. Java exceptions) in UI.
+            // Full response body is logged in kDebugMode by fromDioException.
+            detail: '',
             fallback:
                 'Something went wrong on the server. Please try again shortly.',
           ),
@@ -242,7 +250,8 @@ sealed class AppFailure {
 
 final class NetworkFailure extends AppFailure {
   const NetworkFailure({
-    super.message = 'Unable to connect. Please check your internet connection.',
+    super.message =
+        'Unable to reach the server (it may be waking up or your connection changed). Please try again.',
     this.offline = true,
   });
 

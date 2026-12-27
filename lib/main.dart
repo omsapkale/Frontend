@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:ui';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -15,6 +17,25 @@ import 'features/notifications/presentation/notifications_controller.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Global crash logging for uncaught widget, layout, or JSON parsing errors.
+  FlutterError.onError = (FlutterErrorDetails details) {
+    debugPrint(
+      '[FlutterError] ${details.exceptionAsString()}\n'
+      'context=${details.context}\n'
+      'library=${details.library}\n'
+      '${details.stack ?? ''}',
+    );
+    FlutterError.presentError(details);
+  };
+
+  PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
+    debugPrint(
+      '[UncaughtError] ${error.runtimeType}: $error\n$stack',
+    );
+    return false;
+  };
+
   runApp(const ProviderScope(child: SadhnaTrackerApp()));
 }
 

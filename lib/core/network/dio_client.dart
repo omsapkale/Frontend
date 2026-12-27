@@ -188,6 +188,10 @@ Dio createAppDio({
   }
 
   dio.interceptors.add(
+    _TransientGetRetryInterceptor(dio: dio),
+  );
+
+  dio.interceptors.add(
     AuthRefreshInterceptor(
       dio: dio,
       tokenStorage: tokenStorage,
@@ -201,6 +205,67 @@ Dio createAppDio({
   }
 
   return dio;
+}
+
+/// Retries safe `GET` requests **once** after 2 seconds for transient Render
+/// cold-start / network drops (`connectionError`, `connectionTimeout`,
+/// `receiveTimeout`, or HTTP `502`/`503`/`504`).
+class _TransientGetRetryInterceptor extends Interceptor {
+  _TransientGetRetryInterceptor({required this._dio});
+
+  static const String _retriedKey = 'retriedTransientGet';
+  static const Duration _retryDelay = Duration(seconds: 2);
+  static const Set<int> _retryStatuses = <int>{502, 503, 504};
+
+  final Dio _dio;
+
+  bool _shouldRetry(DioException err) {
+    final options = err.requestOptions;
+    if (options.method.toUpperCase() != 'GET') return false;
+    if (options.extra[_retriedKey] == true) return false;
+    if (err.type == DioExceptionType.connectionError ||
+        err.type == DioExceptionType.connectionTimeout ||
+        err.type == DioExceptionType.receiveTimeout) {
+      return true;
+    }
+    final status = err.response?.statusCode;
+    return status != null && _retryStatuses.contains(status);
+  }
+
+  @override
+  Future<void> onError(
+    DioException err,
+    ErrorInterceptorHandler handler,
+  ) async {
+    if (!_shouldRetry(err)) {
+      handler.next(err);
+      return;
+    }
+
+    if (kDebugMode) {
+      debugPrint(
+        '[HTTP ↻] Transient failure (${err.response?.statusCode ?? err.type.name}) '
+        'for GET ${err.requestOptions.uri} — retrying once in 2s '
+        '(error=${err.error})',
+      );
+    }
+
+    await Future<void>.delayed(_retryDelay);
+
+    final retryOptions = err.requestOptions.copyWith(
+      extra: <String, dynamic>{
+        ...err.requestOptions.extra,
+        _retriedKey: true,
+      },
+    );
+
+    try {
+      final response = await _dio.fetch<dynamic>(retryOptions);
+      handler.resolve(response);
+    } on DioException catch (retryErr) {
+      handler.next(retryErr);
+    }
+  }
 }
 
 /// Debug-only HTTP logger that NEVER prints Authorization headers, OTP codes,
@@ -229,7 +294,7 @@ class _SafeDebugHttpLogger extends Interceptor {
     debugPrint(
       '[HTTP ✗] ${err.response?.statusCode ?? err.type.name} '
       '${err.requestOptions.method} ${err.requestOptions.uri} '
-      'body=${err.response?.data}',
+      'error=${err.error} body=${err.response?.data}',
     );
     handler.next(err);
   }

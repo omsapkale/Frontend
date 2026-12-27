@@ -95,7 +95,7 @@ class SevaDayDetailPane extends ConsumerWidget {
         !isNonResident;
 
     final isLoaded = isDateInLoadedRoster(date, state.roster);
-    final dayCells = cellsForDate(date: date, roster: state.roster);
+    final rawDayCells = cellsForDate(date: date, roster: state.roster);
     final availList = FeatureFlags.sevaAvailability
         ? state.availabilityForDate(date)
         : null;
@@ -103,6 +103,26 @@ class SevaDayDetailPane extends ConsumerWidget {
       if (availList != null)
         for (final item in availList) item.sevaId: item,
     };
+    // Live Render backend returns `roster.assignments` instead of `roster.cells`,
+    // so fall back to `GET /seva/availability?date=...` when cells are empty.
+    final dayCells = (rawDayCells != null && rawDayCells.isNotEmpty)
+        ? rawDayCells
+        : (availList != null && availList.isNotEmpty)
+            ? availList
+                .map(
+                  (a) => WeeklySevaRosterCell(
+                    sevaId: a.sevaId,
+                    sevaName: a.sevaName,
+                    date: date,
+                    capacity: a.capacity,
+                    vacantCount: a.vacantCount,
+                    assignments: const <SevaAssignmentData>[],
+                  ),
+                )
+                .toList(growable: false)
+            : rawDayCells;
+    final hasAnyData =
+        isLoaded || (availList != null && availList.isNotEmpty);
 
     var totalOpen = 0;
     if (dayCells != null) {
@@ -162,13 +182,13 @@ class SevaDayDetailPane extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
         ],
-        if (state.isRosterLoading || (state.isLoading && !isLoaded))
+        if (state.isRosterLoading || (state.isLoading && !hasAnyData))
           const AppSkeletonList(
             itemCount: 3,
             itemHeight: 96,
             semanticLabel: 'Loading day roster',
           )
-        else if (state.errorMessage != null && !isLoaded)
+        else if (state.errorMessage != null && !hasAnyData)
           AppErrorState(
             message: state.errorMessage!,
             isOffline: state.isOffline,

@@ -96,9 +96,12 @@ class CategoryScoreSummaryDto {
   factory CategoryScoreSummaryDto.fromJson(Map<String, dynamic> json) =>
       CategoryScoreSummaryDto(
         category: json['category'] as String,
-        marksObtained: (json['marksObtained'] as num).toDouble(),
-        maxMarks: (json['maxMarks'] as num).toDouble(),
-        percentage: (json['percentage'] as num).toDouble(),
+        // Live Render backend currently sends `earnedMarks` instead of contract `marksObtained`.
+        marksObtained:
+            ((json['marksObtained'] ?? json['earnedMarks'] ?? 0) as num)
+                .toDouble(),
+        maxMarks: ((json['maxMarks'] ?? 0) as num).toDouble(),
+        percentage: ((json['percentage'] ?? 0) as num).toDouble(),
       );
 
   CategoryScoreSummary toDomain() => CategoryScoreSummary(
@@ -131,10 +134,18 @@ class WeeklyTargetProgressDto {
       WeeklyTargetProgressDto(
         activityCode: json['activityCode'] as String,
         activityName: json['activityName'] as String,
-        totalSoFar: (json['totalSoFar'] as num).toDouble(),
-        weeklyTarget: (json['weeklyTarget'] as num).toDouble(),
-        maxMarks: (json['maxMarks'] as num).toDouble(),
-        marksSoFar: (json['marksSoFar'] as num).toDouble(),
+        // Live Render backend currently sends `actualValue`/`targetValue`/`earnedMarks`
+        // instead of contract `totalSoFar`/`weeklyTarget`/`marksSoFar`.
+        totalSoFar:
+            ((json['totalSoFar'] ?? json['actualValue'] ?? 0) as num)
+                .toDouble(),
+        weeklyTarget:
+            ((json['weeklyTarget'] ?? json['targetValue'] ?? 0) as num)
+                .toDouble(),
+        maxMarks: ((json['maxMarks'] ?? 0) as num).toDouble(),
+        marksSoFar:
+            ((json['marksSoFar'] ?? json['earnedMarks'] ?? 0) as num)
+                .toDouble(),
       );
 
   WeeklyTargetProgress toDomain() => WeeklyTargetProgress(

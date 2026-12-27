@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 
+import '../../../core/config/app_env.dart';
 import '../../../core/config/feature_flags.dart';
 import '../../../core/network/api_response.dart';
 import '../../../core/network/app_failure.dart';
@@ -320,7 +321,9 @@ class DioRegistrationRepository implements RegistrationRepository {
         body,
         (raw) => raw as Map<String, dynamic>,
       );
-      final url = wrapped.data['profilePhotoUrl'] as String?;
+      final url = AppEnv.resolveMediaUrl(
+        wrapped.data['profilePhotoUrl'] as String?,
+      );
       if (url == null || url.isEmpty) {
         return const RegistrationError<String>(
           ServerFailure(message: 'Photo upload did not return a URL.'),

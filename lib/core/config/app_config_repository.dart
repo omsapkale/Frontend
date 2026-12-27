@@ -35,6 +35,7 @@ class MockAppConfigRepository implements AppConfigRepository {
   MockAppConfigRepository({
     this.maintenanceMode = false,
     this.minimumAppVersion = '0.1.0',
+    this.maintenanceMessage,
     DateTime Function()? clock,
   }) : _clock = clock ?? _defaultUtcNow;
 
@@ -42,6 +43,7 @@ class MockAppConfigRepository implements AppConfigRepository {
 
   final bool maintenanceMode;
   final String minimumAppVersion;
+  final String? maintenanceMessage;
   final DateTime Function() _clock;
 
   @override
@@ -51,6 +53,7 @@ class MockAppConfigRepository implements AppConfigRepository {
         serverTimeUtc: _clock().toUtc(),
         minimumAppVersion: minimumAppVersion,
         maintenanceMode: maintenanceMode,
+        maintenanceMessage: maintenanceMessage,
       ),
     );
   }

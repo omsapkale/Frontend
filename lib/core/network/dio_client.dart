@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../config/app_env.dart';
@@ -151,9 +152,10 @@ Dio createAppDio({
 }) {
   final baseOptions = BaseOptions(
     baseUrl: baseUrl,
-    connectTimeout: const Duration(seconds: 15),
-    receiveTimeout: const Duration(seconds: 20),
-    sendTimeout: const Duration(seconds: 20),
+    // Render free-tier cold starts can take 30-50s after sleeping.
+    connectTimeout: const Duration(seconds: 60),
+    receiveTimeout: const Duration(seconds: 60),
+    sendTimeout: const Duration(seconds: 60),
     headers: const <String, String>{
       'Accept': 'application/json',
       'Content-Type': 'application/json',
@@ -194,7 +196,43 @@ Dio createAppDio({
     ),
   );
 
+  if (kDebugMode) {
+    dio.interceptors.add(_SafeDebugHttpLogger());
+  }
+
   return dio;
+}
+
+/// Debug-only HTTP logger that NEVER prints Authorization headers, OTP codes,
+/// passwords, or refresh/verification tokens.
+class _SafeDebugHttpLogger extends Interceptor {
+  @override
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    debugPrint('[HTTP →] ${options.method} ${options.uri}');
+    handler.next(options);
+  }
+
+  @override
+  void onResponse(
+    Response<dynamic> response,
+    ResponseInterceptorHandler handler,
+  ) {
+    debugPrint(
+      '[HTTP ←] ${response.statusCode} '
+      '${response.requestOptions.method} ${response.requestOptions.uri}',
+    );
+    handler.next(response);
+  }
+
+  @override
+  void onError(DioException err, ErrorInterceptorHandler handler) {
+    debugPrint(
+      '[HTTP ✗] ${err.response?.statusCode ?? err.type.name} '
+      '${err.requestOptions.method} ${err.requestOptions.uri} '
+      'body=${err.response?.data}',
+    );
+    handler.next(err);
+  }
 }
 
 final dioProvider = Provider<Dio>((ref) {

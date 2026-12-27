@@ -35,7 +35,7 @@ class ProfileCounsellorSummary {
   final String? centreName;
 }
 
-/// Authenticated user profile matching `UserProfile` in `openapi.yaml` (v0.4.0).
+/// Authenticated user profile matching `UserProfile` in `openapi.yaml` (v0.5.0).
 /// Never exposes passwords, OTPs, or refresh tokens.
 class UserProfile {
   const UserProfile({
@@ -46,6 +46,7 @@ class UserProfile {
     required this.mobileNumber,
     required this.role,
     this.isIm = false,
+    this.isCentreHead = false,
     this.onBreak = false,
     this.dailySadhanaReminderEnabled = true,
     this.centre,
@@ -53,6 +54,7 @@ class UserProfile {
     this.counsellor,
     required this.residenceStatus,
     required this.accountStatus,
+    this.rejectionReason,
     this.profilePhotoUrl,
     required this.createdAt,
   });
@@ -64,6 +66,7 @@ class UserProfile {
   final String mobileNumber;
   final UserRole role;
   final bool isIm;
+  final bool isCentreHead;
   final bool onBreak;
   final bool dailySadhanaReminderEnabled;
   final ProfileCentreSummary? centre;
@@ -71,6 +74,7 @@ class UserProfile {
   final ProfileCounsellorSummary? counsellor;
   final ResidenceStatus residenceStatus;
   final AccountStatus accountStatus;
+  final String? rejectionReason;
   final String? profilePhotoUrl;
   final DateTime createdAt;
 
@@ -102,6 +106,7 @@ class UserProfile {
       mobileNumber: mobileNumber ?? this.mobileNumber,
       role: role,
       isIm: isIm,
+      isCentreHead: isCentreHead,
       onBreak: onBreak ?? this.onBreak,
       dailySadhanaReminderEnabled:
           dailySadhanaReminderEnabled ?? this.dailySadhanaReminderEnabled,
@@ -110,6 +115,7 @@ class UserProfile {
       counsellor: counsellor,
       residenceStatus: residenceStatus,
       accountStatus: accountStatus,
+      rejectionReason: rejectionReason,
       profilePhotoUrl: clearProfilePhotoUrl
           ? null
           : (profilePhotoUrl ?? this.profilePhotoUrl),
@@ -118,13 +124,14 @@ class UserProfile {
   }
 }
 
-/// Audit entry matching `AuditHistoryItem` in `openapi.yaml` (v0.2.0).
+/// Audit entry matching `AuditHistoryItem` in `openapi.yaml` (v0.5.0).
 class AuditHistoryItem {
   const AuditHistoryItem({
     required this.id,
     required this.action,
     required this.actorId,
     this.actorName,
+    this.actorType,
     this.previousValue,
     this.newValue,
     this.reason,
@@ -135,6 +142,8 @@ class AuditHistoryItem {
   final String action;
   final String actorId;
   final String? actorName;
+  /// `DEVOTEE`, `PREACHER`, `DEVELOPER`, `SYSTEM`, or `null`.
+  final String? actorType;
   final String? previousValue;
   final String? newValue;
   final String? reason;

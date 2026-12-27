@@ -66,6 +66,9 @@ abstract interface class ProfileRepository {
 
   /// `GET /users/me/centre-history` (`x-proposed: true`)
   Future<ProfileResult<List<AuditHistoryItem>>> fetchMyCentreHistory();
+
+  /// `DELETE /users/me` (`202 Accepted`, v0.5.0 account deletion request)
+  Future<ProfileResult<void>> requestAccountDeletion();
 }
 
 final profileRepositoryProvider = Provider<ProfileRepository>((ref) {

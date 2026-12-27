@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$ApiUserProfile {
 
- String get id; String get uniqueId; String get fullName; String? get email; String get mobileNumber; String get role; bool get isIm; bool get onBreak; bool get dailySadhanaReminderEnabled; CentreSummary? get centre; GroupSummary? get group; CounsellorSummary? get counsellor; String get residenceStatus; String get accountStatus; String? get profilePhotoUrl; DateTime get createdAt;
+ String get id; String get uniqueId; String get fullName; String? get email; String get mobileNumber; String get role; bool get isIm; bool get isCentreHead; bool get onBreak; bool get dailySadhanaReminderEnabled; CentreSummary? get centre; GroupSummary? get group; CounsellorSummary? get counsellor; String get residenceStatus; String get accountStatus; String? get rejectionReason; String? get profilePhotoUrl; DateTime get createdAt;
 /// Create a copy of ApiUserProfile
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,16 +28,16 @@ $ApiUserProfileCopyWith<ApiUserProfile> get copyWith => _$ApiUserProfileCopyWith
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ApiUserProfile&&(identical(other.id, id) || other.id == id)&&(identical(other.uniqueId, uniqueId) || other.uniqueId == uniqueId)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.email, email) || other.email == email)&&(identical(other.mobileNumber, mobileNumber) || other.mobileNumber == mobileNumber)&&(identical(other.role, role) || other.role == role)&&(identical(other.isIm, isIm) || other.isIm == isIm)&&(identical(other.onBreak, onBreak) || other.onBreak == onBreak)&&(identical(other.dailySadhanaReminderEnabled, dailySadhanaReminderEnabled) || other.dailySadhanaReminderEnabled == dailySadhanaReminderEnabled)&&(identical(other.centre, centre) || other.centre == centre)&&(identical(other.group, group) || other.group == group)&&(identical(other.counsellor, counsellor) || other.counsellor == counsellor)&&(identical(other.residenceStatus, residenceStatus) || other.residenceStatus == residenceStatus)&&(identical(other.accountStatus, accountStatus) || other.accountStatus == accountStatus)&&(identical(other.profilePhotoUrl, profilePhotoUrl) || other.profilePhotoUrl == profilePhotoUrl)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ApiUserProfile&&(identical(other.id, id) || other.id == id)&&(identical(other.uniqueId, uniqueId) || other.uniqueId == uniqueId)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.email, email) || other.email == email)&&(identical(other.mobileNumber, mobileNumber) || other.mobileNumber == mobileNumber)&&(identical(other.role, role) || other.role == role)&&(identical(other.isIm, isIm) || other.isIm == isIm)&&(identical(other.isCentreHead, isCentreHead) || other.isCentreHead == isCentreHead)&&(identical(other.onBreak, onBreak) || other.onBreak == onBreak)&&(identical(other.dailySadhanaReminderEnabled, dailySadhanaReminderEnabled) || other.dailySadhanaReminderEnabled == dailySadhanaReminderEnabled)&&(identical(other.centre, centre) || other.centre == centre)&&(identical(other.group, group) || other.group == group)&&(identical(other.counsellor, counsellor) || other.counsellor == counsellor)&&(identical(other.residenceStatus, residenceStatus) || other.residenceStatus == residenceStatus)&&(identical(other.accountStatus, accountStatus) || other.accountStatus == accountStatus)&&(identical(other.rejectionReason, rejectionReason) || other.rejectionReason == rejectionReason)&&(identical(other.profilePhotoUrl, profilePhotoUrl) || other.profilePhotoUrl == profilePhotoUrl)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,uniqueId,fullName,email,mobileNumber,role,isIm,onBreak,dailySadhanaReminderEnabled,centre,group,counsellor,residenceStatus,accountStatus,profilePhotoUrl,createdAt);
+int get hashCode => Object.hash(runtimeType,id,uniqueId,fullName,email,mobileNumber,role,isIm,isCentreHead,onBreak,dailySadhanaReminderEnabled,centre,group,counsellor,residenceStatus,accountStatus,rejectionReason,profilePhotoUrl,createdAt);
 
 @override
 String toString() {
-  return 'ApiUserProfile(id: $id, uniqueId: $uniqueId, fullName: $fullName, email: $email, mobileNumber: $mobileNumber, role: $role, isIm: $isIm, onBreak: $onBreak, dailySadhanaReminderEnabled: $dailySadhanaReminderEnabled, centre: $centre, group: $group, counsellor: $counsellor, residenceStatus: $residenceStatus, accountStatus: $accountStatus, profilePhotoUrl: $profilePhotoUrl, createdAt: $createdAt)';
+  return 'ApiUserProfile(id: $id, uniqueId: $uniqueId, fullName: $fullName, email: $email, mobileNumber: $mobileNumber, role: $role, isIm: $isIm, isCentreHead: $isCentreHead, onBreak: $onBreak, dailySadhanaReminderEnabled: $dailySadhanaReminderEnabled, centre: $centre, group: $group, counsellor: $counsellor, residenceStatus: $residenceStatus, accountStatus: $accountStatus, rejectionReason: $rejectionReason, profilePhotoUrl: $profilePhotoUrl, createdAt: $createdAt)';
 }
 
 
@@ -48,7 +48,7 @@ abstract mixin class $ApiUserProfileCopyWith<$Res>  {
   factory $ApiUserProfileCopyWith(ApiUserProfile value, $Res Function(ApiUserProfile) _then) = _$ApiUserProfileCopyWithImpl;
 @useResult
 $Res call({
- String id, String uniqueId, String fullName, String? email, String mobileNumber, String role, bool isIm, bool onBreak, bool dailySadhanaReminderEnabled, CentreSummary? centre, GroupSummary? group, CounsellorSummary? counsellor, String residenceStatus, String accountStatus, String? profilePhotoUrl, DateTime createdAt
+ String id, String uniqueId, String fullName, String? email, String mobileNumber, String role, bool isIm, bool isCentreHead, bool onBreak, bool dailySadhanaReminderEnabled, CentreSummary? centre, GroupSummary? group, CounsellorSummary? counsellor, String residenceStatus, String accountStatus, String? rejectionReason, String? profilePhotoUrl, DateTime createdAt
 });
 
 
@@ -65,7 +65,7 @@ class _$ApiUserProfileCopyWithImpl<$Res>
 
 /// Create a copy of ApiUserProfile
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? uniqueId = null,Object? fullName = null,Object? email = freezed,Object? mobileNumber = null,Object? role = null,Object? isIm = null,Object? onBreak = null,Object? dailySadhanaReminderEnabled = null,Object? centre = freezed,Object? group = freezed,Object? counsellor = freezed,Object? residenceStatus = null,Object? accountStatus = null,Object? profilePhotoUrl = freezed,Object? createdAt = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? uniqueId = null,Object? fullName = null,Object? email = freezed,Object? mobileNumber = null,Object? role = null,Object? isIm = null,Object? isCentreHead = null,Object? onBreak = null,Object? dailySadhanaReminderEnabled = null,Object? centre = freezed,Object? group = freezed,Object? counsellor = freezed,Object? residenceStatus = null,Object? accountStatus = null,Object? rejectionReason = freezed,Object? profilePhotoUrl = freezed,Object? createdAt = null,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,uniqueId: null == uniqueId ? _self.uniqueId : uniqueId // ignore: cast_nullable_to_non_nullable
@@ -74,6 +74,7 @@ as String,email: freezed == email ? _self.email : email // ignore: cast_nullable
 as String?,mobileNumber: null == mobileNumber ? _self.mobileNumber : mobileNumber // ignore: cast_nullable_to_non_nullable
 as String,role: null == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
 as String,isIm: null == isIm ? _self.isIm : isIm // ignore: cast_nullable_to_non_nullable
+as bool,isCentreHead: null == isCentreHead ? _self.isCentreHead : isCentreHead // ignore: cast_nullable_to_non_nullable
 as bool,onBreak: null == onBreak ? _self.onBreak : onBreak // ignore: cast_nullable_to_non_nullable
 as bool,dailySadhanaReminderEnabled: null == dailySadhanaReminderEnabled ? _self.dailySadhanaReminderEnabled : dailySadhanaReminderEnabled // ignore: cast_nullable_to_non_nullable
 as bool,centre: freezed == centre ? _self.centre : centre // ignore: cast_nullable_to_non_nullable
@@ -81,7 +82,8 @@ as CentreSummary?,group: freezed == group ? _self.group : group // ignore: cast_
 as GroupSummary?,counsellor: freezed == counsellor ? _self.counsellor : counsellor // ignore: cast_nullable_to_non_nullable
 as CounsellorSummary?,residenceStatus: null == residenceStatus ? _self.residenceStatus : residenceStatus // ignore: cast_nullable_to_non_nullable
 as String,accountStatus: null == accountStatus ? _self.accountStatus : accountStatus // ignore: cast_nullable_to_non_nullable
-as String,profilePhotoUrl: freezed == profilePhotoUrl ? _self.profilePhotoUrl : profilePhotoUrl // ignore: cast_nullable_to_non_nullable
+as String,rejectionReason: freezed == rejectionReason ? _self.rejectionReason : rejectionReason // ignore: cast_nullable_to_non_nullable
+as String?,profilePhotoUrl: freezed == profilePhotoUrl ? _self.profilePhotoUrl : profilePhotoUrl // ignore: cast_nullable_to_non_nullable
 as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,
   ));
@@ -204,10 +206,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String uniqueId,  String fullName,  String? email,  String mobileNumber,  String role,  bool isIm,  bool onBreak,  bool dailySadhanaReminderEnabled,  CentreSummary? centre,  GroupSummary? group,  CounsellorSummary? counsellor,  String residenceStatus,  String accountStatus,  String? profilePhotoUrl,  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String uniqueId,  String fullName,  String? email,  String mobileNumber,  String role,  bool isIm,  bool isCentreHead,  bool onBreak,  bool dailySadhanaReminderEnabled,  CentreSummary? centre,  GroupSummary? group,  CounsellorSummary? counsellor,  String residenceStatus,  String accountStatus,  String? rejectionReason,  String? profilePhotoUrl,  DateTime createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ApiUserProfile() when $default != null:
-return $default(_that.id,_that.uniqueId,_that.fullName,_that.email,_that.mobileNumber,_that.role,_that.isIm,_that.onBreak,_that.dailySadhanaReminderEnabled,_that.centre,_that.group,_that.counsellor,_that.residenceStatus,_that.accountStatus,_that.profilePhotoUrl,_that.createdAt);case _:
+return $default(_that.id,_that.uniqueId,_that.fullName,_that.email,_that.mobileNumber,_that.role,_that.isIm,_that.isCentreHead,_that.onBreak,_that.dailySadhanaReminderEnabled,_that.centre,_that.group,_that.counsellor,_that.residenceStatus,_that.accountStatus,_that.rejectionReason,_that.profilePhotoUrl,_that.createdAt);case _:
   return orElse();
 
 }
@@ -225,10 +227,10 @@ return $default(_that.id,_that.uniqueId,_that.fullName,_that.email,_that.mobileN
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String uniqueId,  String fullName,  String? email,  String mobileNumber,  String role,  bool isIm,  bool onBreak,  bool dailySadhanaReminderEnabled,  CentreSummary? centre,  GroupSummary? group,  CounsellorSummary? counsellor,  String residenceStatus,  String accountStatus,  String? profilePhotoUrl,  DateTime createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String uniqueId,  String fullName,  String? email,  String mobileNumber,  String role,  bool isIm,  bool isCentreHead,  bool onBreak,  bool dailySadhanaReminderEnabled,  CentreSummary? centre,  GroupSummary? group,  CounsellorSummary? counsellor,  String residenceStatus,  String accountStatus,  String? rejectionReason,  String? profilePhotoUrl,  DateTime createdAt)  $default,) {final _that = this;
 switch (_that) {
 case _ApiUserProfile():
-return $default(_that.id,_that.uniqueId,_that.fullName,_that.email,_that.mobileNumber,_that.role,_that.isIm,_that.onBreak,_that.dailySadhanaReminderEnabled,_that.centre,_that.group,_that.counsellor,_that.residenceStatus,_that.accountStatus,_that.profilePhotoUrl,_that.createdAt);case _:
+return $default(_that.id,_that.uniqueId,_that.fullName,_that.email,_that.mobileNumber,_that.role,_that.isIm,_that.isCentreHead,_that.onBreak,_that.dailySadhanaReminderEnabled,_that.centre,_that.group,_that.counsellor,_that.residenceStatus,_that.accountStatus,_that.rejectionReason,_that.profilePhotoUrl,_that.createdAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -245,10 +247,10 @@ return $default(_that.id,_that.uniqueId,_that.fullName,_that.email,_that.mobileN
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String uniqueId,  String fullName,  String? email,  String mobileNumber,  String role,  bool isIm,  bool onBreak,  bool dailySadhanaReminderEnabled,  CentreSummary? centre,  GroupSummary? group,  CounsellorSummary? counsellor,  String residenceStatus,  String accountStatus,  String? profilePhotoUrl,  DateTime createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String uniqueId,  String fullName,  String? email,  String mobileNumber,  String role,  bool isIm,  bool isCentreHead,  bool onBreak,  bool dailySadhanaReminderEnabled,  CentreSummary? centre,  GroupSummary? group,  CounsellorSummary? counsellor,  String residenceStatus,  String accountStatus,  String? rejectionReason,  String? profilePhotoUrl,  DateTime createdAt)?  $default,) {final _that = this;
 switch (_that) {
 case _ApiUserProfile() when $default != null:
-return $default(_that.id,_that.uniqueId,_that.fullName,_that.email,_that.mobileNumber,_that.role,_that.isIm,_that.onBreak,_that.dailySadhanaReminderEnabled,_that.centre,_that.group,_that.counsellor,_that.residenceStatus,_that.accountStatus,_that.profilePhotoUrl,_that.createdAt);case _:
+return $default(_that.id,_that.uniqueId,_that.fullName,_that.email,_that.mobileNumber,_that.role,_that.isIm,_that.isCentreHead,_that.onBreak,_that.dailySadhanaReminderEnabled,_that.centre,_that.group,_that.counsellor,_that.residenceStatus,_that.accountStatus,_that.rejectionReason,_that.profilePhotoUrl,_that.createdAt);case _:
   return null;
 
 }
@@ -260,7 +262,7 @@ return $default(_that.id,_that.uniqueId,_that.fullName,_that.email,_that.mobileN
 @JsonSerializable()
 
 class _ApiUserProfile implements ApiUserProfile {
-  const _ApiUserProfile({required this.id, required this.uniqueId, required this.fullName, this.email, required this.mobileNumber, required this.role, this.isIm = false, this.onBreak = false, this.dailySadhanaReminderEnabled = true, this.centre, this.group, this.counsellor, required this.residenceStatus, required this.accountStatus, this.profilePhotoUrl, required this.createdAt});
+  const _ApiUserProfile({required this.id, required this.uniqueId, required this.fullName, this.email, required this.mobileNumber, required this.role, this.isIm = false, this.isCentreHead = false, this.onBreak = false, this.dailySadhanaReminderEnabled = true, this.centre, this.group, this.counsellor, required this.residenceStatus, required this.accountStatus, this.rejectionReason, this.profilePhotoUrl, required this.createdAt});
   factory _ApiUserProfile.fromJson(Map<String, dynamic> json) => _$ApiUserProfileFromJson(json);
 
 @override final  String id;
@@ -270,6 +272,7 @@ class _ApiUserProfile implements ApiUserProfile {
 @override final  String mobileNumber;
 @override final  String role;
 @override@JsonKey() final  bool isIm;
+@override@JsonKey() final  bool isCentreHead;
 @override@JsonKey() final  bool onBreak;
 @override@JsonKey() final  bool dailySadhanaReminderEnabled;
 @override final  CentreSummary? centre;
@@ -277,6 +280,7 @@ class _ApiUserProfile implements ApiUserProfile {
 @override final  CounsellorSummary? counsellor;
 @override final  String residenceStatus;
 @override final  String accountStatus;
+@override final  String? rejectionReason;
 @override final  String? profilePhotoUrl;
 @override final  DateTime createdAt;
 
@@ -293,16 +297,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ApiUserProfile&&(identical(other.id, id) || other.id == id)&&(identical(other.uniqueId, uniqueId) || other.uniqueId == uniqueId)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.email, email) || other.email == email)&&(identical(other.mobileNumber, mobileNumber) || other.mobileNumber == mobileNumber)&&(identical(other.role, role) || other.role == role)&&(identical(other.isIm, isIm) || other.isIm == isIm)&&(identical(other.onBreak, onBreak) || other.onBreak == onBreak)&&(identical(other.dailySadhanaReminderEnabled, dailySadhanaReminderEnabled) || other.dailySadhanaReminderEnabled == dailySadhanaReminderEnabled)&&(identical(other.centre, centre) || other.centre == centre)&&(identical(other.group, group) || other.group == group)&&(identical(other.counsellor, counsellor) || other.counsellor == counsellor)&&(identical(other.residenceStatus, residenceStatus) || other.residenceStatus == residenceStatus)&&(identical(other.accountStatus, accountStatus) || other.accountStatus == accountStatus)&&(identical(other.profilePhotoUrl, profilePhotoUrl) || other.profilePhotoUrl == profilePhotoUrl)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _ApiUserProfile&&(identical(other.id, id) || other.id == id)&&(identical(other.uniqueId, uniqueId) || other.uniqueId == uniqueId)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.email, email) || other.email == email)&&(identical(other.mobileNumber, mobileNumber) || other.mobileNumber == mobileNumber)&&(identical(other.role, role) || other.role == role)&&(identical(other.isIm, isIm) || other.isIm == isIm)&&(identical(other.isCentreHead, isCentreHead) || other.isCentreHead == isCentreHead)&&(identical(other.onBreak, onBreak) || other.onBreak == onBreak)&&(identical(other.dailySadhanaReminderEnabled, dailySadhanaReminderEnabled) || other.dailySadhanaReminderEnabled == dailySadhanaReminderEnabled)&&(identical(other.centre, centre) || other.centre == centre)&&(identical(other.group, group) || other.group == group)&&(identical(other.counsellor, counsellor) || other.counsellor == counsellor)&&(identical(other.residenceStatus, residenceStatus) || other.residenceStatus == residenceStatus)&&(identical(other.accountStatus, accountStatus) || other.accountStatus == accountStatus)&&(identical(other.rejectionReason, rejectionReason) || other.rejectionReason == rejectionReason)&&(identical(other.profilePhotoUrl, profilePhotoUrl) || other.profilePhotoUrl == profilePhotoUrl)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,uniqueId,fullName,email,mobileNumber,role,isIm,onBreak,dailySadhanaReminderEnabled,centre,group,counsellor,residenceStatus,accountStatus,profilePhotoUrl,createdAt);
+int get hashCode => Object.hash(runtimeType,id,uniqueId,fullName,email,mobileNumber,role,isIm,isCentreHead,onBreak,dailySadhanaReminderEnabled,centre,group,counsellor,residenceStatus,accountStatus,rejectionReason,profilePhotoUrl,createdAt);
 
 @override
 String toString() {
-  return 'ApiUserProfile(id: $id, uniqueId: $uniqueId, fullName: $fullName, email: $email, mobileNumber: $mobileNumber, role: $role, isIm: $isIm, onBreak: $onBreak, dailySadhanaReminderEnabled: $dailySadhanaReminderEnabled, centre: $centre, group: $group, counsellor: $counsellor, residenceStatus: $residenceStatus, accountStatus: $accountStatus, profilePhotoUrl: $profilePhotoUrl, createdAt: $createdAt)';
+  return 'ApiUserProfile(id: $id, uniqueId: $uniqueId, fullName: $fullName, email: $email, mobileNumber: $mobileNumber, role: $role, isIm: $isIm, isCentreHead: $isCentreHead, onBreak: $onBreak, dailySadhanaReminderEnabled: $dailySadhanaReminderEnabled, centre: $centre, group: $group, counsellor: $counsellor, residenceStatus: $residenceStatus, accountStatus: $accountStatus, rejectionReason: $rejectionReason, profilePhotoUrl: $profilePhotoUrl, createdAt: $createdAt)';
 }
 
 
@@ -313,7 +317,7 @@ abstract mixin class _$ApiUserProfileCopyWith<$Res> implements $ApiUserProfileCo
   factory _$ApiUserProfileCopyWith(_ApiUserProfile value, $Res Function(_ApiUserProfile) _then) = __$ApiUserProfileCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String uniqueId, String fullName, String? email, String mobileNumber, String role, bool isIm, bool onBreak, bool dailySadhanaReminderEnabled, CentreSummary? centre, GroupSummary? group, CounsellorSummary? counsellor, String residenceStatus, String accountStatus, String? profilePhotoUrl, DateTime createdAt
+ String id, String uniqueId, String fullName, String? email, String mobileNumber, String role, bool isIm, bool isCentreHead, bool onBreak, bool dailySadhanaReminderEnabled, CentreSummary? centre, GroupSummary? group, CounsellorSummary? counsellor, String residenceStatus, String accountStatus, String? rejectionReason, String? profilePhotoUrl, DateTime createdAt
 });
 
 
@@ -330,7 +334,7 @@ class __$ApiUserProfileCopyWithImpl<$Res>
 
 /// Create a copy of ApiUserProfile
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? uniqueId = null,Object? fullName = null,Object? email = freezed,Object? mobileNumber = null,Object? role = null,Object? isIm = null,Object? onBreak = null,Object? dailySadhanaReminderEnabled = null,Object? centre = freezed,Object? group = freezed,Object? counsellor = freezed,Object? residenceStatus = null,Object? accountStatus = null,Object? profilePhotoUrl = freezed,Object? createdAt = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? uniqueId = null,Object? fullName = null,Object? email = freezed,Object? mobileNumber = null,Object? role = null,Object? isIm = null,Object? isCentreHead = null,Object? onBreak = null,Object? dailySadhanaReminderEnabled = null,Object? centre = freezed,Object? group = freezed,Object? counsellor = freezed,Object? residenceStatus = null,Object? accountStatus = null,Object? rejectionReason = freezed,Object? profilePhotoUrl = freezed,Object? createdAt = null,}) {
   return _then(_ApiUserProfile(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,uniqueId: null == uniqueId ? _self.uniqueId : uniqueId // ignore: cast_nullable_to_non_nullable
@@ -339,6 +343,7 @@ as String,email: freezed == email ? _self.email : email // ignore: cast_nullable
 as String?,mobileNumber: null == mobileNumber ? _self.mobileNumber : mobileNumber // ignore: cast_nullable_to_non_nullable
 as String,role: null == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
 as String,isIm: null == isIm ? _self.isIm : isIm // ignore: cast_nullable_to_non_nullable
+as bool,isCentreHead: null == isCentreHead ? _self.isCentreHead : isCentreHead // ignore: cast_nullable_to_non_nullable
 as bool,onBreak: null == onBreak ? _self.onBreak : onBreak // ignore: cast_nullable_to_non_nullable
 as bool,dailySadhanaReminderEnabled: null == dailySadhanaReminderEnabled ? _self.dailySadhanaReminderEnabled : dailySadhanaReminderEnabled // ignore: cast_nullable_to_non_nullable
 as bool,centre: freezed == centre ? _self.centre : centre // ignore: cast_nullable_to_non_nullable
@@ -346,7 +351,8 @@ as CentreSummary?,group: freezed == group ? _self.group : group // ignore: cast_
 as GroupSummary?,counsellor: freezed == counsellor ? _self.counsellor : counsellor // ignore: cast_nullable_to_non_nullable
 as CounsellorSummary?,residenceStatus: null == residenceStatus ? _self.residenceStatus : residenceStatus // ignore: cast_nullable_to_non_nullable
 as String,accountStatus: null == accountStatus ? _self.accountStatus : accountStatus // ignore: cast_nullable_to_non_nullable
-as String,profilePhotoUrl: freezed == profilePhotoUrl ? _self.profilePhotoUrl : profilePhotoUrl // ignore: cast_nullable_to_non_nullable
+as String,rejectionReason: freezed == rejectionReason ? _self.rejectionReason : rejectionReason // ignore: cast_nullable_to_non_nullable
+as String?,profilePhotoUrl: freezed == profilePhotoUrl ? _self.profilePhotoUrl : profilePhotoUrl // ignore: cast_nullable_to_non_nullable
 as String?,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime,
   ));

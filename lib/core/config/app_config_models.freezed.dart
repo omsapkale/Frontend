@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$AppConfig {
 
- DateTime get serverTimeUtc; String get minimumAppVersion; bool get maintenanceMode;
+ DateTime get serverTimeUtc; String get minimumAppVersion; bool get maintenanceMode; String? get maintenanceMessage;
 /// Create a copy of AppConfig
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,16 +28,16 @@ $AppConfigCopyWith<AppConfig> get copyWith => _$AppConfigCopyWithImpl<AppConfig>
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppConfig&&(identical(other.serverTimeUtc, serverTimeUtc) || other.serverTimeUtc == serverTimeUtc)&&(identical(other.minimumAppVersion, minimumAppVersion) || other.minimumAppVersion == minimumAppVersion)&&(identical(other.maintenanceMode, maintenanceMode) || other.maintenanceMode == maintenanceMode));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AppConfig&&(identical(other.serverTimeUtc, serverTimeUtc) || other.serverTimeUtc == serverTimeUtc)&&(identical(other.minimumAppVersion, minimumAppVersion) || other.minimumAppVersion == minimumAppVersion)&&(identical(other.maintenanceMode, maintenanceMode) || other.maintenanceMode == maintenanceMode)&&(identical(other.maintenanceMessage, maintenanceMessage) || other.maintenanceMessage == maintenanceMessage));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,serverTimeUtc,minimumAppVersion,maintenanceMode);
+int get hashCode => Object.hash(runtimeType,serverTimeUtc,minimumAppVersion,maintenanceMode,maintenanceMessage);
 
 @override
 String toString() {
-  return 'AppConfig(serverTimeUtc: $serverTimeUtc, minimumAppVersion: $minimumAppVersion, maintenanceMode: $maintenanceMode)';
+  return 'AppConfig(serverTimeUtc: $serverTimeUtc, minimumAppVersion: $minimumAppVersion, maintenanceMode: $maintenanceMode, maintenanceMessage: $maintenanceMessage)';
 }
 
 
@@ -48,7 +48,7 @@ abstract mixin class $AppConfigCopyWith<$Res>  {
   factory $AppConfigCopyWith(AppConfig value, $Res Function(AppConfig) _then) = _$AppConfigCopyWithImpl;
 @useResult
 $Res call({
- DateTime serverTimeUtc, String minimumAppVersion, bool maintenanceMode
+ DateTime serverTimeUtc, String minimumAppVersion, bool maintenanceMode, String? maintenanceMessage
 });
 
 
@@ -65,12 +65,13 @@ class _$AppConfigCopyWithImpl<$Res>
 
 /// Create a copy of AppConfig
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? serverTimeUtc = null,Object? minimumAppVersion = null,Object? maintenanceMode = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? serverTimeUtc = null,Object? minimumAppVersion = null,Object? maintenanceMode = null,Object? maintenanceMessage = freezed,}) {
   return _then(_self.copyWith(
 serverTimeUtc: null == serverTimeUtc ? _self.serverTimeUtc : serverTimeUtc // ignore: cast_nullable_to_non_nullable
 as DateTime,minimumAppVersion: null == minimumAppVersion ? _self.minimumAppVersion : minimumAppVersion // ignore: cast_nullable_to_non_nullable
 as String,maintenanceMode: null == maintenanceMode ? _self.maintenanceMode : maintenanceMode // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,maintenanceMessage: freezed == maintenanceMessage ? _self.maintenanceMessage : maintenanceMessage // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -155,10 +156,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( DateTime serverTimeUtc,  String minimumAppVersion,  bool maintenanceMode)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( DateTime serverTimeUtc,  String minimumAppVersion,  bool maintenanceMode,  String? maintenanceMessage)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AppConfig() when $default != null:
-return $default(_that.serverTimeUtc,_that.minimumAppVersion,_that.maintenanceMode);case _:
+return $default(_that.serverTimeUtc,_that.minimumAppVersion,_that.maintenanceMode,_that.maintenanceMessage);case _:
   return orElse();
 
 }
@@ -176,10 +177,10 @@ return $default(_that.serverTimeUtc,_that.minimumAppVersion,_that.maintenanceMod
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( DateTime serverTimeUtc,  String minimumAppVersion,  bool maintenanceMode)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( DateTime serverTimeUtc,  String minimumAppVersion,  bool maintenanceMode,  String? maintenanceMessage)  $default,) {final _that = this;
 switch (_that) {
 case _AppConfig():
-return $default(_that.serverTimeUtc,_that.minimumAppVersion,_that.maintenanceMode);case _:
+return $default(_that.serverTimeUtc,_that.minimumAppVersion,_that.maintenanceMode,_that.maintenanceMessage);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -196,10 +197,10 @@ return $default(_that.serverTimeUtc,_that.minimumAppVersion,_that.maintenanceMod
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( DateTime serverTimeUtc,  String minimumAppVersion,  bool maintenanceMode)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( DateTime serverTimeUtc,  String minimumAppVersion,  bool maintenanceMode,  String? maintenanceMessage)?  $default,) {final _that = this;
 switch (_that) {
 case _AppConfig() when $default != null:
-return $default(_that.serverTimeUtc,_that.minimumAppVersion,_that.maintenanceMode);case _:
+return $default(_that.serverTimeUtc,_that.minimumAppVersion,_that.maintenanceMode,_that.maintenanceMessage);case _:
   return null;
 
 }
@@ -211,12 +212,13 @@ return $default(_that.serverTimeUtc,_that.minimumAppVersion,_that.maintenanceMod
 @JsonSerializable()
 
 class _AppConfig implements AppConfig {
-  const _AppConfig({required this.serverTimeUtc, required this.minimumAppVersion, required this.maintenanceMode});
+  const _AppConfig({required this.serverTimeUtc, required this.minimumAppVersion, required this.maintenanceMode, this.maintenanceMessage});
   factory _AppConfig.fromJson(Map<String, dynamic> json) => _$AppConfigFromJson(json);
 
 @override final  DateTime serverTimeUtc;
 @override final  String minimumAppVersion;
 @override final  bool maintenanceMode;
+@override final  String? maintenanceMessage;
 
 /// Create a copy of AppConfig
 /// with the given fields replaced by the non-null parameter values.
@@ -231,16 +233,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AppConfig&&(identical(other.serverTimeUtc, serverTimeUtc) || other.serverTimeUtc == serverTimeUtc)&&(identical(other.minimumAppVersion, minimumAppVersion) || other.minimumAppVersion == minimumAppVersion)&&(identical(other.maintenanceMode, maintenanceMode) || other.maintenanceMode == maintenanceMode));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _AppConfig&&(identical(other.serverTimeUtc, serverTimeUtc) || other.serverTimeUtc == serverTimeUtc)&&(identical(other.minimumAppVersion, minimumAppVersion) || other.minimumAppVersion == minimumAppVersion)&&(identical(other.maintenanceMode, maintenanceMode) || other.maintenanceMode == maintenanceMode)&&(identical(other.maintenanceMessage, maintenanceMessage) || other.maintenanceMessage == maintenanceMessage));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,serverTimeUtc,minimumAppVersion,maintenanceMode);
+int get hashCode => Object.hash(runtimeType,serverTimeUtc,minimumAppVersion,maintenanceMode,maintenanceMessage);
 
 @override
 String toString() {
-  return 'AppConfig(serverTimeUtc: $serverTimeUtc, minimumAppVersion: $minimumAppVersion, maintenanceMode: $maintenanceMode)';
+  return 'AppConfig(serverTimeUtc: $serverTimeUtc, minimumAppVersion: $minimumAppVersion, maintenanceMode: $maintenanceMode, maintenanceMessage: $maintenanceMessage)';
 }
 
 
@@ -251,7 +253,7 @@ abstract mixin class _$AppConfigCopyWith<$Res> implements $AppConfigCopyWith<$Re
   factory _$AppConfigCopyWith(_AppConfig value, $Res Function(_AppConfig) _then) = __$AppConfigCopyWithImpl;
 @override @useResult
 $Res call({
- DateTime serverTimeUtc, String minimumAppVersion, bool maintenanceMode
+ DateTime serverTimeUtc, String minimumAppVersion, bool maintenanceMode, String? maintenanceMessage
 });
 
 
@@ -268,12 +270,13 @@ class __$AppConfigCopyWithImpl<$Res>
 
 /// Create a copy of AppConfig
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? serverTimeUtc = null,Object? minimumAppVersion = null,Object? maintenanceMode = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? serverTimeUtc = null,Object? minimumAppVersion = null,Object? maintenanceMode = null,Object? maintenanceMessage = freezed,}) {
   return _then(_AppConfig(
 serverTimeUtc: null == serverTimeUtc ? _self.serverTimeUtc : serverTimeUtc // ignore: cast_nullable_to_non_nullable
 as DateTime,minimumAppVersion: null == minimumAppVersion ? _self.minimumAppVersion : minimumAppVersion // ignore: cast_nullable_to_non_nullable
 as String,maintenanceMode: null == maintenanceMode ? _self.maintenanceMode : maintenanceMode // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,maintenanceMessage: freezed == maintenanceMessage ? _self.maintenanceMessage : maintenanceMessage // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

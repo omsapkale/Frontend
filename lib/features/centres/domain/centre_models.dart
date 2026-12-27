@@ -6,24 +6,26 @@ import '../../../core/network/app_failure.dart';
 part 'centre_models.freezed.dart';
 part 'centre_models.g.dart';
 
-/// Matches `CentreSummary` in `openapi.yaml` (v0.4.0).
+/// Matches `CentreSummary` in `openapi.yaml` (v0.5.0).
 @freezed
 abstract class CentreSummary with _$CentreSummary {
   const factory CentreSummary({
     required String id,
     required String name,
+    bool? hasActiveHeadPreacher,
   }) = _CentreSummary;
 
   factory CentreSummary.fromJson(Map<String, dynamic> json) =>
       _$CentreSummaryFromJson(json);
 }
 
-/// Matches `CentreDetail` in `openapi.yaml` (v0.4.0).
+/// Matches `CentreDetail` in `openapi.yaml` (v0.5.0).
 @freezed
 abstract class CentreDetail with _$CentreDetail {
   const factory CentreDetail({
     required String id,
     required String name,
+    bool? hasActiveHeadPreacher,
     String? city,
     required bool active,
   }) = _CentreDetail;

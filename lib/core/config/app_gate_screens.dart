@@ -46,8 +46,13 @@ class MaintenanceScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
-                      'VOICE Sadhana Tracker is undergoing scheduled maintenance. '
-                      'Please try again in a few minutes.',
+                      (configState.config?.maintenanceMessage != null &&
+                              configState.config!.maintenanceMessage!
+                                  .trim()
+                                  .isNotEmpty)
+                          ? configState.config!.maintenanceMessage!.trim()
+                          : 'VOICE Sadhana Tracker is undergoing scheduled maintenance. '
+                              'Please try again in a few minutes.',
                       style: context.textTheme.bodyMedium?.copyWith(
                         color: context.colorScheme.onSurfaceVariant,
                       ),

@@ -15,6 +15,7 @@ _ApiUserProfile _$ApiUserProfileFromJson(Map<String, dynamic> json) =>
       mobileNumber: json['mobileNumber'] as String,
       role: json['role'] as String,
       isIm: json['isIm'] as bool? ?? false,
+      isCentreHead: json['isCentreHead'] as bool? ?? false,
       onBreak: json['onBreak'] as bool? ?? false,
       dailySadhanaReminderEnabled:
           json['dailySadhanaReminderEnabled'] as bool? ?? true,
@@ -31,6 +32,7 @@ _ApiUserProfile _$ApiUserProfileFromJson(Map<String, dynamic> json) =>
             ),
       residenceStatus: json['residenceStatus'] as String,
       accountStatus: json['accountStatus'] as String,
+      rejectionReason: json['rejectionReason'] as String?,
       profilePhotoUrl: json['profilePhotoUrl'] as String?,
       createdAt: DateTime.parse(json['createdAt'] as String),
     );
@@ -44,6 +46,7 @@ Map<String, dynamic> _$ApiUserProfileToJson(_ApiUserProfile instance) =>
       'mobileNumber': instance.mobileNumber,
       'role': instance.role,
       'isIm': instance.isIm,
+      'isCentreHead': instance.isCentreHead,
       'onBreak': instance.onBreak,
       'dailySadhanaReminderEnabled': instance.dailySadhanaReminderEnabled,
       'centre': instance.centre,
@@ -51,6 +54,7 @@ Map<String, dynamic> _$ApiUserProfileToJson(_ApiUserProfile instance) =>
       'counsellor': instance.counsellor,
       'residenceStatus': instance.residenceStatus,
       'accountStatus': instance.accountStatus,
+      'rejectionReason': instance.rejectionReason,
       'profilePhotoUrl': instance.profilePhotoUrl,
       'createdAt': instance.createdAt.toIso8601String(),
     };

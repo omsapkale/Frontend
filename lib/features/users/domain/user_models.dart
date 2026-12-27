@@ -8,7 +8,7 @@ import '../../groups/domain/group_models.dart';
 part 'user_models.freezed.dart';
 part 'user_models.g.dart';
 
-/// Authenticated user profile matching `UserProfile` in `openapi.yaml` (v0.4.0).
+/// Authenticated user profile matching `UserProfile` in `openapi.yaml` (v0.5.0).
 ///
 /// Nullable `allOf` wrappers (`group`, `counsellor`) are mapped as nullable
 /// Dart fields (`GroupSummary?`, `CounsellorSummary?`).
@@ -22,6 +22,7 @@ abstract class ApiUserProfile with _$ApiUserProfile {
     required String mobileNumber,
     required String role,
     @Default(false) bool isIm,
+    @Default(false) bool isCentreHead,
     @Default(false) bool onBreak,
     @Default(true) bool dailySadhanaReminderEnabled,
     CentreSummary? centre,
@@ -29,6 +30,7 @@ abstract class ApiUserProfile with _$ApiUserProfile {
     CounsellorSummary? counsellor,
     required String residenceStatus,
     required String accountStatus,
+    String? rejectionReason,
     String? profilePhotoUrl,
     required DateTime createdAt,
   }) = _ApiUserProfile;

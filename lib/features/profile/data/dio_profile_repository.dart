@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../../../core/config/app_env.dart';
 import '../../../core/config/feature_flags.dart';
 import '../../../core/network/api_response.dart';
 import '../../../core/network/app_failure.dart';
@@ -30,6 +31,8 @@ class DioProfileRepository implements ProfileRepository {
       mobileNumber: json['mobileNumber'] as String? ?? '',
       role: role,
       isIm: role != UserRole.preacher && (json['isIm'] as bool? ?? false),
+      isCentreHead:
+          role == UserRole.preacher && (json['isCentreHead'] as bool? ?? false),
       onBreak: json['onBreak'] as bool? ?? false,
       dailySadhanaReminderEnabled:
           json['dailySadhanaReminderEnabled'] as bool? ?? true,
@@ -59,7 +62,10 @@ class DioProfileRepository implements ProfileRepository {
       accountStatus: AccountStatus.fromApi(
         json['accountStatus'] as String? ?? 'ACTIVE',
       ),
-      profilePhotoUrl: json['profilePhotoUrl'] as String?,
+      rejectionReason: json['rejectionReason'] as String?,
+      profilePhotoUrl: AppEnv.resolveMediaUrl(
+        json['profilePhotoUrl'] as String?,
+      ),
       createdAt: AppDateTimeUtils.parseUtcTimestamp(
         json['createdAt'] as String,
       ),
@@ -72,6 +78,7 @@ class DioProfileRepository implements ProfileRepository {
       action: json['action'] as String,
       actorId: json['actorId'] as String,
       actorName: json['actorName'] as String?,
+      actorType: json['actorType'] as String?,
       previousValue: json['previousValue'] as String?,
       newValue: json['newValue'] as String?,
       reason: json['reason'] as String?,
@@ -430,5 +437,17 @@ class DioProfileRepository implements ProfileRepository {
       );
     }
     return const ProfileSuccess<List<AuditHistoryItem>>(<AuditHistoryItem>[]);
+  }
+
+  @override
+  Future<ProfileResult<void>> requestAccountDeletion() async {
+    try {
+      await _dio.delete<Map<String, dynamic>>('/users/me');
+      return const ProfileSuccess<void>(null);
+    } on DioException catch (err) {
+      return ProfileError<void>(AppFailure.fromDioException(err));
+    } catch (_) {
+      return const ProfileError<void>(UnexpectedFailure());
+    }
   }
 }

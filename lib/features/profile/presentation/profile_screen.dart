@@ -22,6 +22,7 @@ import '../../centres/presentation/centre_detail_sheet.dart';
 import '../../counsellor/data/counsellor_repository.dart';
 import '../../counsellor/domain/counsellor_models.dart';
 import '../data/profile_dtos.dart';
+import '../data/profile_repository.dart';
 import '../domain/profile_models.dart';
 import 'devotee_requests_card.dart';
 import 'profile_controller.dart';
@@ -161,17 +162,35 @@ class _OverviewSection extends ConsumerWidget {
                     child: SizedBox(
                       width: 56,
                       height: 56,
-                      child: Center(
-                        child: Semantics(
-                          label: 'Avatar initials for ${profile.fullName}',
-                          child: Text(
-                            profile.initials,
-                            style: textTheme.titleLarge?.copyWith(
-                              color: groupAccent.foreground,
+                      child: () {
+                        final resolvedPhotoUrl =
+                            AppEnv.resolveMediaUrl(profile.profilePhotoUrl);
+                        final initialsFallback = Center(
+                          child: Semantics(
+                            label: 'Avatar initials for ${profile.fullName}',
+                            child: Text(
+                              profile.initials,
+                              style: textTheme.titleLarge?.copyWith(
+                                color: groupAccent.foreground,
+                              ),
                             ),
                           ),
-                        ),
-                      ),
+                        );
+                        if (resolvedPhotoUrl == null ||
+                            resolvedPhotoUrl.isEmpty) {
+                          return initialsFallback;
+                        }
+                        return ClipOval(
+                          child: Image.network(
+                            resolvedPhotoUrl,
+                            width: 56,
+                            height: 56,
+                            fit: BoxFit.cover,
+                            semanticLabel: 'Profile photo for ${profile.fullName}',
+                            errorBuilder: (_, _, _) => initialsFallback,
+                          ),
+                        );
+                      }(),
                     ),
                   ),
                   const SizedBox(width: AppSpacing.md),
@@ -202,6 +221,12 @@ class _OverviewSection extends ConsumerWidget {
                     tone: AppStatusTone.info,
                     icon: Icons.badge_outlined,
                   ),
+                  if (profile.isCentreHead)
+                    const AppStatusChip(
+                      label: 'Head Preacher',
+                      tone: AppStatusTone.info,
+                      icon: Icons.verified_user_outlined,
+                    ),
                   AppStatusChip(
                     label: profile.accountStatus.label,
                     tone: profile.accountStatus == AccountStatus.active
@@ -487,6 +512,34 @@ class _OverviewSection extends ConsumerWidget {
                   );
             }
             sessionController.signOut();
+          },
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        AppSecondaryButton(
+          label: 'Request Account Deletion',
+          icon: Icons.delete_outline,
+          onPressed: () async {
+            final confirm = await showAppConfirmationDialog(
+              context: context,
+              title: 'Request Account Deletion?',
+              message:
+                  'Your deletion request will be sent to the Developer/Administrator. '
+                  'Once processed, your personal data will be anonymised while '
+                  'historical Sadhana scores are preserved.',
+              confirmLabel: 'Submit Request',
+              isDestructive: true,
+            );
+            if (!confirm || !context.mounted) return;
+            final res =
+                await ref.read(profileRepositoryProvider).requestAccountDeletion();
+            if (!context.mounted) return;
+            final message = switch (res) {
+              ProfileSuccess() =>
+                'Account deletion request submitted (pending admin processing).',
+              ProfileError(:final failure) => failure.message,
+            };
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(message)));
           },
         ),
       ],

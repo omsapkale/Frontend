@@ -57,6 +57,9 @@ abstract interface class UserRepository {
 
   /// `DELETE /residence-status-requests/{id}` (`FeatureFlags.residenceStatusRequests`)
   Future<UserResult<void>> withdrawResidenceStatusRequest(String requestId);
+
+  /// `DELETE /users/me` (`202 Accepted`, v0.5.0 account deletion request)
+  Future<UserResult<void>> requestAccountDeletion();
 }
 
 class MockUserRepository implements UserRepository {
@@ -205,6 +208,12 @@ class MockUserRepository implements UserRepository {
     _residenceRequests.removeAt(idx);
     return const UserSuccess<void>(null);
   }
+
+  @override
+  Future<UserResult<void>> requestAccountDeletion() async {
+    await _delay();
+    return const UserSuccess<void>(null);
+  }
 }
 
 class DioUserRepository implements UserRepository {
@@ -222,11 +231,14 @@ class DioUserRepository implements UserRepository {
           ServerFailure(message: 'Empty response from user profile endpoint.'),
         );
       }
-      final wrapped = ApiResponse<ApiUserProfile>.fromJson(
+      final parsed = ApiResponse<ApiUserProfile>.fromJson(
         body,
         (raw) => ApiUserProfile.fromJson(raw as Map<String, dynamic>),
       );
-      return UserSuccess<ApiUserProfile>(wrapped.data);
+      final resolved = parsed.data.copyWith(
+        profilePhotoUrl: AppEnv.resolveMediaUrl(parsed.data.profilePhotoUrl),
+      );
+      return UserSuccess<ApiUserProfile>(resolved);
     } on DioException catch (err) {
       return UserError<ApiUserProfile>(AppFailure.fromDioException(err));
     } catch (_) {
@@ -255,11 +267,14 @@ class DioUserRepository implements UserRepository {
           ServerFailure(message: 'Empty response from update profile endpoint.'),
         );
       }
-      final wrapped = ApiResponse<ApiUserProfile>.fromJson(
+      final parsed = ApiResponse<ApiUserProfile>.fromJson(
         body,
         (raw) => ApiUserProfile.fromJson(raw as Map<String, dynamic>),
       );
-      return UserSuccess<ApiUserProfile>(wrapped.data);
+      final resolved = parsed.data.copyWith(
+        profilePhotoUrl: AppEnv.resolveMediaUrl(parsed.data.profilePhotoUrl),
+      );
+      return UserSuccess<ApiUserProfile>(resolved);
     } on DioException catch (err) {
       return UserError<ApiUserProfile>(AppFailure.fromDioException(err));
     } catch (_) {
@@ -339,7 +354,9 @@ class DioUserRepository implements UserRepository {
         body,
         (raw) => raw as Map<String, dynamic>,
       );
-      final url = wrapped.data['profilePhotoUrl'] as String?;
+      final url = AppEnv.resolveMediaUrl(
+        wrapped.data['profilePhotoUrl'] as String?,
+      );
       if (url == null || url.isEmpty) {
         return const UserError<String>(
           ServerFailure(message: 'Photo upload did not return a URL.'),
@@ -383,11 +400,14 @@ class DioUserRepository implements UserRepository {
           ServerFailure(message: 'Empty response from On Break toggle.'),
         );
       }
-      final wrapped = ApiResponse<ApiUserProfile>.fromJson(
+      final parsed = ApiResponse<ApiUserProfile>.fromJson(
         body,
         (raw) => ApiUserProfile.fromJson(raw as Map<String, dynamic>),
       );
-      return UserSuccess<ApiUserProfile>(wrapped.data);
+      final resolved = parsed.data.copyWith(
+        profilePhotoUrl: AppEnv.resolveMediaUrl(parsed.data.profilePhotoUrl),
+      );
+      return UserSuccess<ApiUserProfile>(resolved);
     } on DioException catch (err) {
       return UserError<ApiUserProfile>(AppFailure.fromDioException(err));
     } catch (_) {
@@ -484,6 +504,18 @@ class DioUserRepository implements UserRepository {
     }
     try {
       await _dio.delete<void>('/residence-status-requests/$requestId');
+      return const UserSuccess<void>(null);
+    } on DioException catch (err) {
+      return UserError<void>(AppFailure.fromDioException(err));
+    } catch (_) {
+      return const UserError<void>(UnexpectedFailure());
+    }
+  }
+
+  @override
+  Future<UserResult<void>> requestAccountDeletion() async {
+    try {
+      await _dio.delete<Map<String, dynamic>>('/users/me');
       return const UserSuccess<void>(null);
     } on DioException catch (err) {
       return UserError<void>(AppFailure.fromDioException(err));

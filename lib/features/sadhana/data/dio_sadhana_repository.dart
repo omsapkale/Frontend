@@ -45,9 +45,9 @@ class DioSadhanaRepository implements SadhanaRepository {
       return SadhanaError<List<SadhanaActivityDefinition>>(
         AppFailure.fromDioException(err),
       );
-    } catch (_) {
-      return const SadhanaError<List<SadhanaActivityDefinition>>(
-        UnexpectedFailure(),
+    } catch (err, st) {
+      return SadhanaError<List<SadhanaActivityDefinition>>(
+        AppFailure.fromUnexpected(err, st, context: 'GET /sadhana/activities'),
       );
     }
   }
@@ -70,8 +70,14 @@ class DioSadhanaRepository implements SadhanaRepository {
       return SadhanaSuccess<SadhanaWeek>(wrapped.data);
     } on DioException catch (err) {
       return SadhanaError<SadhanaWeek>(AppFailure.fromDioException(err));
-    } catch (_) {
-      return const SadhanaError<SadhanaWeek>(UnexpectedFailure());
+    } catch (err, st) {
+      return SadhanaError<SadhanaWeek>(
+        AppFailure.fromUnexpected(
+          err,
+          st,
+          context: 'GET /sadhana/me/current-week',
+        ),
+      );
     }
   }
 
@@ -96,8 +102,10 @@ class DioSadhanaRepository implements SadhanaRepository {
       return SadhanaSuccess<SadhanaWeek>(wrapped.data);
     } on DioException catch (err) {
       return SadhanaError<SadhanaWeek>(AppFailure.fromDioException(err));
-    } catch (_) {
-      return const SadhanaError<SadhanaWeek>(UnexpectedFailure());
+    } catch (err, st) {
+      return SadhanaError<SadhanaWeek>(
+        AppFailure.fromUnexpected(err, st, context: 'GET /sadhana/me/weeks/$param'),
+      );
     }
   }
 
@@ -204,8 +212,10 @@ class DioSadhanaRepository implements SadhanaRepository {
       );
     } on DioException catch (err) {
       return SadhanaError<SadhanaHistoryPage>(AppFailure.fromDioException(err));
-    } catch (_) {
-      return const SadhanaError<SadhanaHistoryPage>(UnexpectedFailure());
+    } catch (err, st) {
+      return SadhanaError<SadhanaHistoryPage>(
+        AppFailure.fromUnexpected(err, st, context: 'GET /sadhana/me/history'),
+      );
     }
   }
 
@@ -235,8 +245,14 @@ class DioSadhanaRepository implements SadhanaRepository {
       return SadhanaError<SadhanaScoreSummary>(
         AppFailure.fromDioException(err),
       );
-    } catch (_) {
-      return const SadhanaError<SadhanaScoreSummary>(UnexpectedFailure());
+    } catch (err, st) {
+      return SadhanaError<SadhanaScoreSummary>(
+        AppFailure.fromUnexpected(
+          err,
+          st,
+          context: 'GET /sadhana/me/score-summary',
+        ),
+      );
     }
   }
 
@@ -266,8 +282,10 @@ class DioSadhanaRepository implements SadhanaRepository {
       return SadhanaSuccess<SadhanaStats?>(wrapped.data);
     } on DioException catch (err) {
       return SadhanaError<SadhanaStats?>(AppFailure.fromDioException(err));
-    } catch (_) {
-      return const SadhanaError<SadhanaStats?>(UnexpectedFailure());
+    } catch (err, st) {
+      return SadhanaError<SadhanaStats?>(
+        AppFailure.fromUnexpected(err, st, context: 'GET /sadhana/me/stats'),
+      );
     }
   }
 

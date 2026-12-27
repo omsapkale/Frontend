@@ -3,13 +3,14 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'app_config_models.freezed.dart';
 part 'app_config_models.g.dart';
 
-/// Server app configuration matching `AppConfigData` in `openapi.yaml` (v0.4.0).
+/// Server app configuration matching `AppConfigData` in `openapi.yaml` (v0.5.0).
 @freezed
 abstract class AppConfig with _$AppConfig {
   const factory AppConfig({
     required DateTime serverTimeUtc,
     required String minimumAppVersion,
     required bool maintenanceMode,
+    String? maintenanceMessage,
   }) = _AppConfig;
 
   factory AppConfig.fromJson(Map<String, dynamic> json) =>

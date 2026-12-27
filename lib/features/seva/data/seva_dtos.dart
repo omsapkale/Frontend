@@ -86,40 +86,58 @@ class SevaCatalogueItemDto {
   }
 }
 
-/// DTO parser matching `SevaWeekStatusData`.
+/// DTO parser matching `SevaWeekStatusData` (with live-backend compatibility).
 class SevaWeekStatusDataDto {
   static SevaWeekStatusData fromJson(Map<String, dynamic> json) {
+    final opensRaw = json['opensAtUtc'] as String?;
+    final locksRaw = json['locksAtUtc'] as String?;
+    final opensAt = opensRaw != null
+        ? AppDateTimeUtils.parseUtcTimestamp(opensRaw)
+        : DateTime.now().toUtc();
+    final rawStatus = json['status'] as String?;
+    final isOpen = json['open'] as bool?;
+    final status = rawStatus != null
+        ? SevaWeekStatus.fromApi(rawStatus)
+        : (isOpen == true
+            ? SevaWeekStatus.requestsOpen
+            : SevaWeekStatus.upcoming);
+    final weekEnd = AppDateTimeUtils.parseApiDate(
+      json['weekEndDate'] as String,
+    );
     return SevaWeekStatusData(
       weekStartDate: AppDateTimeUtils.parseApiDate(
         json['weekStartDate'] as String,
       ),
-      weekEndDate: AppDateTimeUtils.parseApiDate(
-        json['weekEndDate'] as String,
-      ),
-      status: SevaWeekStatus.fromApi(json['status'] as String),
-      opensAtUtc: AppDateTimeUtils.parseUtcTimestamp(
-        json['opensAtUtc'] as String,
-      ),
-      locksAtUtc: AppDateTimeUtils.parseUtcTimestamp(
-        json['locksAtUtc'] as String,
-      ),
+      weekEndDate: weekEnd,
+      status: status,
+      opensAtUtc: opensAt,
+      locksAtUtc: locksRaw != null
+          ? AppDateTimeUtils.parseUtcTimestamp(locksRaw)
+          : weekEnd.toUtc(),
     );
   }
 }
 
-/// DTO parser matching `SevaAvailabilityItem`.
+/// DTO parser matching `SevaAvailabilityItem` (with live-backend compatibility).
 class SevaAvailabilityItemDto {
   static SevaAvailabilityItem fromJson(Map<String, dynamic> json) {
     final names = json['assignedDevoteeNames'] as List<dynamic>? ?? const [];
+    final rawDate = json['date'] as String?;
     return SevaAvailabilityItem(
       sevaId: json['sevaId'] as String,
       sevaName: json['sevaName'] as String,
-      date: AppDateTimeUtils.parseApiDate(json['date'] as String),
-      capacity: json['capacity'] as int? ?? 0,
+      date: rawDate != null
+          ? AppDateTimeUtils.parseApiDate(rawDate)
+          : () {
+              final ist = DateTime.now().toUtc().add(AppDateTimeUtils.istOffset);
+              return DateTime(ist.year, ist.month, ist.day);
+            }(),
+      capacity: (json['capacity'] ?? json['capacityPerDay'] ?? 0) as int,
       assignedDevoteeNames: names.whereType<String>().toList(growable: false),
-      vacantCount: json['vacantCount'] as int? ?? 0,
-      heldByMe: json['heldByMe'] as bool? ?? false,
-      bookable: json['bookable'] as bool? ?? false,
+      vacantCount:
+          (json['vacantCount'] ?? json['remainingSpots'] ?? 0) as int,
+      heldByMe: (json['heldByMe'] ?? json['bookedByMe'] ?? false) as bool,
+      bookable: (json['bookable'] ?? json['availableToBook'] ?? false) as bool,
       notBookableReasonCode: SevaNotBookableReason.fromApi(
         json['notBookableReasonCode'] as String?,
       ),
@@ -127,20 +145,26 @@ class SevaAvailabilityItemDto {
   }
 }
 
-/// DTO parser matching `SevaWeeklyProgressData`.
+/// DTO parser matching `SevaWeeklyProgressData` (with live-backend compatibility).
 class SevaWeeklyProgressDataDto {
   static SevaWeeklyProgressData fromJson(Map<String, dynamic> json) {
     return SevaWeeklyProgressData(
       weekStartDate: AppDateTimeUtils.parseApiDate(
         json['weekStartDate'] as String,
       ),
-      requiredCount: json['requiredCount'] as int? ?? 0,
-      bookedCount: json['bookedCount'] as int? ?? 0,
+      requiredCount:
+          (json['requiredCount'] ?? json['minimumRequired'] ?? 0) as int,
+      bookedCount: (json['bookedCount'] ??
+              json['completedOrReportedCount'] ??
+              0) as int,
       awaitingVerificationCount:
           json['awaitingVerificationCount'] as int? ?? 0,
       verifiedCount: json['verifiedCount'] as int? ?? 0,
-      remainingCount: json['remainingCount'] as int? ?? 0,
-      minimumPaused: json['minimumPaused'] as bool? ?? false,
+      remainingCount:
+          (json['remainingCount'] ?? json['remainingRequired'] ?? 0) as int,
+      minimumPaused: (json['minimumPaused'] ??
+              json['minimumSkippedDueToBreak'] ??
+              false) as bool,
     );
   }
 }

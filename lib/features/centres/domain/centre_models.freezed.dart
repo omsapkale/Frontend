@@ -15,7 +15,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$CentreSummary {
 
- String get id; String get name;
+ String get id; String get name; bool? get hasActiveHeadPreacher;
 /// Create a copy of CentreSummary
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -28,16 +28,16 @@ $CentreSummaryCopyWith<CentreSummary> get copyWith => _$CentreSummaryCopyWithImp
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CentreSummary&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CentreSummary&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.hasActiveHeadPreacher, hasActiveHeadPreacher) || other.hasActiveHeadPreacher == hasActiveHeadPreacher));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name);
+int get hashCode => Object.hash(runtimeType,id,name,hasActiveHeadPreacher);
 
 @override
 String toString() {
-  return 'CentreSummary(id: $id, name: $name)';
+  return 'CentreSummary(id: $id, name: $name, hasActiveHeadPreacher: $hasActiveHeadPreacher)';
 }
 
 
@@ -48,7 +48,7 @@ abstract mixin class $CentreSummaryCopyWith<$Res>  {
   factory $CentreSummaryCopyWith(CentreSummary value, $Res Function(CentreSummary) _then) = _$CentreSummaryCopyWithImpl;
 @useResult
 $Res call({
- String id, String name
+ String id, String name, bool? hasActiveHeadPreacher
 });
 
 
@@ -65,11 +65,12 @@ class _$CentreSummaryCopyWithImpl<$Res>
 
 /// Create a copy of CentreSummary
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? hasActiveHeadPreacher = freezed,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
-as String,
+as String,hasActiveHeadPreacher: freezed == hasActiveHeadPreacher ? _self.hasActiveHeadPreacher : hasActiveHeadPreacher // ignore: cast_nullable_to_non_nullable
+as bool?,
   ));
 }
 
@@ -154,10 +155,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  bool? hasActiveHeadPreacher)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _CentreSummary() when $default != null:
-return $default(_that.id,_that.name);case _:
+return $default(_that.id,_that.name,_that.hasActiveHeadPreacher);case _:
   return orElse();
 
 }
@@ -175,10 +176,10 @@ return $default(_that.id,_that.name);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  bool? hasActiveHeadPreacher)  $default,) {final _that = this;
 switch (_that) {
 case _CentreSummary():
-return $default(_that.id,_that.name);case _:
+return $default(_that.id,_that.name,_that.hasActiveHeadPreacher);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -195,10 +196,10 @@ return $default(_that.id,_that.name);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  bool? hasActiveHeadPreacher)?  $default,) {final _that = this;
 switch (_that) {
 case _CentreSummary() when $default != null:
-return $default(_that.id,_that.name);case _:
+return $default(_that.id,_that.name,_that.hasActiveHeadPreacher);case _:
   return null;
 
 }
@@ -210,11 +211,12 @@ return $default(_that.id,_that.name);case _:
 @JsonSerializable()
 
 class _CentreSummary implements CentreSummary {
-  const _CentreSummary({required this.id, required this.name});
+  const _CentreSummary({required this.id, required this.name, this.hasActiveHeadPreacher});
   factory _CentreSummary.fromJson(Map<String, dynamic> json) => _$CentreSummaryFromJson(json);
 
 @override final  String id;
 @override final  String name;
+@override final  bool? hasActiveHeadPreacher;
 
 /// Create a copy of CentreSummary
 /// with the given fields replaced by the non-null parameter values.
@@ -229,16 +231,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CentreSummary&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CentreSummary&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.hasActiveHeadPreacher, hasActiveHeadPreacher) || other.hasActiveHeadPreacher == hasActiveHeadPreacher));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name);
+int get hashCode => Object.hash(runtimeType,id,name,hasActiveHeadPreacher);
 
 @override
 String toString() {
-  return 'CentreSummary(id: $id, name: $name)';
+  return 'CentreSummary(id: $id, name: $name, hasActiveHeadPreacher: $hasActiveHeadPreacher)';
 }
 
 
@@ -249,7 +251,7 @@ abstract mixin class _$CentreSummaryCopyWith<$Res> implements $CentreSummaryCopy
   factory _$CentreSummaryCopyWith(_CentreSummary value, $Res Function(_CentreSummary) _then) = __$CentreSummaryCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String name
+ String id, String name, bool? hasActiveHeadPreacher
 });
 
 
@@ -266,11 +268,12 @@ class __$CentreSummaryCopyWithImpl<$Res>
 
 /// Create a copy of CentreSummary
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? hasActiveHeadPreacher = freezed,}) {
   return _then(_CentreSummary(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
-as String,
+as String,hasActiveHeadPreacher: freezed == hasActiveHeadPreacher ? _self.hasActiveHeadPreacher : hasActiveHeadPreacher // ignore: cast_nullable_to_non_nullable
+as bool?,
   ));
 }
 
@@ -281,7 +284,7 @@ as String,
 /// @nodoc
 mixin _$CentreDetail {
 
- String get id; String get name; String? get city; bool get active;
+ String get id; String get name; bool? get hasActiveHeadPreacher; String? get city; bool get active;
 /// Create a copy of CentreDetail
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -294,16 +297,16 @@ $CentreDetailCopyWith<CentreDetail> get copyWith => _$CentreDetailCopyWithImpl<C
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CentreDetail&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.city, city) || other.city == city)&&(identical(other.active, active) || other.active == active));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CentreDetail&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.hasActiveHeadPreacher, hasActiveHeadPreacher) || other.hasActiveHeadPreacher == hasActiveHeadPreacher)&&(identical(other.city, city) || other.city == city)&&(identical(other.active, active) || other.active == active));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,city,active);
+int get hashCode => Object.hash(runtimeType,id,name,hasActiveHeadPreacher,city,active);
 
 @override
 String toString() {
-  return 'CentreDetail(id: $id, name: $name, city: $city, active: $active)';
+  return 'CentreDetail(id: $id, name: $name, hasActiveHeadPreacher: $hasActiveHeadPreacher, city: $city, active: $active)';
 }
 
 
@@ -314,7 +317,7 @@ abstract mixin class $CentreDetailCopyWith<$Res>  {
   factory $CentreDetailCopyWith(CentreDetail value, $Res Function(CentreDetail) _then) = _$CentreDetailCopyWithImpl;
 @useResult
 $Res call({
- String id, String name, String? city, bool active
+ String id, String name, bool? hasActiveHeadPreacher, String? city, bool active
 });
 
 
@@ -331,11 +334,12 @@ class _$CentreDetailCopyWithImpl<$Res>
 
 /// Create a copy of CentreDetail
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? city = freezed,Object? active = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? name = null,Object? hasActiveHeadPreacher = freezed,Object? city = freezed,Object? active = null,}) {
   return _then(_self.copyWith(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
-as String,city: freezed == city ? _self.city : city // ignore: cast_nullable_to_non_nullable
+as String,hasActiveHeadPreacher: freezed == hasActiveHeadPreacher ? _self.hasActiveHeadPreacher : hasActiveHeadPreacher // ignore: cast_nullable_to_non_nullable
+as bool?,city: freezed == city ? _self.city : city // ignore: cast_nullable_to_non_nullable
 as String?,active: null == active ? _self.active : active // ignore: cast_nullable_to_non_nullable
 as bool,
   ));
@@ -422,10 +426,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  String? city,  bool active)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id,  String name,  bool? hasActiveHeadPreacher,  String? city,  bool active)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _CentreDetail() when $default != null:
-return $default(_that.id,_that.name,_that.city,_that.active);case _:
+return $default(_that.id,_that.name,_that.hasActiveHeadPreacher,_that.city,_that.active);case _:
   return orElse();
 
 }
@@ -443,10 +447,10 @@ return $default(_that.id,_that.name,_that.city,_that.active);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  String? city,  bool active)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id,  String name,  bool? hasActiveHeadPreacher,  String? city,  bool active)  $default,) {final _that = this;
 switch (_that) {
 case _CentreDetail():
-return $default(_that.id,_that.name,_that.city,_that.active);case _:
+return $default(_that.id,_that.name,_that.hasActiveHeadPreacher,_that.city,_that.active);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -463,10 +467,10 @@ return $default(_that.id,_that.name,_that.city,_that.active);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  String? city,  bool active)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id,  String name,  bool? hasActiveHeadPreacher,  String? city,  bool active)?  $default,) {final _that = this;
 switch (_that) {
 case _CentreDetail() when $default != null:
-return $default(_that.id,_that.name,_that.city,_that.active);case _:
+return $default(_that.id,_that.name,_that.hasActiveHeadPreacher,_that.city,_that.active);case _:
   return null;
 
 }
@@ -478,11 +482,12 @@ return $default(_that.id,_that.name,_that.city,_that.active);case _:
 @JsonSerializable()
 
 class _CentreDetail implements CentreDetail {
-  const _CentreDetail({required this.id, required this.name, this.city, required this.active});
+  const _CentreDetail({required this.id, required this.name, this.hasActiveHeadPreacher, this.city, required this.active});
   factory _CentreDetail.fromJson(Map<String, dynamic> json) => _$CentreDetailFromJson(json);
 
 @override final  String id;
 @override final  String name;
+@override final  bool? hasActiveHeadPreacher;
 @override final  String? city;
 @override final  bool active;
 
@@ -499,16 +504,16 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CentreDetail&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.city, city) || other.city == city)&&(identical(other.active, active) || other.active == active));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is _CentreDetail&&(identical(other.id, id) || other.id == id)&&(identical(other.name, name) || other.name == name)&&(identical(other.hasActiveHeadPreacher, hasActiveHeadPreacher) || other.hasActiveHeadPreacher == hasActiveHeadPreacher)&&(identical(other.city, city) || other.city == city)&&(identical(other.active, active) || other.active == active));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
-int get hashCode => Object.hash(runtimeType,id,name,city,active);
+int get hashCode => Object.hash(runtimeType,id,name,hasActiveHeadPreacher,city,active);
 
 @override
 String toString() {
-  return 'CentreDetail(id: $id, name: $name, city: $city, active: $active)';
+  return 'CentreDetail(id: $id, name: $name, hasActiveHeadPreacher: $hasActiveHeadPreacher, city: $city, active: $active)';
 }
 
 
@@ -519,7 +524,7 @@ abstract mixin class _$CentreDetailCopyWith<$Res> implements $CentreDetailCopyWi
   factory _$CentreDetailCopyWith(_CentreDetail value, $Res Function(_CentreDetail) _then) = __$CentreDetailCopyWithImpl;
 @override @useResult
 $Res call({
- String id, String name, String? city, bool active
+ String id, String name, bool? hasActiveHeadPreacher, String? city, bool active
 });
 
 
@@ -536,11 +541,12 @@ class __$CentreDetailCopyWithImpl<$Res>
 
 /// Create a copy of CentreDetail
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? city = freezed,Object? active = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? name = null,Object? hasActiveHeadPreacher = freezed,Object? city = freezed,Object? active = null,}) {
   return _then(_CentreDetail(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,name: null == name ? _self.name : name // ignore: cast_nullable_to_non_nullable
-as String,city: freezed == city ? _self.city : city // ignore: cast_nullable_to_non_nullable
+as String,hasActiveHeadPreacher: freezed == hasActiveHeadPreacher ? _self.hasActiveHeadPreacher : hasActiveHeadPreacher // ignore: cast_nullable_to_non_nullable
+as bool?,city: freezed == city ? _self.city : city // ignore: cast_nullable_to_non_nullable
 as String?,active: null == active ? _self.active : active // ignore: cast_nullable_to_non_nullable
 as bool,
   ));

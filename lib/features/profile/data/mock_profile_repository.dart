@@ -544,4 +544,10 @@ class MockProfileRepository implements ProfileRepository {
       List<AuditHistoryItem>.unmodifiable(_centreHistory),
     );
   }
+
+  @override
+  Future<ProfileResult<void>> requestAccountDeletion() async {
+    await _delay();
+    return const ProfileSuccess<void>(null);
+  }
 }

@@ -255,7 +255,7 @@ class SevaDayDetailPane extends ConsumerWidget {
                                   : Icons.radio_button_unchecked,
                               size: 16,
                             ),
-                            label: const Text('Open'),
+                            label: Text(canBookThis ? 'Book' : 'Open'),
                             onPressed: canBookThis && !state.isMutating
                                 ? () => _bookSeva(
                                       context,

@@ -322,6 +322,14 @@ class _MySevasSection extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.md),
         ],
+        if (!isBlocked) ...[
+          AppPrimaryButton(
+            label: 'Book a Seva',
+            icon: Icons.add_rounded,
+            onPressed: onBrowseRoster,
+          ),
+          const SizedBox(height: AppSpacing.md),
+        ],
         if (state.assignments.isEmpty)
           AppEmptyState(
             icon: isBlocked
@@ -330,8 +338,8 @@ class _MySevasSection extends ConsumerWidget {
             title: isBlocked ? 'No active Sevas' : 'No Sevas assigned yet',
             message: isBlocked
                 ? blockedLabel
-                : 'Check the Roster calendar for open Sevas in your centre.',
-            actionLabel: 'Open Roster',
+                : 'Tap "Book a Seva" to pick an open slot from the Roster calendar.',
+            actionLabel: isBlocked ? 'Open Roster' : 'Book a Seva',
             onAction: onBrowseRoster,
           )
         else ...[

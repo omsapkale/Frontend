@@ -325,7 +325,7 @@ void main() {
 
       expect(find.text('2 open slots'), findsOneWidget);
       expect(find.text('2 open'), findsOneWidget);
-      expect(find.text('Open'), findsNWidgets(2));
+      expect(find.text('Book'), findsNWidgets(2));
     });
   });
 }

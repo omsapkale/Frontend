@@ -6,7 +6,9 @@ import '../../features/auth/presentation/login_screen.dart';
 import '../../features/im/presentation/im_dashboard_screen.dart';
 import '../../features/leaderboards/presentation/leaderboards_screen.dart';
 import '../../features/notifications/presentation/notifications_screen.dart';
+import '../../features/preacher/domain/preacher_models.dart';
 import '../../features/preacher/presentation/preacher_dashboard_screen.dart';
+import '../../features/preacher/presentation/preacher_devotee_profile_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/registration/presentation/account_status_screen.dart';
 import '../../features/registration/presentation/registration_screen.dart';
@@ -240,6 +242,19 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             devoteeGroupName: state.uri.queryParameters['groupName'],
           ),
         ),
+      ),
+      GoRoute(
+        name: AppRoutes.preacherDevoteeProfileName,
+        path: AppRoutes.preacherDevoteeProfilePath,
+        parentNavigatorKey: _rootNavigatorKey,
+        pageBuilder: (context, state) {
+          final devotee = state.extra as MonitoredDevoteeItem;
+          return _fadePage(
+            context: context,
+            state: state,
+            child: PreacherDevoteeProfileScreen(devotee: devotee),
+          );
+        },
       ),
       GoRoute(
         name: AppRoutes.sevaAssignmentDetailName,

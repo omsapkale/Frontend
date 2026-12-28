@@ -48,6 +48,9 @@ abstract final class AppRoutes {
   static const String preacherName = 'preacher';
   static const String preacherPath = '/preacher';
 
+  static const String preacherDevoteeProfileName = 'preacher-devotee-profile';
+  static const String preacherDevoteeProfilePath = '/preacher/devotees/:id';
+
   static const String imName = 'im';
   static const String imPath = '/im';
 

@@ -95,14 +95,17 @@ class _SevaHomeScreenState extends ConsumerState<SevaHomeScreen> {
     final ist = AppDateTimeUtils.toIstWallClock(nowUtc);
     final todayIst = DateTime(ist.year, ist.month, ist.day);
 
+    final isPreacher = user?.isPreacher ?? false;
     final isIm = user?.isIm ?? false;
     final onBreak = user?.onBreak ?? false;
     final isTemporarilyInactive =
         user?.residenceStatus == ResidenceStatus.temporarilyInactive;
     final isNonResident =
         user?.residenceStatus == ResidenceStatus.nonResident;
-    final isBlocked = isIm || onBreak || isTemporarilyInactive || isNonResident;
+    final isBlocked =
+        isPreacher || isIm || onBreak || isTemporarilyInactive || isNonResident;
     final isWideLayout = !context.isCompact;
+    final activeSection = isPreacher ? SevaSection.roster : state.section;
 
     return RefreshIndicator(
       onRefresh: controller.refresh,
@@ -110,13 +113,24 @@ class _SevaHomeScreenState extends ConsumerState<SevaHomeScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
         child: ResponsiveConstrainedBox(
-          maxWidth: isWideLayout && state.section == SevaSection.roster
+          maxWidth: isWideLayout && activeSection == SevaSection.roster
               ? 1080
               : AppBreakpoints.readableContentMaxWidth,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (isIm) ...[
+              if (isPreacher) ...[
+                const SevaStatusBanner(
+                  chipLabel: 'Roster Monitoring (Read-Only)',
+                  tone: AppStatusTone.info,
+                  icon: Icons.visibility_outlined,
+                  message:
+                      'View which devotee is assigned to which Seva each day '
+                      'and browse previous weeks. Booking is hidden for '
+                      'preacher accounts.',
+                ),
+                const SizedBox(height: AppSpacing.md),
+              ] else if (isIm) ...[
                 const SevaStatusBanner(
                   chipLabel: 'Seva Exempt (Active IM)',
                   tone: AppStatusTone.warning,
@@ -161,11 +175,13 @@ class _SevaHomeScreenState extends ConsumerState<SevaHomeScreen> {
                 ),
                 const SizedBox(height: AppSpacing.md),
               ],
-              _SectionTabs(
-                selected: state.section,
-                onSelected: controller.selectSection,
-              ),
-              const SizedBox(height: AppSpacing.lg),
+              if (!isPreacher) ...[
+                _SectionTabs(
+                  selected: activeSection,
+                  onSelected: controller.selectSection,
+                ),
+                const SizedBox(height: AppSpacing.lg),
+              ],
               if (state.isLoading &&
                   state.assignments.isEmpty &&
                   state.catalogue.isEmpty &&
@@ -214,7 +230,7 @@ class _SevaHomeScreenState extends ConsumerState<SevaHomeScreen> {
                   ),
                   const SizedBox(height: AppSpacing.sm),
                 ],
-                switch (state.section) {
+                switch (activeSection) {
                   SevaSection.mySevas => _MySevasSection(
                       state: state,
                       isBlocked: isBlocked,

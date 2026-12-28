@@ -346,11 +346,9 @@ class _MonitoringSectionState extends ConsumerState<_MonitoringSection> {
               return AppBentoCard(
                 radius: AppRadius.cardSm,
                 padding: const EdgeInsets.all(AppSpacing.md),
-                onTap: () => _showDevoteeActionSheet(
-                  context: context,
-                  ref: ref,
-                  item: item,
-                  isMutating: state.isMutating,
+                onTap: () => context.push(
+                  '/preacher/devotees/${item.id}',
+                  extra: item,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -419,6 +417,7 @@ class _MonitoringSectionState extends ConsumerState<_MonitoringSection> {
   }
 }
 
+// ignore: unused_element
 void _showDevoteeActionSheet({
   required BuildContext context,
   required WidgetRef ref,

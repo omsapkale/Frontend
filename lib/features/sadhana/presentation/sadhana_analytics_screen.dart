@@ -26,12 +26,16 @@ class SadhanaAnalyticsScreen extends ConsumerStatefulWidget {
     this.devoteeId,
     this.devoteeName,
     this.devoteeGroupName,
+    this.embedded = false,
   });
 
   /// Non-null when a preacher/counsellor opens a devotee's dashboard (read-only).
   final String? devoteeId;
   final String? devoteeName;
   final String? devoteeGroupName;
+
+  /// When true, renders only the scrollable dashboard body without a Scaffold/AppBar.
+  final bool embedded;
 
   @override
   ConsumerState<SadhanaAnalyticsScreen> createState() =>
@@ -128,29 +132,12 @@ class _SadhanaAnalyticsScreenState
     final accents = context.accentColors;
     final snapshot = _snapshot;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          widget.devoteeName != null
-              ? '${widget.devoteeName} • Analytics'
-              : 'Sadhana Analytics',
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'Open In-App Report',
-            icon: const Icon(Icons.summarize_outlined),
-            onPressed: snapshot == null
-                ? null
-                : () => context.push(_reportPath()),
-          ),
-        ],
-      ),
-      body: RefreshIndicator(
-        onRefresh: _load,
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-          child: ResponsiveConstrainedBox(
+    final body = RefreshIndicator(
+      onRefresh: _load,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        child: ResponsiveConstrainedBox(
             maxWidth: AppBreakpoints.readableContentMaxWidth,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -481,9 +468,32 @@ class _SadhanaAnalyticsScreenState
                 ],
               ],
             ),
-          ),
         ),
       ),
+    );
+
+    if (widget.embedded) {
+      return body;
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          widget.devoteeName != null
+              ? '${widget.devoteeName} • Analytics'
+              : 'Sadhana Analytics',
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'Open In-App Report',
+            icon: const Icon(Icons.summarize_outlined),
+            onPressed: snapshot == null
+                ? null
+                : () => context.push(_reportPath()),
+          ),
+        ],
+      ),
+      body: body,
     );
   }
 

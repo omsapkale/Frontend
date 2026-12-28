@@ -90,6 +90,7 @@ class SevaDayDetailPane extends ConsumerWidget {
     final isPastDate = normalizedDate.isBefore(todayIst);
     final isClosedDay =
         isPastDate || state.weekStatus?.status == SevaWeekStatus.locked;
+    final isPreacher = user?.isPreacher ?? false;
     final isIm = user?.isIm ?? false;
     final onBreak = user?.onBreak ?? false;
     final isTemporarilyInactive =
@@ -97,6 +98,7 @@ class SevaDayDetailPane extends ConsumerWidget {
     final isNonResident =
         user?.residenceStatus == ResidenceStatus.nonResident;
     final canAttemptBooking = FeatureFlags.sevaDirectBooking &&
+        !isPreacher &&
         !isClosedDay &&
         !isIm &&
         !onBreak &&
@@ -163,7 +165,14 @@ class SevaDayDetailPane extends ConsumerWidget {
         ],
         if (FeatureFlags.sevaWeekStatus)
           SevaWeekStatusBanner(weekStatus: state.weekStatus),
-        if (isIm) ...[
+        if (isPreacher)
+          const SevaStatusBanner(
+            chipLabel: 'Read-Only Monitoring',
+            tone: AppStatusTone.info,
+            icon: Icons.visibility_outlined,
+            message: 'Preachers monitor Seva assignments without booking.',
+          )
+        else if (isIm) ...[
           const SevaStatusBanner(
             chipLabel: 'Seva Exempt (Active IM)',
             tone: AppStatusTone.warning,

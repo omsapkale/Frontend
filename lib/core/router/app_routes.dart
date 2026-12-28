@@ -27,6 +27,12 @@ abstract final class AppRoutes {
   static const String sadhanaHistoryName = 'sadhana-history';
   static const String sadhanaHistoryPath = '/sadhana/history';
 
+  static const String sadhanaAnalyticsName = 'sadhana-analytics';
+  static const String sadhanaAnalyticsPath = '/sadhana/analytics';
+
+  static const String sadhanaReportName = 'sadhana-report';
+  static const String sadhanaReportPath = '/sadhana/report';
+
   static const String sevaName = 'seva';
   static const String sevaPath = '/seva';
 

@@ -10,9 +10,11 @@ import '../../features/preacher/presentation/preacher_dashboard_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
 import '../../features/registration/presentation/account_status_screen.dart';
 import '../../features/registration/presentation/registration_screen.dart';
+import '../../features/sadhana/presentation/sadhana_analytics_screen.dart';
 import '../../features/sadhana/presentation/sadhana_entry_screen.dart';
 import '../../features/sadhana/presentation/sadhana_history_screen.dart';
 import '../../features/sadhana/presentation/sadhana_home_screen.dart';
+import '../../features/sadhana/presentation/sadhana_report_screen.dart';
 import '../../features/seva/presentation/seva_assignment_detail_screen.dart';
 import '../../features/seva/presentation/seva_day_detail_screen.dart';
 import '../../features/seva/presentation/seva_home_screen.dart';
@@ -209,6 +211,34 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           context: context,
           state: state,
           child: const SadhanaHistoryScreen(),
+        ),
+      ),
+      GoRoute(
+        name: AppRoutes.sadhanaAnalyticsName,
+        path: AppRoutes.sadhanaAnalyticsPath,
+        parentNavigatorKey: _rootNavigatorKey,
+        pageBuilder: (context, state) => _fadePage(
+          context: context,
+          state: state,
+          child: SadhanaAnalyticsScreen(
+            devoteeId: state.uri.queryParameters['devoteeId'],
+            devoteeName: state.uri.queryParameters['devoteeName'],
+            devoteeGroupName: state.uri.queryParameters['groupName'],
+          ),
+        ),
+      ),
+      GoRoute(
+        name: AppRoutes.sadhanaReportName,
+        path: AppRoutes.sadhanaReportPath,
+        parentNavigatorKey: _rootNavigatorKey,
+        pageBuilder: (context, state) => _fadePage(
+          context: context,
+          state: state,
+          child: SadhanaReportScreen(
+            devoteeId: state.uri.queryParameters['devoteeId'],
+            devoteeName: state.uri.queryParameters['devoteeName'],
+            devoteeGroupName: state.uri.queryParameters['groupName'],
+          ),
         ),
       ),
       GoRoute(

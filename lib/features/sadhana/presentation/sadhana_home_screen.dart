@@ -118,6 +118,13 @@ class SadhanaHomeScreen extends ConsumerWidget {
                           : null,
                 ),
                 const SizedBox(height: AppSpacing.md),
+                AppPrimaryButton(
+                  label: 'Analytics Dashboard',
+                  icon: Icons.insights_rounded,
+                  onPressed: () =>
+                      context.push(AppRoutes.sadhanaAnalyticsPath),
+                ),
+                const SizedBox(height: AppSpacing.xs),
                 AppSecondaryButton(
                   label: 'View Full History',
                   icon: Icons.history,

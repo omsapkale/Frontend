@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/config/feature_flags.dart';
 import '../../../core/constants/app_tokens.dart';
+import '../../../core/router/app_routes.dart';
 import '../../../core/session/session_models.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_time_utils.dart';
@@ -494,6 +496,23 @@ void _showDevoteeActionSheet({
             ),
             if (FeatureFlags.preacherDevoteeDrillDown) ...[
               const SizedBox(height: AppSpacing.md),
+              AppPrimaryButton(
+                label: 'View Analytics Dashboard (Read-Only)',
+                icon: Icons.insights_rounded,
+                onPressed: () {
+                  Navigator.of(sheetContext).pop();
+                  final uri = Uri(
+                    path: AppRoutes.sadhanaAnalyticsPath,
+                    queryParameters: {
+                      'devoteeId': item.id,
+                      'devoteeName': item.fullName,
+                      if (item.groupName != null) 'groupName': item.groupName!,
+                    },
+                  );
+                  context.push(uri.toString());
+                },
+              ),
+              const SizedBox(height: AppSpacing.xs),
               AppSecondaryButton(
                 label: 'View Sadhana History (Read-Only)',
                 icon: Icons.self_improvement_outlined,

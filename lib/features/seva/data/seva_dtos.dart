@@ -241,20 +241,21 @@ class SevaCompletionDataDto {
   }
 }
 
-/// DTO parser matching `SevaReplacementRequestData`.
+/// DTO parser matching `SevaReplacementRequestData` (with live-backend compatibility).
 class SevaReplacementRequestDataDto {
   static SevaReplacementRequestData fromJson(Map<String, dynamic> json) {
+    final rawDate = (json['assignmentDate'] ?? json['sevaDate']) as String;
     return SevaReplacementRequestData(
       id: json['id'] as String,
       assignmentId: json['assignmentId'] as String,
-      sevaName: json['sevaName'] as String,
-      assignmentDate: AppDateTimeUtils.parseApiDate(
-        json['assignmentDate'] as String,
-      ),
-      senderId: json['senderId'] as String,
-      senderName: json['senderName'] as String,
-      recipientId: json['recipientId'] as String,
-      recipientName: json['recipientName'] as String,
+      sevaName: json['sevaName'] as String? ?? '',
+      assignmentDate: AppDateTimeUtils.parseApiDate(rawDate),
+      senderId: (json['senderId'] ?? json['requesterId'] ?? '') as String,
+      senderName: (json['senderName'] ?? json['requesterName'] ?? '') as String,
+      recipientId:
+          (json['recipientId'] ?? json['targetUserId'] ?? '') as String,
+      recipientName:
+          (json['recipientName'] ?? json['targetUserName'] ?? '') as String,
       status: SevaReplacementStatus.fromApi(json['status'] as String),
       createdAt: AppDateTimeUtils.parseUtcTimestamp(
         json['createdAt'] as String,

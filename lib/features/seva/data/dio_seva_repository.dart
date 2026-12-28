@@ -376,7 +376,8 @@ class DioSevaRepository implements SevaRepository {
             .whereType<Map<String, dynamic>>()
             .map(
               (item) => SevaReplacementCandidate(
-                id: item['id'] as String,
+                // Live backend sends `userId` instead of `id`.
+                id: (item['id'] ?? item['userId']) as String,
                 uniqueId: item['uniqueId'] as String? ?? '',
                 fullName: item['fullName'] as String? ?? '',
                 groupName: item['groupName'] as String? ?? '',
@@ -389,9 +390,13 @@ class DioSevaRepository implements SevaRepository {
       return SevaError<List<SevaReplacementCandidate>>(
         AppFailure.fromDioException(err),
       );
-    } catch (_) {
-      return const SevaError<List<SevaReplacementCandidate>>(
-        UnexpectedFailure(),
+    } catch (err, st) {
+      return SevaError<List<SevaReplacementCandidate>>(
+        AppFailure.fromUnexpected(
+          err,
+          st,
+          context: 'GET /seva/assignments/$assignmentId/replacement-candidates',
+        ),
       );
     }
   }
@@ -407,31 +412,51 @@ class DioSevaRepository implements SevaRepository {
       );
     }
     try {
-      final response = await _dio.post<Map<String, dynamic>>(
-        '/seva/assignments/$assignmentId/replacement-requests',
-        data: request.toJson(),
-      );
-      final body = response.data;
-      if (body == null) {
-        return const SevaError<List<SevaReplacementRequestData>>(
-          ServerFailure(message: 'Empty response from replacement request.'),
+      // Live backend accepts one `{ targetUserId, reason }` per POST and returns
+      // a single `SevaReplacementResponse` object (or a list if aligned to v0.5).
+      final created = <SevaReplacementRequestData>[];
+      for (final targetUserId in request.recipientIds) {
+        final response = await _dio.post<Map<String, dynamic>>(
+          '/seva/assignments/$assignmentId/replacement-requests',
+          data: <String, dynamic>{'targetUserId': targetUserId},
         );
+        final body = response.data;
+        if (body == null) {
+          return const SevaError<List<SevaReplacementRequestData>>(
+            ServerFailure(message: 'Empty response from replacement request.'),
+          );
+        }
+        final wrapped = ApiResponse<List<SevaReplacementRequestData>>.fromJson(
+          body,
+          (raw) {
+            if (raw is List) {
+              return raw
+                  .whereType<Map<String, dynamic>>()
+                  .map(SevaReplacementRequestDataDto.fromJson)
+                  .toList(growable: false);
+            }
+            if (raw is Map<String, dynamic>) {
+              return <SevaReplacementRequestData>[
+                SevaReplacementRequestDataDto.fromJson(raw),
+              ];
+            }
+            return const <SevaReplacementRequestData>[];
+          },
+        );
+        created.addAll(wrapped.data);
       }
-      final wrapped = ApiResponse<List<SevaReplacementRequestData>>.fromJson(
-        body,
-        (raw) => (raw as List<dynamic>? ?? const <dynamic>[])
-            .whereType<Map<String, dynamic>>()
-            .map(SevaReplacementRequestDataDto.fromJson)
-            .toList(growable: false),
-      );
-      return SevaSuccess<List<SevaReplacementRequestData>>(wrapped.data);
+      return SevaSuccess<List<SevaReplacementRequestData>>(created);
     } on DioException catch (err) {
       return SevaError<List<SevaReplacementRequestData>>(
         AppFailure.fromDioException(err),
       );
-    } catch (_) {
-      return const SevaError<List<SevaReplacementRequestData>>(
-        UnexpectedFailure(),
+    } catch (err, st) {
+      return SevaError<List<SevaReplacementRequestData>>(
+        AppFailure.fromUnexpected(
+          err,
+          st,
+          context: 'POST /seva/assignments/$assignmentId/replacement-requests',
+        ),
       );
     }
   }

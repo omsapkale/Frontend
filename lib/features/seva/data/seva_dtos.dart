@@ -13,7 +13,8 @@ class SevaBookingCreateRequestDto {
 
   Map<String, dynamic> toJson() => <String, dynamic>{
         'sevaId': sevaId,
-        'date': AppDateTimeUtils.formatDateForApi(date),
+        // Live Render backend validates `sevaDate` instead of `date`.
+        'sevaDate': AppDateTimeUtils.formatDateForApi(date),
       };
 }
 

@@ -192,9 +192,13 @@ void main() {
         () async {
       final dio = Dio(BaseOptions(baseUrl: 'http://10.0.2.2:8080/api/v1'));
       dio.httpClientAdapter = _FakeAdapter((options) async {
+        final futureIso = DateTime.now()
+            .toUtc()
+            .add(const Duration(minutes: 5))
+            .toIso8601String();
         if (options.path == '/auth/otp/request') {
           return ResponseBody.fromString(
-            '{"success":true,"message":"OK","data":{"expiresAt":"2026-12-25T15:00:00Z","resendAfterSeconds":45},"meta":null}',
+            '{"success":true,"message":"OK","data":{"expiresAt":"$futureIso","resendAfterSeconds":45},"meta":null}',
             200,
             headers: <String, List<String>>{
               Headers.contentTypeHeader: <String>['application/json'],
@@ -203,7 +207,7 @@ void main() {
         }
         if (options.path == '/auth/otp/verify') {
           return ResponseBody.fromString(
-            '{"success":true,"message":"OK","data":{"verificationToken":"vt-login","expiresAt":"2026-12-25T15:00:00Z"},"meta":null}',
+            '{"success":true,"message":"OK","data":{"verificationToken":"vt-login","expiresAt":"$futureIso"},"meta":null}',
             200,
             headers: <String, List<String>>{
               Headers.contentTypeHeader: <String>['application/json'],
@@ -212,7 +216,7 @@ void main() {
         }
         if (options.path == '/auth/login') {
           return ResponseBody.fromString(
-            '{"success":true,"message":"OK","data":{"accessToken":"limited-jwt","refreshToken":"limited-ref","tokenType":"Bearer","expiresAt":"2026-12-25T15:00:00Z"},"meta":null}',
+            '{"success":true,"message":"OK","data":{"accessToken":"limited-jwt","refreshToken":"limited-ref","tokenType":"Bearer","expiresAt":"$futureIso"},"meta":null}',
             200,
             headers: <String, List<String>>{
               Headers.contentTypeHeader: <String>['application/json'],

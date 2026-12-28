@@ -18,9 +18,9 @@ void main() {
         simulatedDelay: Duration.zero,
         clock: fixedClock,
       );
-      final prevWeekStart = AppDateTimeUtils.weekStartMonday(
-        AppDateTimeUtils.todayIstDate(),
-      ).subtract(const Duration(days: 7));
+      final fixedIstToday = DateTime(2026, 12, 23);
+      final prevWeekStart = AppDateTimeUtils.weekStartMonday(fixedIstToday)
+          .subtract(const Duration(days: 7));
 
       final prevWeekRes = await repo.fetchWeek(prevWeekStart);
       final prevWeek = (prevWeekRes as SadhanaSuccess<SadhanaWeek>).value;
@@ -100,10 +100,7 @@ void main() {
       final container = ProviderContainer(
         overrides: [
           sadhanaRepositoryProvider.overrideWithValue(
-            MockSadhanaRepository(
-              simulatedDelay: Duration.zero,
-              clock: () => DateTime.utc(2026, 12, 23, 6, 0),
-            ),
+            MockSadhanaRepository(simulatedDelay: Duration.zero),
           ),
         ],
       );

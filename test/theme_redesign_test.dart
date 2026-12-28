@@ -129,7 +129,13 @@ void main() {
                   size: Size(320, 740),
                   textScaler: TextScaler.linear(2.0),
                 ),
-                child: SadhanaEntryScreen(entryDate: DateTime(2026, 12, 21)),
+                child: SadhanaEntryScreen(
+                  entryDate: DateTime(
+                    DateTime.now().year,
+                    DateTime.now().month,
+                    DateTime.now().day,
+                  ),
+                ),
               ),
             ),
           ),

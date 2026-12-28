@@ -306,14 +306,16 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(rosterTab);
       await tester.pumpAndSettle();
-      expect(find.byType(AppMonthCalendar), findsOneWidget);
+      expect(find.byTooltip('Previous week'), findsOneWidget);
+      expect(find.byTooltip('Next week'), findsOneWidget);
 
       await tester.tap(profileTab);
       await tester.pumpAndSettle();
       await tester.tap(sevaTab);
       await tester.pumpAndSettle();
 
-      expect(find.byType(AppMonthCalendar), findsOneWidget);
+      expect(find.byTooltip('Previous week'), findsOneWidget);
+      expect(find.byTooltip('Next week'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

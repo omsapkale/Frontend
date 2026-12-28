@@ -2,9 +2,18 @@
 
 | ID | Date | Area | Type | Contract impact | Flutter impact | Status |
 |---|---|---|---|---|---|---|
+| APP-004 | 2026-12-28 | Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-003 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
 | APP-002 | 2026-12-28 | Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-001 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
+
+### APP-004 - Directional slide transition and haptic tick for Roster day swipe   (2026-12-28)
+- What changed: Added a directional `SlideTransition` + `FadeTransition` (260ms, `easeOutCubic`/`easeInCubic`) clipped inside `ClipRect` when switching days in the Seva Roster, sliding left/right according to travel direction, plus `HapticFeedback.selectionClick()`.
+- Why: The previous fade-only `AnimatedSwitcher` gave no directional cue that the user had swiped onto a new day.
+- Endpoints / schemas / error codes: None.
+- Screens affected: Seva Roster tab (`SevaHomeScreen`).
+- Tests added or changed: Verified `test/seva_test.dart` (`8/8` passed).
+- Files changed: `lib/features/seva/presentation/seva_home_screen.dart`, `docs/APP_CHANGES.md`.
 
 ### APP-003 - Hide Book on past/closed dates, add This week chip, sort My Sevas   (2026-12-28)
 - What changed: Hid `Book`/`Open` chips on past IST dates and locked weeks in `SevaDayDetailPane` (showing only devotee names or `No devotees recorded`). Added a compact `This week` `ActionChip` in `_RosterWeekSection` whenever viewing a week other than the current IST week. Sorted `My Sevas` chronologically by `assignmentDate` ascending (Mon→Sun) instead of booking order.

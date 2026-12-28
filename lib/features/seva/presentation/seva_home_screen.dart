@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -33,6 +34,7 @@ class SevaHomeScreen extends ConsumerStatefulWidget {
 
 class _SevaHomeScreenState extends ConsumerState<SevaHomeScreen> {
   late DateTime _selectedRosterDate;
+  int _rosterSlideDirection = 1;
 
   @override
   void initState() {
@@ -46,10 +48,13 @@ class _SevaHomeScreenState extends ConsumerState<SevaHomeScreen> {
     final state = ref.read(sevaControllerProvider);
     final controller = ref.read(sevaControllerProvider.notifier);
     final normalized = DateTime(date.year, date.month, date.day);
+    final direction = normalized.isBefore(_selectedRosterDate) ? -1 : 1;
 
     setState(() {
+      _rosterSlideDirection = direction;
       _selectedRosterDate = normalized;
     });
+    HapticFeedback.selectionClick();
 
     if (!isDateInLoadedRoster(normalized, state.roster)) {
       controller.loadRosterWeek(AppDateTimeUtils.weekStartMonday(normalized));
@@ -63,9 +68,12 @@ class _SevaHomeScreenState extends ConsumerState<SevaHomeScreen> {
     final normalized = DateTime(monday.year, monday.month, monday.day);
     final offset = _selectedRosterDate.weekday - DateTime.monday;
     final targetDate = normalized.add(Duration(days: offset));
+    final direction = targetDate.isBefore(_selectedRosterDate) ? -1 : 1;
     setState(() {
+      _rosterSlideDirection = direction;
       _selectedRosterDate = targetDate;
     });
+    HapticFeedback.selectionClick();
     final controller = ref.read(sevaControllerProvider.notifier);
     controller.loadRosterWeek(normalized);
     if (FeatureFlags.sevaAvailability) {
@@ -227,6 +235,7 @@ class _SevaHomeScreenState extends ConsumerState<SevaHomeScreen> {
                       state: state,
                       todayIst: todayIst,
                       selectedDate: _selectedRosterDate,
+                      slideDirection: _rosterSlideDirection,
                       isWideLayout: isWideLayout,
                       onSelectDate: _selectRosterDate,
                       onChangeWeek: _changeRosterWeek,
@@ -684,6 +693,7 @@ class _RosterWeekSection extends StatelessWidget {
     required this.state,
     required this.todayIst,
     required this.selectedDate,
+    required this.slideDirection,
     required this.isWideLayout,
     required this.onSelectDate,
     required this.onChangeWeek,
@@ -693,6 +703,7 @@ class _RosterWeekSection extends StatelessWidget {
   final SevaState state;
   final DateTime todayIst;
   final DateTime selectedDate;
+  final int slideDirection;
   final bool isWideLayout;
   final ValueChanged<DateTime> onSelectDate;
   final ValueChanged<DateTime> onChangeWeek;
@@ -858,15 +869,36 @@ class _RosterWeekSection extends StatelessWidget {
           onSwipeDay(-1);
         }
       },
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 200),
-        child: KeyedSubtree(
-          key: ValueKey<String>(
-            AppDateTimeUtils.formatDateForApi(selectedDate),
-          ),
-          child: SevaDayDetailPane(
-            date: selectedDate,
-            showTitleHeader: true,
+      child: ClipRect(
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 260),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          transitionBuilder: (child, animation) {
+            final childKey = child.key;
+            final currentKey = ValueKey<String>(
+              AppDateTimeUtils.formatDateForApi(selectedDate),
+            );
+            final isIncoming = childKey == currentKey;
+            final beginOffset = isIncoming
+                ? Offset(slideDirection.toDouble(), 0)
+                : Offset(-slideDirection.toDouble(), 0);
+            return SlideTransition(
+              position: Tween<Offset>(
+                begin: beginOffset,
+                end: Offset.zero,
+              ).animate(animation),
+              child: FadeTransition(opacity: animation, child: child),
+            );
+          },
+          child: KeyedSubtree(
+            key: ValueKey<String>(
+              AppDateTimeUtils.formatDateForApi(selectedDate),
+            ),
+            child: SevaDayDetailPane(
+              date: selectedDate,
+              showTitleHeader: true,
+            ),
           ),
         ),
       ),

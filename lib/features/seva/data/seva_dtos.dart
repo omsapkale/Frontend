@@ -187,28 +187,56 @@ class SevaAssignmentDataDto {
   }
 }
 
-/// DTO parser matching `WeeklySevaRosterData`.
+/// DTO parser matching `WeeklySevaRosterData` (with live-backend compatibility).
 class WeeklySevaRosterDataDto {
   static WeeklySevaRosterData fromJson(Map<String, dynamic> json) {
     final rawCells = json['cells'] as List<dynamic>? ?? const <dynamic>[];
-    final cells = rawCells
-        .whereType<Map<String, dynamic>>()
-        .map((cell) {
-          final rawAssignments =
-              cell['assignments'] as List<dynamic>? ?? const <dynamic>[];
-          return WeeklySevaRosterCell(
-            sevaId: cell['sevaId'] as String,
-            sevaName: cell['sevaName'] as String,
-            date: AppDateTimeUtils.parseApiDate(cell['date'] as String),
-            capacity: cell['capacity'] as int? ?? 0,
-            vacantCount: cell['vacantCount'] as int? ?? 0,
-            assignments: rawAssignments
-                .whereType<Map<String, dynamic>>()
-                .map(SevaAssignmentDataDto.fromJson)
-                .toList(growable: false),
-          );
-        })
-        .toList(growable: false);
+    final List<WeeklySevaRosterCell> cells;
+
+    if (rawCells.isNotEmpty) {
+      cells = rawCells
+          .whereType<Map<String, dynamic>>()
+          .map((cell) {
+            final rawAssignments =
+                cell['assignments'] as List<dynamic>? ?? const <dynamic>[];
+            return WeeklySevaRosterCell(
+              sevaId: cell['sevaId'] as String,
+              sevaName: cell['sevaName'] as String,
+              date: AppDateTimeUtils.parseApiDate(cell['date'] as String),
+              capacity: cell['capacity'] as int? ?? 0,
+              vacantCount: cell['vacantCount'] as int? ?? 0,
+              assignments: rawAssignments
+                  .whereType<Map<String, dynamic>>()
+                  .map(SevaAssignmentDataDto.fromJson)
+                  .toList(growable: false),
+            );
+          })
+          .toList(growable: false);
+    } else {
+      // Live Render backend returns a flat `assignments` list instead of `cells`.
+      final rawAssignments =
+          json['assignments'] as List<dynamic>? ?? const <dynamic>[];
+      final grouped = <String, List<SevaAssignmentData>>{};
+      for (final item in rawAssignments.whereType<Map<String, dynamic>>()) {
+        final parsed = SevaAssignmentDataDto.fromJson(item);
+        final key =
+            '${parsed.sevaId}|${AppDateTimeUtils.formatDateForApi(parsed.assignmentDate)}';
+        grouped.putIfAbsent(key, () => <SevaAssignmentData>[]).add(parsed);
+      }
+      cells = grouped.values
+          .map((list) {
+            final first = list.first;
+            return WeeklySevaRosterCell(
+              sevaId: first.sevaId,
+              sevaName: first.sevaName,
+              date: first.assignmentDate,
+              capacity: list.length,
+              vacantCount: 0,
+              assignments: list,
+            );
+          })
+          .toList(growable: false);
+    }
 
     return WeeklySevaRosterData(
       weekStartDate: AppDateTimeUtils.parseApiDate(

@@ -32,7 +32,6 @@ class SevaHomeScreen extends ConsumerStatefulWidget {
 }
 
 class _SevaHomeScreenState extends ConsumerState<SevaHomeScreen> {
-  late DateTime _displayedMonth;
   late DateTime _selectedRosterDate;
 
   @override
@@ -40,25 +39,10 @@ class _SevaHomeScreenState extends ConsumerState<SevaHomeScreen> {
     super.initState();
     final nowUtc = ref.read(serverClockProvider).nowUtc();
     final ist = AppDateTimeUtils.toIstWallClock(nowUtc);
-    final today = DateTime(ist.year, ist.month, ist.day);
-    _displayedMonth = DateTime(today.year, today.month, 1);
-    _selectedRosterDate = today;
+    _selectedRosterDate = DateTime(ist.year, ist.month, ist.day);
   }
 
-  void _changeMonth(int deltaMonths) {
-    setState(() {
-      _displayedMonth = DateTime(
-        _displayedMonth.year,
-        _displayedMonth.month + deltaMonths,
-        1,
-      );
-    });
-  }
-
-  void _onCalendarDateSelected(
-    DateTime date, {
-    required bool isWideLayout,
-  }) {
+  void _selectRosterDate(DateTime date) {
     final state = ref.read(sevaControllerProvider);
     final controller = ref.read(sevaControllerProvider.notifier);
     final normalized = DateTime(date.year, date.month, date.day);
@@ -73,15 +57,25 @@ class _SevaHomeScreenState extends ConsumerState<SevaHomeScreen> {
     if (FeatureFlags.sevaAvailability) {
       controller.loadAvailabilityForDate(normalized);
     }
+  }
 
-    if (!isWideLayout) {
-      context.pushNamed(
-        AppRoutes.sevaDayDetailName,
-        pathParameters: <String, String>{
-          'date': AppDateTimeUtils.formatDateForApi(normalized),
-        },
-      );
+  void _changeRosterWeek(DateTime monday) {
+    final normalized = DateTime(monday.year, monday.month, monday.day);
+    final offset = _selectedRosterDate.weekday - DateTime.monday;
+    final targetDate = normalized.add(Duration(days: offset));
+    setState(() {
+      _selectedRosterDate = targetDate;
+    });
+    final controller = ref.read(sevaControllerProvider.notifier);
+    controller.loadRosterWeek(normalized);
+    if (FeatureFlags.sevaAvailability) {
+      controller.loadAvailabilityForDate(targetDate);
     }
+  }
+
+  void _swipeRosterDay(int deltaDays) {
+    final next = _selectedRosterDate.add(Duration(days: deltaDays));
+    _selectRosterDate(next);
   }
 
   @override
@@ -229,20 +223,14 @@ class _SevaHomeScreenState extends ConsumerState<SevaHomeScreen> {
                   SevaSection.catalogue => _CatalogueSection(
                       catalogue: state.catalogue,
                     ),
-                  SevaSection.roster => _RosterCalendarSection(
+                  SevaSection.roster => _RosterWeekSection(
                       state: state,
                       todayIst: todayIst,
-                      displayedMonth: _displayedMonth,
                       selectedDate: _selectedRosterDate,
                       isWideLayout: isWideLayout,
-                      onPreviousMonth: () => _changeMonth(-1),
-                      onNextMonth: () => _changeMonth(1),
-                      onSelectDate: (d) => _onCalendarDateSelected(
-                        d,
-                        isWideLayout: isWideLayout,
-                      ),
-                      onChangeWeek: (monday) =>
-                          controller.loadRosterWeek(monday),
+                      onSelectDate: _selectRosterDate,
+                      onChangeWeek: _changeRosterWeek,
+                      onSwipeDay: _swipeRosterDay,
                     ),
                 },
               ],
@@ -679,40 +667,46 @@ class _CatalogueSection extends StatelessWidget {
   }
 }
 
-class _RosterCalendarSection extends StatelessWidget {
-  const _RosterCalendarSection({
+class _RosterWeekSection extends StatelessWidget {
+  const _RosterWeekSection({
     required this.state,
     required this.todayIst,
-    required this.displayedMonth,
     required this.selectedDate,
     required this.isWideLayout,
-    required this.onPreviousMonth,
-    required this.onNextMonth,
     required this.onSelectDate,
     required this.onChangeWeek,
+    required this.onSwipeDay,
   });
 
   final SevaState state;
   final DateTime todayIst;
-  final DateTime displayedMonth;
   final DateTime selectedDate;
   final bool isWideLayout;
-  final VoidCallback onPreviousMonth;
-  final VoidCallback onNextMonth;
   final ValueChanged<DateTime> onSelectDate;
   final ValueChanged<DateTime> onChangeWeek;
+  final ValueChanged<int> onSwipeDay;
+
+  static const List<String> _weekdayLabels = <String>[
+    'M',
+    'T',
+    'W',
+    'T',
+    'F',
+    'S',
+    'S',
+  ];
+
+  bool _isSameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
 
   @override
   Widget build(BuildContext context) {
-    final loadedWeekStart = AppDateTimeUtils.weekStartMonday(
-      state.roster?.weekStartDate ?? state.weekStartDate,
-    );
-    final markers = buildSevaCalendarMarkers(
-      context: context,
-      roster: state.roster,
-    );
+    final colorScheme = context.colorScheme;
+    final textTheme = context.textTheme;
+    final weekStart = AppDateTimeUtils.weekStartMonday(selectedDate);
+    final accent = context.accentColors.blue.foreground;
 
-    final calendarCard = AppBentoCard(
+    final weekPickerCard = AppBentoCard(
       padding: const EdgeInsets.all(AppSpacing.md),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -722,78 +716,146 @@ class _RosterCalendarSection extends StatelessWidget {
           Row(
             children: [
               IconButton(
-                tooltip: 'Previous month',
-                onPressed: onPreviousMonth,
+                tooltip: 'Previous week',
+                onPressed: () =>
+                    onChangeWeek(weekStart.subtract(const Duration(days: 7))),
                 icon: const Icon(Icons.chevron_left),
               ),
               Expanded(
                 child: Text(
-                  AppDateTimeUtils.formatMonthFriendly(displayedMonth),
-                  style: context.textTheme.titleMedium,
+                  AppDateTimeUtils.formatWeekRange(weekStart),
+                  style: textTheme.titleSmall,
                   textAlign: TextAlign.center,
                 ),
               ),
               IconButton(
-                tooltip: 'Next month',
-                onPressed: onNextMonth,
+                tooltip: 'Next week',
+                onPressed: () =>
+                    onChangeWeek(weekStart.add(const Duration(days: 7))),
                 icon: const Icon(Icons.chevron_right),
               ),
             ],
           ),
           const SizedBox(height: AppSpacing.xs),
-          AppMonthCalendar(
-            monthDate: displayedMonth,
-            completedDates: const <DateTime>{},
-            todayIst: todayIst,
-            selectedDate: selectedDate,
-            highlightedWeekStart: loadedWeekStart,
-            dayMarkers: markers,
-            showFilledSemantics: false,
-            onSelectDate: onSelectDate,
+          Row(
+            children: List<Widget>.generate(7, (index) {
+              final day = weekStart.add(Duration(days: index));
+              final isSelected = _isSameDay(day, selectedDate);
+              final isToday = _isSameDay(day, todayIst);
+              return Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: isSelected,
+                  label: '${AppDateTimeUtils.formatDayAndShortDate(day)}'
+                      '${isToday ? ', today' : ''}'
+                      '${isSelected ? ', selected' : ''}',
+                  excludeSemantics: true,
+                  child: InkWell(
+                    onTap: () => onSelectDate(day),
+                    borderRadius: BorderRadius.circular(AppRadius.full),
+                    child: Container(
+                      constraints: const BoxConstraints(
+                        minHeight: AppTouchTargets.minSize,
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? accent.withValues(alpha: 0.2)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(AppRadius.cardSm),
+                        border: isSelected
+                            ? Border.all(color: accent, width: 1.5)
+                            : (isToday
+                                ? Border.all(
+                                    color: colorScheme.outline,
+                                    width: 1,
+                                  )
+                                : null),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            _weekdayLabels[index],
+                            style: textTheme.labelSmall?.copyWith(
+                              color: isSelected
+                                  ? accent
+                                  : colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${day.day}',
+                            style: textTheme.titleSmall?.copyWith(
+                              color: isSelected
+                                  ? accent
+                                  : colorScheme.onSurface,
+                              fontWeight: isSelected || isToday
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }),
           ),
-          const SizedBox(height: AppSpacing.sm),
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: AppSpacing.xs,
-            runSpacing: AppSpacing.xs,
-            children: [
-              TextButton.icon(
-                onPressed: () =>
-                    onChangeWeek(loadedWeekStart.subtract(const Duration(days: 7))),
-                icon: const Icon(Icons.chevron_left, size: 18),
-                label: const Text('Prev week'),
-              ),
-              Text(
-                AppDateTimeUtils.formatWeekRange(loadedWeekStart),
-                style: context.textTheme.bodySmall,
-              ),
-              TextButton.icon(
-                onPressed: () =>
-                    onChangeWeek(loadedWeekStart.add(const Duration(days: 7))),
-                icon: const Icon(Icons.chevron_right, size: 18),
-                label: const Text('Next week'),
-              ),
-            ],
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            'Swipe left or right below to switch days',
+            style: textTheme.bodySmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+            textAlign: TextAlign.center,
           ),
         ],
       ),
     );
 
-    if (!isWideLayout) return calendarCard;
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(flex: 5, child: calendarCard),
-        const SizedBox(width: AppSpacing.md),
-        Expanded(
-          flex: 6,
+    final dayPane = GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onHorizontalDragEnd: (details) {
+        final velocity = details.primaryVelocity ?? 0;
+        if (velocity < -250) {
+          onSwipeDay(1);
+        } else if (velocity > 250) {
+          onSwipeDay(-1);
+        }
+      },
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 200),
+        child: KeyedSubtree(
+          key: ValueKey<String>(
+            AppDateTimeUtils.formatDateForApi(selectedDate),
+          ),
           child: SevaDayDetailPane(
             date: selectedDate,
             showTitleHeader: true,
           ),
         ),
+      ),
+    );
+
+    if (!isWideLayout) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          weekPickerCard,
+          const SizedBox(height: AppSpacing.md),
+          dayPane,
+        ],
+      );
+    }
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(flex: 5, child: weekPickerCard),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(flex: 6, child: dayPane),
       ],
     );
   }

@@ -96,6 +96,10 @@ class SevaDayDetailPane extends ConsumerWidget {
 
     final isLoaded = isDateInLoadedRoster(date, state.roster);
     final rawDayCells = cellsForDate(date: date, roster: state.roster);
+    final rosterBySevaId = <String, WeeklySevaRosterCell>{
+      if (rawDayCells != null)
+        for (final rc in rawDayCells) rc.sevaId: rc,
+    };
     final availList = FeatureFlags.sevaAvailability
         ? state.availabilityForDate(date)
         : null;
@@ -104,23 +108,24 @@ class SevaDayDetailPane extends ConsumerWidget {
         for (final item in availList) item.sevaId: item,
     };
     // Live Render backend returns `roster.assignments` instead of `roster.cells`,
-    // so fall back to `GET /seva/availability?date=...` when cells are empty.
-    final dayCells = (rawDayCells != null && rawDayCells.isNotEmpty)
-        ? rawDayCells
-        : (availList != null && availList.isNotEmpty)
-            ? availList
-                .map(
-                  (a) => WeeklySevaRosterCell(
-                    sevaId: a.sevaId,
-                    sevaName: a.sevaName,
-                    date: date,
-                    capacity: a.capacity,
-                    vacantCount: a.vacantCount,
-                    assignments: const <SevaAssignmentData>[],
-                  ),
-                )
-                .toList(growable: false)
-            : rawDayCells;
+    // so merge availability items with any matching roster assignments so booked
+    // devotee names are always shown.
+    final dayCells = (availList != null && availList.isNotEmpty)
+        ? availList
+            .map((a) {
+              final rosterCell = rosterBySevaId[a.sevaId];
+              return WeeklySevaRosterCell(
+                sevaId: a.sevaId,
+                sevaName: a.sevaName,
+                date: date,
+                capacity: a.capacity,
+                vacantCount: a.vacantCount,
+                assignments:
+                    rosterCell?.assignments ?? const <SevaAssignmentData>[],
+              );
+            })
+            .toList(growable: false)
+        : rawDayCells;
     final hasAnyData =
         isLoaded || (availList != null && availList.isNotEmpty);
 
@@ -214,13 +219,21 @@ class SevaDayDetailPane extends ConsumerWidget {
               final avail = availBySevaId[cell.sevaId];
               final cat = state.catalogueItemById(cell.sevaId);
               final vacantCount = avail?.vacantCount ?? cell.vacantCount;
-              final assignedNames = avail?.assignedDevoteeNames ??
-                  cell.assignments
+              final assignedNames = (avail != null &&
+                      avail.assignedDevoteeNames.isNotEmpty)
+                  ? avail.assignedDevoteeNames
+                  : cell.assignments
                       .map((a) => a.devoteeName)
+                      .where((n) => n.trim().isNotEmpty)
                       .toList(growable: false);
               final canBookThis = canAttemptBooking &&
                   vacantCount > 0 &&
                   (avail == null || avail.bookable);
+              final statusLabel = vacantCount > 0
+                  ? '$vacantCount open'
+                  : (assignedNames.isNotEmpty
+                      ? 'Booked · ${assignedNames.join(', ')}'
+                      : 'Full');
 
               return AppBentoCard(
                 radius: AppRadius.cardSm,
@@ -238,15 +251,13 @@ class SevaDayDetailPane extends ConsumerWidget {
                           style: context.textTheme.titleMedium,
                         ),
                         AppStatusChip(
-                          label: vacantCount > 0
-                              ? '$vacantCount open'
-                              : 'Full',
+                          label: statusLabel,
                           tone: vacantCount > 0
                               ? AppStatusTone.info
                               : AppStatusTone.success,
                           icon: vacantCount > 0
                               ? Icons.add_circle_outline
-                              : Icons.check_circle_outline,
+                              : Icons.person_outline,
                         ),
                       ],
                     ),

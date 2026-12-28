@@ -137,7 +137,7 @@ void main() {
       await tester.ensureVisible(rosterChip);
       await tester.tap(rosterChip);
       await tester.pumpAndSettle();
-      expect(find.text('December 2026'), findsOneWidget);
+      expect(find.text('Swipe left or right below to switch days'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 
@@ -326,6 +326,27 @@ void main() {
       expect(find.text('2 open slots'), findsOneWidget);
       expect(find.text('2 open'), findsOneWidget);
       expect(find.text('Book'), findsNWidgets(2));
+    });
+
+    test('WeeklySevaRosterDataDto parses live backend flat assignments list', () {
+      final parsed = WeeklySevaRosterDataDto.fromJson(const <String, dynamic>{
+        'weekStartDate': '2026-12-21',
+        'weekEndDate': '2026-12-27',
+        'assignments': <Map<String, dynamic>>[
+          <String, dynamic>{
+            'id': 'a-1',
+            'devoteeId': 'u-1',
+            'devoteeName': 'Nakula Devotee',
+            'sevaId': 's-1',
+            'sevaName': 'Altar Cleaning',
+            'assignmentDate': '2026-12-26',
+            'status': 'ASSIGNED',
+          },
+        ],
+      });
+      expect(parsed.cells.length, 1);
+      expect(parsed.cells.first.sevaName, 'Altar Cleaning');
+      expect(parsed.cells.first.assignments.single.devoteeName, 'Nakula Devotee');
     });
   });
 }

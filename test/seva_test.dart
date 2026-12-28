@@ -103,6 +103,9 @@ void main() {
         ],
       );
       addTearDown(container.dispose);
+      container.read(serverClockProvider.notifier).setForTest(
+            ServerClock.calibratedTo(DateTime.utc(2026, 12, 23, 6, 0)),
+          );
       container.read(serverClockProvider.notifier).setForTest(clock);
       container.read(sessionControllerProvider.notifier).useMockDevotee();
 
@@ -156,6 +159,9 @@ void main() {
         ],
       );
       addTearDown(container.dispose);
+      container.read(serverClockProvider.notifier).setForTest(
+            ServerClock.calibratedTo(DateTime.utc(2026, 12, 23, 6, 0)),
+          );
       container.read(serverClockProvider.notifier).setForTest(clock);
       container.read(sessionControllerProvider.notifier).useMockDevotee();
 
@@ -198,6 +204,9 @@ void main() {
           ],
         );
         addTearDown(container.dispose);
+      container.read(serverClockProvider.notifier).setForTest(
+            ServerClock.calibratedTo(DateTime.utc(2026, 12, 23, 6, 0)),
+          );
         container.read(serverClockProvider.notifier).setForTest(clock);
         container.read(sessionControllerProvider.notifier).completeSignIn(
               user: user,
@@ -311,6 +320,9 @@ void main() {
         ],
       );
       addTearDown(container.dispose);
+      container.read(serverClockProvider.notifier).setForTest(
+            ServerClock.calibratedTo(DateTime.utc(2026, 12, 21, 6, 0)),
+          );
 
       await tester.pumpWidget(
         UncontrolledProviderScope(
@@ -347,6 +359,64 @@ void main() {
       expect(parsed.cells.length, 1);
       expect(parsed.cells.first.sevaName, 'Altar Cleaning');
       expect(parsed.cells.first.assignments.single.devoteeName, 'Nakula Devotee');
+    });
+
+    testWidgets('hides Book chips on past dates and shows only devotee names',
+        (tester) async {
+      final pastDate = DateTime(2026, 12, 14);
+      final clock = ServerClock.calibratedTo(DateTime.utc(2026, 12, 28, 12, 0));
+      final roster = WeeklySevaRosterData(
+        weekStartDate: pastDate,
+        weekEndDate: pastDate.add(const Duration(days: 6)),
+        cells: <WeeklySevaRosterCell>[
+          WeeklySevaRosterCell(
+            sevaId: 's-1',
+            sevaName: 'Altar Cleaning',
+            date: pastDate,
+            capacity: 2,
+            vacantCount: 1,
+            assignments: <SevaAssignmentData>[
+              SevaAssignmentData(
+                id: 'a-1',
+                devoteeId: 'u-1',
+                devoteeName: 'Nakula Devotee',
+                sevaId: 's-1',
+                sevaName: 'Altar Cleaning',
+                assignmentDate: pastDate,
+                status: SevaAssignmentDataStatus.verified,
+              ),
+            ],
+          ),
+        ],
+      );
+
+      final container = ProviderContainer(
+        overrides: [
+          sevaControllerProvider.overrideWith(
+            () => _FixedRosterController(roster),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.read(serverClockProvider.notifier).setForTest(
+            ServerClock.calibratedTo(DateTime.utc(2026, 12, 23, 6, 0)),
+          );
+      container.read(serverClockProvider.notifier).setForTest(clock);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: AppTheme.dark,
+            home: Scaffold(body: SevaDayDetailPane(date: pastDate)),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Book'), findsNothing);
+      expect(find.text('Open'), findsNothing);
+      expect(find.text('Nakula Devotee'), findsOneWidget);
     });
   });
 }

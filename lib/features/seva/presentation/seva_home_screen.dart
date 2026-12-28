@@ -333,13 +333,23 @@ class _MySevasSection extends ConsumerWidget {
         else ...[
           Text('My Sevas', style: context.textTheme.titleMedium),
           const SizedBox(height: AppSpacing.xs),
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: state.assignments.length,
-            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),
-            itemBuilder: (context, index) {
-              final assignment = state.assignments[index];
+          Builder(
+            builder: (context) {
+              final sortedAssignments = List<SevaAssignmentData>.from(
+                state.assignments,
+              )..sort((a, b) {
+                  final dateCmp = a.assignmentDate.compareTo(b.assignmentDate);
+                  if (dateCmp != 0) return dateCmp;
+                  return a.sevaName.compareTo(b.sevaName);
+                });
+              return ListView.separated(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: sortedAssignments.length,
+                separatorBuilder: (_, _) =>
+                    const SizedBox(height: AppSpacing.xs),
+                itemBuilder: (context, index) {
+                  final assignment = sortedAssignments[index];
               final (tone, icon) =
                   sevaAssignmentDataChipStyle(assignment.status);
               return AppBentoCard(
@@ -404,6 +414,8 @@ class _MySevasSection extends ConsumerWidget {
                   ],
                 ),
               );
+            },
+          );
             },
           ),
         ],
@@ -736,6 +748,27 @@ class _RosterWeekSection extends StatelessWidget {
               ),
             ],
           ),
+          if (!_isSameDay(
+            weekStart,
+            AppDateTimeUtils.weekStartMonday(todayIst),
+          )) ...[
+            const SizedBox(height: AppSpacing.xxs),
+            Align(
+              alignment: Alignment.center,
+              child: ActionChip(
+                avatar: Icon(Icons.today, size: 16, color: accent),
+                label: Text(
+                  'This week',
+                  style: textTheme.labelMedium?.copyWith(
+                    color: accent,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                side: BorderSide(color: accent.withValues(alpha: 0.6)),
+                onPressed: () => onSelectDate(todayIst),
+              ),
+            ),
+          ],
           const SizedBox(height: AppSpacing.xs),
           Row(
             children: List<Widget>.generate(7, (index) {

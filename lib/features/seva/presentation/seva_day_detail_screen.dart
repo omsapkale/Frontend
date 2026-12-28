@@ -8,6 +8,7 @@ import '../../../core/session/session_models.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_time_utils.dart';
 import '../../../core/utils/responsive.dart';
+import '../../../core/utils/server_clock.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../data/seva_dtos.dart';
 import '../domain/seva_models.dart';
@@ -82,6 +83,13 @@ class SevaDayDetailPane extends ConsumerWidget {
     final state = ref.watch(sevaControllerProvider);
     final controller = ref.read(sevaControllerProvider.notifier);
     final user = ref.watch(currentUserProvider);
+    final nowUtc = ref.watch(serverClockProvider).nowUtc();
+    final istNow = AppDateTimeUtils.toIstWallClock(nowUtc);
+    final todayIst = DateTime(istNow.year, istNow.month, istNow.day);
+    final normalizedDate = DateTime(date.year, date.month, date.day);
+    final isPastDate = normalizedDate.isBefore(todayIst);
+    final isClosedDay =
+        isPastDate || state.weekStatus?.status == SevaWeekStatus.locked;
     final isIm = user?.isIm ?? false;
     final onBreak = user?.onBreak ?? false;
     final isTemporarilyInactive =
@@ -89,6 +97,7 @@ class SevaDayDetailPane extends ConsumerWidget {
     final isNonResident =
         user?.residenceStatus == ResidenceStatus.nonResident;
     final canAttemptBooking = FeatureFlags.sevaDirectBooking &&
+        !isClosedDay &&
         !isIm &&
         !onBreak &&
         !isTemporarilyInactive &&
@@ -229,11 +238,15 @@ class SevaDayDetailPane extends ConsumerWidget {
               final canBookThis = canAttemptBooking &&
                   vacantCount > 0 &&
                   (avail == null || avail.bookable);
-              final statusLabel = vacantCount > 0
-                  ? '$vacantCount open'
-                  : (assignedNames.isNotEmpty
+              final statusLabel = isClosedDay
+                  ? (assignedNames.isNotEmpty
                       ? 'Booked · ${assignedNames.join(', ')}'
-                      : 'Full');
+                      : 'Closed')
+                  : (vacantCount > 0
+                      ? '$vacantCount open'
+                      : (assignedNames.isNotEmpty
+                          ? 'Booked · ${assignedNames.join(', ')}'
+                          : 'Full'));
 
               return AppBentoCard(
                 radius: AppRadius.cardSm,
@@ -252,12 +265,20 @@ class SevaDayDetailPane extends ConsumerWidget {
                         ),
                         AppStatusChip(
                           label: statusLabel,
-                          tone: vacantCount > 0
-                              ? AppStatusTone.info
-                              : AppStatusTone.success,
-                          icon: vacantCount > 0
-                              ? Icons.add_circle_outline
-                              : Icons.person_outline,
+                          tone: isClosedDay
+                              ? (assignedNames.isNotEmpty
+                                  ? AppStatusTone.success
+                                  : AppStatusTone.neutral)
+                              : (vacantCount > 0
+                                  ? AppStatusTone.info
+                                  : AppStatusTone.success),
+                          icon: isClosedDay
+                              ? (assignedNames.isNotEmpty
+                                  ? Icons.person_outline
+                                  : Icons.lock_clock_outlined)
+                              : (vacantCount > 0
+                                  ? Icons.add_circle_outline
+                                  : Icons.person_outline),
                         ),
                       ],
                     ),
@@ -269,35 +290,45 @@ class SevaDayDetailPane extends ConsumerWidget {
                       ),
                     ],
                     const SizedBox(height: AppSpacing.sm),
-                    Wrap(
-                      spacing: AppSpacing.xs,
-                      runSpacing: AppSpacing.xs,
-                      children: [
-                        for (final name in assignedNames)
-                          Chip(
-                            avatar: const Icon(Icons.person_outline, size: 16),
-                            label: Text(name),
-                          ),
-                        for (var i = 0; i < vacantCount; i++)
-                          ActionChip(
-                            avatar: Icon(
-                              canBookThis
-                                  ? Icons.add_rounded
-                                  : Icons.radio_button_unchecked,
-                              size: 16,
+                    if (isClosedDay && assignedNames.isEmpty)
+                      Text(
+                        'No devotees recorded',
+                        style: context.textTheme.bodySmall?.copyWith(
+                          color: context.colorScheme.onSurfaceVariant,
+                        ),
+                      )
+                    else
+                      Wrap(
+                        spacing: AppSpacing.xs,
+                        runSpacing: AppSpacing.xs,
+                        children: [
+                          for (final name in assignedNames)
+                            Chip(
+                              avatar:
+                                  const Icon(Icons.person_outline, size: 16),
+                              label: Text(name),
                             ),
-                            label: Text(canBookThis ? 'Book' : 'Open'),
-                            onPressed: canBookThis && !state.isMutating
-                                ? () => _bookSeva(
-                                      context,
-                                      ref,
-                                      cell.sevaId,
-                                      cell.sevaName,
-                                    )
-                                : null,
-                          ),
-                      ],
-                    ),
+                          if (!isClosedDay)
+                            for (var i = 0; i < vacantCount; i++)
+                              ActionChip(
+                                avatar: Icon(
+                                  canBookThis
+                                      ? Icons.add_rounded
+                                      : Icons.radio_button_unchecked,
+                                  size: 16,
+                                ),
+                                label: Text(canBookThis ? 'Book' : 'Open'),
+                                onPressed: canBookThis && !state.isMutating
+                                    ? () => _bookSeva(
+                                          context,
+                                          ref,
+                                          cell.sevaId,
+                                          cell.sevaName,
+                                        )
+                                    : null,
+                              ),
+                        ],
+                      ),
                     if (avail?.notBookableReasonCode != null) ...[
                       const SizedBox(height: AppSpacing.xs),
                       Text(

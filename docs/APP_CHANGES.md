@@ -2,8 +2,17 @@
 
 | ID | Date | Area | Type | Contract impact | Flutter impact | Status |
 |---|---|---|---|---|---|---|
+| APP-003 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
 | APP-002 | 2026-12-28 | Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-001 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
+
+### APP-003 - Hide Book on past/closed dates, add This week chip, sort My Sevas   (2026-12-28)
+- What changed: Hid `Book`/`Open` chips on past IST dates and locked weeks in `SevaDayDetailPane` (showing only devotee names or `No devotees recorded`). Added a compact `This week` `ActionChip` in `_RosterWeekSection` whenever viewing a week other than the current IST week. Sorted `My Sevas` chronologically by `assignmentDate` ascending (Mon→Sun) instead of booking order.
+- Why: Past weeks misleadingly showed `Book` buttons that failed on tap; browsing far-away weeks had no quick return to the current week; `My Sevas` appeared in arbitrary booking order.
+- Endpoints / schemas / error codes: None (uses existing `serverClockProvider`, `weekStatus`, `roster`, and `assignments`).
+- Screens affected: Seva tab (`SevaHomeScreen`, `SevaDayDetailPane`).
+- Tests added or changed: Added test coverage in `test/seva_test.dart`.
+- Files changed: `lib/features/seva/presentation/seva_day_detail_screen.dart`, `lib/features/seva/presentation/seva_home_screen.dart`, `test/seva_test.dart`, `docs/APP_CHANGES.md`.
 
 ### APP-002 - Swipeable weekly Seva roster & booked devotee names   (2026-12-28)
 - What changed: Replaced the full month calendar in the Seva Roster tab with a compact Mon–Sun week strip (with Prev/Next week arrows) and a horizontally swipeable day detail pane. Updated `WeeklySevaRosterDataDto.fromJson` to also parse the live backend's flat `assignments` list when `cells` is empty, and updated `SevaDayDetailPane` to merge `assignedDevoteeNames` with matching roster assignment names and display `Booked · <name>` instead of only `Full`.

@@ -709,8 +709,10 @@ class RankHistoryChart extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          spacing: AppSpacing.xs,
+          runSpacing: 2,
           children: [
             Text(
               'Current: #${latest.rank} of ${latest.totalParticipants}',

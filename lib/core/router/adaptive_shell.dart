@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../features/sadhana/presentation/widgets/sadhana_date_picker_sheet.dart';
 import '../constants/app_tokens.dart';
 import '../session/session_controller.dart';
 import '../session/session_models.dart';
@@ -221,7 +221,7 @@ class AdaptiveAppShell extends ConsumerWidget {
                     : selectedIndex,
                 onSelected: (index) =>
                     onSelectBranch(destinations[index].branchIndex),
-                onCenterAction: () => showSadhanaDatePickerSheet(context),
+                onCenterAction: () => context.push(AppRoutes.sadhanaLogPath),
                 items: [
                   for (final dest in destinations)
                     AppFloatingNavItem(

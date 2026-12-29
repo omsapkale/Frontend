@@ -220,21 +220,27 @@ class _SadhanaBalanceWheelState extends State<SadhanaBalanceWheel> {
                             Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                if (selectedSlice != null)
-                                  Icon(
-                                    _iconForSlice(selectedSlice.id),
-                                    size: 12,
-                                    color: centerColor,
-                                  ),
-                                if (selectedSlice != null) const SizedBox(width: 3),
-                                Text(
-                                  selectedSlice != null ? selectedSlice.shortLabel : 'Overall',
-                                  style: textTheme.labelSmall?.copyWith(
-                                    color: selectedSlice != null
-                                        ? centerColor
-                                        : colorScheme.onSurfaceVariant,
-                                  ),
+                            if (selectedSlice != null)
+                              Flexible(
+                                child: Icon(
+                                  _iconForSlice(selectedSlice.id),
+                                  size: 12,
+                                  color: centerColor,
                                 ),
+                              ),
+                            if (selectedSlice != null) const SizedBox(width: 3),
+                            Flexible(
+                              child: Text(
+                                selectedSlice != null ? selectedSlice.shortLabel : 'Overall',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: selectedSlice != null
+                                      ? centerColor
+                                      : colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
                               ],
                             ),
                             if (selectedSlice != null)

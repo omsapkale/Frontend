@@ -24,9 +24,11 @@ class SadhanaEntryScreen extends ConsumerStatefulWidget {
   const SadhanaEntryScreen({
     super.key,
     required this.entryDate,
+    this.embedded = false,
   });
 
   final DateTime entryDate;
+  final bool embedded;
 
   @override
   ConsumerState<SadhanaEntryScreen> createState() => _SadhanaEntryScreenState();
@@ -271,7 +273,9 @@ class _SadhanaEntryScreenState extends ConsumerState<SadhanaEntryScreen> {
             ),
           );
         }
-        context.pop();
+        if (!widget.embedded) {
+          context.pop();
+        }
       case SadhanaError(:final failure):
         setState(() {
           _isSubmitting = false;
@@ -296,57 +300,7 @@ class _SadhanaEntryScreenState extends ConsumerState<SadhanaEntryScreen> {
     // v0.4.0 rule: locked weeks allow NEITHER new entries NOR edits.
     final isReadOnly = weekLocked;
 
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) {
-          _handleBack(isReadOnly);
-        }
-      },
-      child: Scaffold(
-        resizeToAvoidBottomInset: true,
-        appBar: AppBar(
-          title: Text(AppDateTimeUtils.formatDayAndShortDate(widget.entryDate)),
-          leading: IconButton(
-            tooltip: 'Back',
-            icon: const Icon(Icons.arrow_back),
-            onPressed: _isSubmitting ? null : () => _handleBack(isReadOnly),
-          ),
-        ),
-        bottomNavigationBar: activitiesAsync.maybeWhen(
-          data: (definitions) => isReadOnly
-              ? null
-              : SafeArea(
-                  top: false,
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      AppSpacing.md,
-                      AppSpacing.xs,
-                      AppSpacing.md,
-                      AppSpacing.sm + MediaQuery.viewInsetsOf(context).bottom,
-                    ),
-                    child: Center(
-                      heightFactor: 1,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(
-                          maxWidth: AppBreakpoints.readableFormMaxWidth,
-                        ),
-                        child: AppPrimaryButton(
-                          label: existing != null
-                              ? 'Save Correction'
-                              : 'Submit Sadhana Card',
-                          icon: Icons.check,
-                          isLoading: _isSubmitting,
-                          onPressed: () => _save(definitions, existing),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-          orElse: () => null,
-        ),
-        body: SafeArea(
-          child: activitiesAsync.when(
+    final formBody = activitiesAsync.when(
             loading: () => const SingleChildScrollView(
               padding: EdgeInsets.all(AppSpacing.md),
               child: AppSkeletonList(
@@ -468,8 +422,69 @@ class _SadhanaEntryScreenState extends ConsumerState<SadhanaEntryScreen> {
                 ),
               );
             },
+          );
+
+    final bottomButton = activitiesAsync.maybeWhen(
+      data: (definitions) => isReadOnly
+          ? null
+          : SafeArea(
+              top: false,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.xs,
+                  AppSpacing.md,
+                  AppSpacing.sm + MediaQuery.viewInsetsOf(context).bottom,
+                ),
+                child: Center(
+                  heightFactor: 1,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                      maxWidth: AppBreakpoints.readableFormMaxWidth,
+                    ),
+                    child: AppPrimaryButton(
+                      label: existing != null
+                          ? 'Save Correction'
+                          : 'Submit Sadhana Card',
+                      icon: Icons.check,
+                      isLoading: _isSubmitting,
+                      onPressed: () => _save(definitions, existing),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+      orElse: () => null,
+    );
+
+    if (widget.embedded) {
+      return Column(
+        children: [
+          Expanded(child: formBody),
+          if (bottomButton != null) bottomButton,
+        ],
+      );
+    }
+
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          _handleBack(isReadOnly);
+        }
+      },
+      child: Scaffold(
+        resizeToAvoidBottomInset: true,
+        appBar: AppBar(
+          title: Text(AppDateTimeUtils.formatDayAndShortDate(widget.entryDate)),
+          leading: IconButton(
+            tooltip: 'Back',
+            icon: const Icon(Icons.arrow_back),
+            onPressed: _isSubmitting ? null : () => _handleBack(isReadOnly),
           ),
         ),
+        bottomNavigationBar: bottomButton,
+        body: SafeArea(child: formBody),
       ),
     );
   }

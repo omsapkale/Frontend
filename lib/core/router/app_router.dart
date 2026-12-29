@@ -15,6 +15,7 @@ import '../../features/registration/presentation/registration_screen.dart';
 import '../../features/sadhana/presentation/sadhana_analytics_screen.dart';
 import '../../features/sadhana/presentation/sadhana_entry_screen.dart';
 import '../../features/sadhana/presentation/sadhana_history_screen.dart';
+import '../../features/sadhana/presentation/sadhana_quick_entry_screen.dart';
 import '../../features/sadhana/presentation/sadhana_report_screen.dart';
 import '../../features/seva/presentation/seva_assignment_detail_screen.dart';
 import '../../features/seva/presentation/seva_day_detail_screen.dart';
@@ -201,6 +202,22 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             context: context,
             state: state,
             child: SadhanaEntryScreen(entryDate: parsedDate),
+          );
+        },
+      ),
+      GoRoute(
+        name: AppRoutes.sadhanaLogName,
+        path: AppRoutes.sadhanaLogPath,
+        parentNavigatorKey: _rootNavigatorKey,
+        pageBuilder: (context, state) {
+          final dateParam = state.uri.queryParameters['date'];
+          final parsedDate = dateParam != null
+              ? AppDateTimeUtils.parseApiDate(dateParam)
+              : null;
+          return _fadePage(
+            context: context,
+            state: state,
+            child: SadhanaQuickEntryScreen(initialDate: parsedDate),
           );
         },
       ),

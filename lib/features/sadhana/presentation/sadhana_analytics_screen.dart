@@ -604,7 +604,7 @@ class _KpiGrid extends StatelessWidget {
         crossAxisCount: 2,
         mainAxisSpacing: AppSpacing.bentoGap,
         crossAxisSpacing: AppSpacing.bentoGap,
-        mainAxisExtent: 146,
+        mainAxisExtent: 172,
       ),
       itemCount: items.length,
       itemBuilder: (context, i) {

@@ -12,6 +12,7 @@ import '../../../shared/widgets/widgets.dart';
 import '../data/sadhana_dtos.dart';
 import '../domain/sadhana_models.dart';
 import 'sadhana_controller.dart';
+import 'widgets/hari_bol_celebration.dart';
 
 /// Config-driven Sadhana Card entry form built dynamically from
 /// `GET /sadhana/activities`.
@@ -253,15 +254,23 @@ class _SadhanaEntryScreenState extends ConsumerState<SadhanaEntryScreen> {
           _isSubmitting = false;
           _isDirty = false;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              existing != null
-                  ? 'Entry updated. Score: ${value.calculatedScore.toStringAsFixed(0)}'
-                  : 'Entry saved. Score: ${value.calculatedScore.toStringAsFixed(0)}',
+        if (existing == null) {
+          await showHariBolCelebration(
+            context,
+            cardFillingMarks: value.cardFillingMarks,
+            isLate: value.late,
+            calculatedScore: value.calculatedScore,
+          );
+          if (!mounted) return;
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Entry updated. Score: ${value.calculatedScore.toStringAsFixed(0)}',
+              ),
             ),
-          ),
-        );
+          );
+        }
         context.pop();
       case SadhanaError(:final failure):
         setState(() {

@@ -15,9 +15,9 @@ class DioSadhanaAnalyticsRepository implements SadhanaAnalyticsRepository {
   final Dio _dio;
 
   String _periodToApi(AnalyticsPeriod period) => switch (period) {
-        AnalyticsPeriod.fourWeeks => 'FOUR_WEEKS',
-        AnalyticsPeriod.eightWeeks => 'EIGHT_WEEKS',
-        AnalyticsPeriod.twelveWeeks => 'TWELVE_WEEKS',
+        AnalyticsPeriod.oneWeek => 'ONE_WEEK',
+        AnalyticsPeriod.oneMonth => 'ONE_MONTH',
+        AnalyticsPeriod.threeMonths => 'THREE_MONTHS',
         AnalyticsPeriod.sixMonths => 'SIX_MONTHS',
       };
 

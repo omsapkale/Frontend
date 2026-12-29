@@ -15,7 +15,6 @@ import '../../features/registration/presentation/registration_screen.dart';
 import '../../features/sadhana/presentation/sadhana_analytics_screen.dart';
 import '../../features/sadhana/presentation/sadhana_entry_screen.dart';
 import '../../features/sadhana/presentation/sadhana_history_screen.dart';
-import '../../features/sadhana/presentation/sadhana_home_screen.dart';
 import '../../features/sadhana/presentation/sadhana_report_screen.dart';
 import '../../features/seva/presentation/seva_assignment_detail_screen.dart';
 import '../../features/seva/presentation/seva_day_detail_screen.dart';
@@ -308,7 +307,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 name: AppRoutes.sadhanaName,
                 path: AppRoutes.sadhanaPath,
                 pageBuilder: (context, state) => const NoTransitionPage(
-                  child: SadhanaHomeScreen(),
+                  child: SadhanaAnalyticsScreen(embedded: true),
                 ),
               ),
             ],

@@ -1,9 +1,11 @@
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_tokens.dart';
+import '../../../../core/router/app_routes.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/date_time_utils.dart';
 import '../../../../shared/widgets/widgets.dart';
@@ -610,6 +612,21 @@ class _DayInsightSheet extends StatelessWidget {
                     ),
                   ],
                 ),
+                if (!point.locked) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  AppPrimaryButton(
+                    label: point.submissionState == DaySubmissionState.missed ||
+                            point.submissionState == DaySubmissionState.pending
+                        ? 'Fill Entry for This Day'
+                        : 'Edit Entry for This Day',
+                    icon: Icons.edit_calendar_outlined,
+                    onPressed: () {
+                      Navigator.of(context).pop();
+                      final dateStr = AppDateTimeUtils.formatDateForApi(point.date);
+                      context.push('${AppRoutes.sadhanaEntryPath}?date=$dateStr');
+                    },
+                  ),
+                ],
                 if (point.comparisonNote != null) ...[
                   const SizedBox(height: AppSpacing.sm),
                   AppBentoCard(

@@ -47,7 +47,7 @@ class _SadhanaReportScreenState extends ConsumerState<SadhanaReportScreen> {
     final groupName = widget.devoteeGroupName ?? ref.read(currentSadhanaGroupNameProvider);
     final period = _monthlyMode
         ? AnalyticsPeriod.sixMonths
-        : AnalyticsPeriod.eightWeeks;
+        : AnalyticsPeriod.threeMonths;
     final repo = ref.read(sadhanaAnalyticsRepositoryProvider);
     final result = widget.devoteeId != null
         ? await repo.fetchDevoteeAnalytics(

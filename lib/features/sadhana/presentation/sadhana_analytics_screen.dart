@@ -44,7 +44,7 @@ class SadhanaAnalyticsScreen extends ConsumerStatefulWidget {
 
 class _SadhanaAnalyticsScreenState
     extends ConsumerState<SadhanaAnalyticsScreen> {
-  AnalyticsPeriod _period = AnalyticsPeriod.eightWeeks;
+  AnalyticsPeriod _period = AnalyticsPeriod.oneMonth;
   String? _selectedSliceId;
   bool _showHeatmap = false;
   _ActivitySort _activitySort = _ActivitySort.highest;
@@ -142,22 +142,43 @@ class _SadhanaAnalyticsScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Period selector row
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: AnalyticsPeriod.values.map((p) {
-                      final active = p == _period;
-                      return Padding(
-                        padding: const EdgeInsets.only(right: AppSpacing.xs),
-                        child: ChoiceChip(
-                          label: Text(p.shortLabel),
-                          selected: active,
-                          onSelected: (_) => _changePeriod(p),
+                // Period selector row (+ compact History & Report shortcuts when embedded in Sadhana tab)
+                Row(
+                  children: [
+                    Expanded(
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: AnalyticsPeriod.values.map((p) {
+                            final active = p == _period;
+                            return Padding(
+                              padding: const EdgeInsets.only(right: AppSpacing.xs),
+                              child: ChoiceChip(
+                                label: Text(p.shortLabel),
+                                selected: active,
+                                onSelected: (_) => _changePeriod(p),
+                              ),
+                            );
+                          }).toList(),
                         ),
-                      );
-                    }).toList(),
-                  ),
+                      ),
+                    ),
+                    if (widget.embedded && widget.devoteeId == null) ...[
+                      IconButton(
+                        tooltip: 'Entry History',
+                        icon: const Icon(Icons.history_outlined),
+                        onPressed: () =>
+                            context.push(AppRoutes.sadhanaHistoryPath),
+                      ),
+                      IconButton(
+                        tooltip: 'In-App Report',
+                        icon: const Icon(Icons.summarize_outlined),
+                        onPressed: snapshot == null
+                            ? null
+                            : () => context.push(_reportPath()),
+                      ),
+                    ],
+                  ],
                 ),
                 const SizedBox(height: AppSpacing.md),
                 if (_isLoading && snapshot == null) ...[

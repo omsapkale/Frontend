@@ -34,9 +34,9 @@ class MockSadhanaAnalyticsRepository implements SadhanaAnalyticsRepository {
         effectiveGroup.toLowerCase().contains('yuddhisthir');
 
     final shift = switch (period) {
-      AnalyticsPeriod.fourWeeks => 2.4,
-      AnalyticsPeriod.eightWeeks => 0.0,
-      AnalyticsPeriod.twelveWeeks => -1.8,
+      AnalyticsPeriod.oneWeek => 3.8,
+      AnalyticsPeriod.oneMonth => 2.4,
+      AnalyticsPeriod.threeMonths => -1.8,
       AnalyticsPeriod.sixMonths => -3.5,
     };
 

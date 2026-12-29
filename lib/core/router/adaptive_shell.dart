@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../constants/app_tokens.dart';
 import '../session/session_controller.dart';
 import '../session/session_models.dart';
 import '../theme/app_theme.dart';
+import '../utils/date_time_utils.dart';
 import '../utils/responsive.dart';
 import '../../shared/widgets/app_floating_nav_bar.dart';
 import 'app_routes.dart';
@@ -77,16 +79,6 @@ List<ShellDestination> destinationsForRole(
     );
   }
 
-  base.add(
-    const ShellDestination(
-      branchIndex: AppRoutes.branchProfile,
-      label: 'Profile',
-      icon: Icons.person_outline,
-      selectedIcon: Icons.person,
-      tooltip: 'Profile and settings',
-    ),
-  );
-
   return base;
 }
 
@@ -120,14 +112,20 @@ class AdaptiveAppShell extends ConsumerWidget {
       isIm: user?.isIm ?? false,
     );
 
-    final selectedIndex = destinations
-        .indexWhere((d) => d.branchIndex == currentBranchIndex)
-        .clamp(0, destinations.length - 1);
-    final currentTitle = destinations[selectedIndex].label;
+    final isOnProfile = currentBranchIndex == AppRoutes.branchProfile;
+    final foundIndex = destinations
+        .indexWhere((d) => d.branchIndex == currentBranchIndex);
+    final selectedIndex = foundIndex >= 0 ? foundIndex : 0;
+    final currentTitle = isOnProfile ? 'Profile' : destinations[selectedIndex].label;
 
     final windowSize = context.windowSize;
     final useRail = windowSize != AppWindowSize.compact;
     final extendRail = windowSize == AppWindowSize.expanded;
+
+    void openTodayEntry() {
+      final today = AppDateTimeUtils.formatDateForApi(AppDateTimeUtils.todayIstDate());
+      context.push('${AppRoutes.sadhanaEntryPath}?date=$today');
+    }
 
     return PopScope(
       canPop: currentBranchIndex == AppRoutes.branchSadhana,
@@ -144,7 +142,34 @@ class AdaptiveAppShell extends ConsumerWidget {
               unreadCount: unreadCount,
               onPressed: onOpenNotifications,
             ),
-            const SizedBox(width: AppSpacing.xs),
+            const SizedBox(width: 4),
+            Padding(
+              padding: const EdgeInsets.only(right: AppSpacing.xs),
+              child: Tooltip(
+                message: 'Profile and settings',
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () => onSelectBranch(AppRoutes.branchProfile),
+                  child: CircleAvatar(
+                    radius: 17,
+                    backgroundColor: isOnProfile
+                        ? context.accentColors.blue.foreground
+                        : context.colorScheme.surfaceContainerHighest,
+                    child: Text(
+                      (user?.fullName.isNotEmpty ?? false)
+                          ? user!.fullName.trim()[0].toUpperCase()
+                          : 'P',
+                      style: context.textTheme.labelLarge?.copyWith(
+                        color: isOnProfile
+                            ? Colors.white
+                            : context.colorScheme.onSurface,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
         body: SafeArea(
@@ -180,9 +205,10 @@ class AdaptiveAppShell extends ConsumerWidget {
         bottomNavigationBar: useRail
             ? null
             : AppFloatingNavBar(
-                selectedIndex: selectedIndex,
+                selectedIndex: isOnProfile ? -1 : selectedIndex,
                 onSelected: (index) =>
                     onSelectBranch(destinations[index].branchIndex),
+                onCenterAction: openTodayEntry,
                 items: [
                   for (final dest in destinations)
                     AppFloatingNavItem(

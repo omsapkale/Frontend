@@ -2,9 +2,9 @@ import 'sadhana_models.dart';
 
 /// Time window selector for the Sadhana analytical dashboard.
 enum AnalyticsPeriod {
-  fourWeeks('4W', 'Last 4 weeks', 4),
-  eightWeeks('8W', 'Last 8 weeks', 8),
-  twelveWeeks('12W', 'Last 12 weeks', 12),
+  oneWeek('1W', 'Last 1 week', 1),
+  oneMonth('1M', 'Last 1 month', 4),
+  threeMonths('3M', 'Last 3 months', 12),
   sixMonths('6M', 'Last 6 months', 26);
 
   const AnalyticsPeriod(this.shortLabel, this.label, this.weekCount);

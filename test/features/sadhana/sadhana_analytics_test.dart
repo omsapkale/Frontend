@@ -13,7 +13,7 @@ void main() {
     test('returns 9 wheel slices and includes STUDY_HOURS for Arjuna', () async {
       final repo = MockSadhanaAnalyticsRepository();
       final result = await repo.fetchAnalytics(
-        period: AnalyticsPeriod.eightWeeks,
+        period: AnalyticsPeriod.oneMonth,
         groupName: 'Arjuna',
       );
       expect(result, isA<SadhanaSuccess<SadhanaAnalyticsSnapshot>>());
@@ -26,7 +26,7 @@ void main() {
     test('omits STUDY_HOURS for Yudhishtir group', () async {
       final repo = MockSadhanaAnalyticsRepository();
       final result = await repo.fetchAnalytics(
-        period: AnalyticsPeriod.fourWeeks,
+        period: AnalyticsPeriod.oneWeek,
         groupName: 'Yudhishtir',
       );
       final snapshot = (result as SadhanaSuccess<SadhanaAnalyticsSnapshot>).value;

@@ -1,12 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../features/sadhana/presentation/widgets/sadhana_date_picker_sheet.dart';
 import '../constants/app_tokens.dart';
 import '../session/session_controller.dart';
 import '../session/session_models.dart';
 import '../theme/app_theme.dart';
-import '../utils/date_time_utils.dart';
 import '../utils/responsive.dart';
 import '../../shared/widgets/app_floating_nav_bar.dart';
 import 'app_routes.dart';
@@ -77,6 +76,18 @@ List<ShellDestination> destinationsForRole(
         tooltip: 'IM Seva management',
       ),
     );
+  } else {
+    // Plain devotees keep Profile in the bottom bar so the layout is always
+    // perfectly symmetrical: 2 left + center (+) + 2 right.
+    base.add(
+      const ShellDestination(
+        branchIndex: AppRoutes.branchProfile,
+        label: 'Profile',
+        icon: Icons.person_outline,
+        selectedIcon: Icons.person,
+        tooltip: 'Profile and settings',
+      ),
+    );
   }
 
   return base;
@@ -112,6 +123,8 @@ class AdaptiveAppShell extends ConsumerWidget {
       isIm: user?.isIm ?? false,
     );
 
+    final showTopRightProfile =
+        (user?.role == UserRole.preacher) || (user?.isIm ?? false);
     final isOnProfile = currentBranchIndex == AppRoutes.branchProfile;
     final foundIndex = destinations
         .indexWhere((d) => d.branchIndex == currentBranchIndex);
@@ -121,11 +134,6 @@ class AdaptiveAppShell extends ConsumerWidget {
     final windowSize = context.windowSize;
     final useRail = windowSize != AppWindowSize.compact;
     final extendRail = windowSize == AppWindowSize.expanded;
-
-    void openTodayEntry() {
-      final today = AppDateTimeUtils.formatDateForApi(AppDateTimeUtils.todayIstDate());
-      context.push('${AppRoutes.sadhanaEntryPath}?date=$today');
-    }
 
     return PopScope(
       canPop: currentBranchIndex == AppRoutes.branchSadhana,
@@ -142,34 +150,37 @@ class AdaptiveAppShell extends ConsumerWidget {
               unreadCount: unreadCount,
               onPressed: onOpenNotifications,
             ),
-            const SizedBox(width: 4),
-            Padding(
-              padding: const EdgeInsets.only(right: AppSpacing.xs),
-              child: Tooltip(
-                message: 'Profile and settings',
-                child: InkWell(
-                  customBorder: const CircleBorder(),
-                  onTap: () => onSelectBranch(AppRoutes.branchProfile),
-                  child: CircleAvatar(
-                    radius: 17,
-                    backgroundColor: isOnProfile
-                        ? context.accentColors.blue.foreground
-                        : context.colorScheme.surfaceContainerHighest,
-                    child: Text(
-                      (user?.fullName.isNotEmpty ?? false)
-                          ? user!.fullName.trim()[0].toUpperCase()
-                          : 'P',
-                      style: context.textTheme.labelLarge?.copyWith(
-                        color: isOnProfile
-                            ? Colors.white
-                            : context.colorScheme.onSurface,
-                        fontWeight: FontWeight.w700,
+            if (showTopRightProfile) ...[
+              const SizedBox(width: 4),
+              Padding(
+                padding: const EdgeInsets.only(right: AppSpacing.xs),
+                child: Tooltip(
+                  message: 'Profile and settings',
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () => onSelectBranch(AppRoutes.branchProfile),
+                    child: CircleAvatar(
+                      radius: 17,
+                      backgroundColor: isOnProfile
+                          ? context.accentColors.blue.foreground
+                          : context.colorScheme.surfaceContainerHighest,
+                      child: Text(
+                        (user?.fullName.isNotEmpty ?? false)
+                            ? user!.fullName.trim()[0].toUpperCase()
+                            : 'P',
+                        style: context.textTheme.labelLarge?.copyWith(
+                          color: isOnProfile
+                              ? Colors.white
+                              : context.colorScheme.onSurface,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
+            ] else
+              const SizedBox(width: AppSpacing.xs),
           ],
         ),
         body: SafeArea(
@@ -205,10 +216,12 @@ class AdaptiveAppShell extends ConsumerWidget {
         bottomNavigationBar: useRail
             ? null
             : AppFloatingNavBar(
-                selectedIndex: isOnProfile ? -1 : selectedIndex,
+                selectedIndex: (showTopRightProfile && isOnProfile)
+                    ? -1
+                    : selectedIndex,
                 onSelected: (index) =>
                     onSelectBranch(destinations[index].branchIndex),
-                onCenterAction: openTodayEntry,
+                onCenterAction: () => showSadhanaDatePickerSheet(context),
                 items: [
                   for (final dest in destinations)
                     AppFloatingNavItem(

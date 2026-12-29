@@ -145,7 +145,7 @@ class AppFloatingNavBar extends StatelessWidget {
 
     for (var i = 0; i < items.length; i++) {
       if (i == splitAt) {
-        children.add(const SizedBox(width: 68));
+        children.add(const SizedBox(width: 72));
       }
       children.add(buildTab(i));
     }

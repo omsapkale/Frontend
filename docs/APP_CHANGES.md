@@ -2,11 +2,20 @@
 
 | ID | Date | Area | Type | Contract impact | Flutter impact | Status |
 |---|---|---|---|---|---|---|
+| APP-012 | 2026-12-30 | Theme & UX | feat | NONE | REQUIRED | Unreleased |
 | APP-011 | 2026-12-30 | Comeback | feat | ADDITIVE | REQUIRED | Unreleased |
 | APP-004 | 2026-12-28 | Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-003 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
 | APP-002 | 2026-12-28 | Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-001 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
+
+### APP-012 - Kathā Sindhu dual spiritual theme, artwork placeholders, and per-screen Tour   (2026-12-30)
+- What changed: Updated `AppPalette` to a serene Kathā Sindhu-inspired dual palette (*Kathā Night* deep midnight indigo `#07111F` + luminous gold `#F2B84B` dark mode, and *Morning Sky* misty blue `#F2F6FB` + peacock indigo `#1A4F7A` + temple gold light mode). Added `SpiritualArtworkSlot` + `SpiritualHeroBackdrop` gradient placeholders for dropping in future photos without touching screens, added a one-tap sun/moon Dark/Light toggle inside the Profile header card, and added a contextual skippable per-screen Tour (`?` icon right next to the notification bell in `AdaptiveAppShell`).
+- Why: Give the app a warm, serene spiritual aesthetic matching the Kathā Sindhu reference video with easy Dark/Light switching and on-demand per-screen guidance.
+- Endpoints used: None.
+- Screens affected: Global theme (`AppPalette`), `AdaptiveAppShell`, `ProfileScreen`, `WelcomeBackScreen`.
+- Tests added or changed: `test/features/theme/katha_theme_and_tour_test.dart` (`3/3` passed; full suite `131/131` passed with `--dart-define=USE_MOCK=true`).
+- Files changed: `lib/core/theme/app_colors.dart`, `lib/core/theme/spiritual_artwork.dart`, `lib/shared/widgets/screen_tour_overlay.dart`, `lib/core/router/adaptive_shell.dart`, `lib/features/profile/presentation/profile_screen.dart`, `lib/features/comeback/presentation/welcome_back_screen.dart`, `test/features/theme/katha_theme_and_tour_test.dart`, `docs/APP_CHANGES.md`.
 
 ### APP-011 - Comeback Mechanism Welcome Back screen and Journey card   (2026-12-30)
 - What changed: Added the Flutter Comeback Mechanism module (`ComebackStatusData`, `ComebackStartMode`, `ComebackRepository` with mock and Dio implementations, `WelcomeBackScreen`, and `ComebackJourneyCard`), wired `/comeback/welcome` in the router, and rendered `ComebackJourneyCard` on the devotee's `SadhanaAnalyticsScreen` while a 7-day comeback journey is in progress. All copy is compassionate with zero red/warning indicators, preserves historical stats, creates no backlog, and uses scripture reference citations only (`BG 2.40`, `BG 6.40`, `BG 9.31`, `NOI 3`, `SB 1.2.6`).

@@ -1,0 +1,115 @@
+import 'package:material_ui/material_ui.dart';
+
+/// Central registry for spiritual hero photos and animations.
+///
+/// Swap any `assetPath` once the user supplies their artwork—every screen
+/// automatically falls back to a calm Kathā Sindhu-inspired indigo-and-gold
+/// gradient placeholder until the real file is placed in `assets/images/`.
+enum SpiritualArtworkSlot {
+  splash('assets/images/spiritual_splash.jpg'),
+  homeHero('assets/images/spiritual_home_hero.jpg'),
+  welcomeBack('assets/images/spiritual_welcome_back.jpg'),
+  sevaHeader('assets/images/spiritual_seva_header.jpg');
+
+  const SpiritualArtworkSlot(this.assetPath);
+  final String assetPath;
+}
+
+/// Decorative hero banner with smooth fade into the active theme background.
+/// Shows the real asset when present, or a serene gradient placeholder otherwise.
+class SpiritualHeroBackdrop extends StatelessWidget {
+  const SpiritualHeroBackdrop({
+    super.key,
+    required this.slot,
+    this.height = 160,
+    this.child,
+  });
+
+  final SpiritualArtworkSlot slot;
+  final double height;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final bg = Theme.of(context).scaffoldBackgroundColor;
+
+    final gradientColors = isDark
+        ? const [
+            Color(0xFF16365C), // deep dawn peacock blue
+            Color(0xFF112A48),
+            Color(0xFF07111F), // matches darkBackground
+          ]
+        : const [
+            Color(0xFF235D8E), // serene morning sky blue
+            Color(0xFF6DA6CE),
+            Color(0xFFF2F6FB), // matches lightBackground
+          ];
+
+    return SizedBox(
+      height: height,
+      width: double.infinity,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: gradientColors,
+              ),
+            ),
+          ),
+          // Soft golden radial aura inspired by the Kathā Sindhu splash
+          Positioned(
+            top: -height * 0.25,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: Container(
+                width: height * 1.4,
+                height: height * 1.4,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      const Color(0xFFF2B84B).withValues(alpha: isDark ? 0.26 : 0.30),
+                      Colors.transparent,
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          // Attempt to load the real photo if the user has added it
+          Image.asset(
+            slot.assetPath,
+            fit: BoxFit.cover,
+            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+          ),
+          // Bottom fade scrim so foreground content always reads cleanly
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.transparent,
+                  bg.withValues(alpha: 0.35),
+                  bg,
+                ],
+                stops: const [0.0, 0.62, 1.0],
+              ),
+            ),
+          ),
+          if (child != null)
+            SafeArea(
+              bottom: false,
+              child: child!,
+            ),
+        ],
+      ),
+    );
+  }
+}

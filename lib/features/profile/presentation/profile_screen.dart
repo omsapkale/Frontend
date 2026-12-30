@@ -209,6 +209,26 @@ class _OverviewSection extends ConsumerWidget {
                       ],
                     ),
                   ),
+                  Consumer(
+                    builder: (context, ref, _) {
+                      final brightness = Theme.of(context).brightness;
+                      final isDark = brightness == Brightness.dark;
+                      return IconButton(
+                        tooltip: isDark
+                            ? 'Switch to Morning Sky (Light)'
+                            : 'Switch to Kathā Night (Dark)',
+                        icon: Icon(
+                          isDark
+                              ? Icons.light_mode_rounded
+                              : Icons.dark_mode_rounded,
+                          color: colorScheme.primary,
+                        ),
+                        onPressed: () => ref
+                            .read(themeModeProvider.notifier)
+                            .toggleLightDark(brightness),
+                      );
+                    },
+                  ),
                 ],
               ),
               const SizedBox(height: AppSpacing.sm),

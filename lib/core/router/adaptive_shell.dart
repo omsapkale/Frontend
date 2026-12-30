@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../shared/widgets/screen_tour_overlay.dart';
 import '../constants/app_tokens.dart';
 import '../session/session_controller.dart';
 import '../session/session_models.dart';
@@ -146,6 +147,17 @@ class AdaptiveAppShell extends ConsumerWidget {
         appBar: AppBar(
           title: Text(currentTitle),
           actions: [
+            IconButton(
+              tooltip: 'Tour this screen',
+              icon: const Icon(Icons.help_outline_rounded),
+              onPressed: () => showScreenTour(
+                context: context,
+                screenTitle: currentTitle,
+                steps: tourStepsForBranch(
+                  isOnProfile ? AppRoutes.branchProfile : currentBranchIndex,
+                ),
+              ),
+            ),
             _NotificationsActionButton(
               unreadCount: unreadCount,
               onPressed: onOpenNotifications,

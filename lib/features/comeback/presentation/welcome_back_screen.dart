@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_tokens.dart';
 import '../../../core/router/app_routes.dart';
+import '../../../core/theme/spiritual_artwork.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../data/comeback_repository.dart';
 import '../domain/comeback_models.dart';
@@ -84,26 +85,26 @@ class _WelcomeBackScreenState extends ConsumerState<WelcomeBackScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Subtle devotional emblem
-              Center(
-                child: Container(
-                  width: 84,
-                  height: 84,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      colors: [
-                        colorScheme.primaryContainer,
-                        colorScheme.secondaryContainer.withValues(alpha: 0.7),
-                      ],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
+              // Subtle devotional hero backdrop (swap photo via SpiritualArtworkSlot.welcomeBack)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(AppRadius.cardLg),
+                child: SpiritualHeroBackdrop(
+                  slot: SpiritualArtworkSlot.welcomeBack,
+                  height: 120,
+                  child: Center(
+                    child: Container(
+                      width: 72,
+                      height: 72,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: colorScheme.surface.withValues(alpha: 0.72),
+                      ),
+                      child: Icon(
+                        Icons.self_improvement_rounded,
+                        size: 38,
+                        color: colorScheme.primary,
+                      ),
                     ),
-                  ),
-                  child: Icon(
-                    Icons.self_improvement_rounded,
-                    size: 42,
-                    color: colorScheme.primary,
                   ),
                 ),
               ),

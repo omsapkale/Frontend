@@ -14,6 +14,7 @@ import '../../../shared/widgets/widgets.dart';
 import '../../seva/domain/seva_models.dart';
 import '../data/im_dtos.dart';
 import '../domain/im_models.dart';
+import 'im_assign_seva_sheet.dart';
 import 'im_controller.dart';
 
 /// IM Seva Management Dashboard matching `openapi.yaml` (v0.4.0).
@@ -425,13 +426,13 @@ class _ImCompletionsSection extends ConsumerWidget {
   }
 }
 
-class _ImShortagesSection extends StatelessWidget {
+class _ImShortagesSection extends ConsumerWidget {
   const _ImShortagesSection({required this.state});
 
   final ImState state;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     if (state.shortages.isEmpty) {
       return const AppEmptyState(
         icon: Icons.check_circle_outline,
@@ -444,6 +445,13 @@ class _ImShortagesSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text('Unfilled Seva Shortages', style: context.textTheme.titleMedium),
+        const SizedBox(height: 2),
+        Text(
+          'Tap any unfilled slot to assign a resident devotee.',
+          style: context.textTheme.bodySmall?.copyWith(
+            color: context.colorScheme.onSurfaceVariant,
+          ),
+        ),
         const SizedBox(height: AppSpacing.sm),
         ListView.separated(
           shrinkWrap: true,
@@ -453,31 +461,88 @@ class _ImShortagesSection extends StatelessWidget {
           separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),
           itemBuilder: (context, index) {
             final item = state.shortages[index];
-            return AppBentoCard(
-              radius: AppRadius.cardSm,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    spacing: AppSpacing.xs,
-                    runSpacing: AppSpacing.xxs,
-                    children: [
-                      Text(item.sevaName, style: context.textTheme.titleMedium),
-                      AppStatusChip(
-                        label: '${item.shortageCount} short',
-                        tone: AppStatusTone.error,
-                        icon: Icons.warning_amber_outlined,
+            void openAssign() => showImAssignSevaSheet(
+                  context: context,
+                  ref: ref,
+                  sevaId: item.sevaId,
+                  sevaName: item.sevaName,
+                  date: item.date,
+                );
+
+            return InkWell(
+              borderRadius: BorderRadius.circular(AppRadius.cardSm),
+              onTap: openAssign,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sm,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: context.colorScheme.surface,
+                  borderRadius: BorderRadius.circular(AppRadius.cardSm),
+                  border: Border.all(
+                    color: context.colorScheme.outlineVariant,
+                    width: 0.7,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.sevaName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${AppDateTimeUtils.formatDateFriendly(item.date)} · '
+                            '${item.assignedCount} of ${item.requiredCount} assigned',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.textTheme.bodySmall?.copyWith(
+                              color: context.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.xxs),
-                  Text(
-                    '${AppDateTimeUtils.formatDateFriendly(item.date)} • '
-                    '${item.assignedCount} of ${item.requiredCount} assigned',
-                    style: context.textTheme.bodySmall,
-                  ),
-                ],
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        AppStatusChip(
+                          label: '${item.shortageCount} short',
+                          tone: AppStatusTone.error,
+                        ),
+                        const SizedBox(height: 4),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.person_add_alt_1_rounded,
+                              size: 13,
+                              color: context.colorScheme.primary,
+                            ),
+                            const SizedBox(width: 3),
+                            Text(
+                              'Assign',
+                              style: context.textTheme.labelSmall?.copyWith(
+                                color: context.colorScheme.primary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             );
           },

@@ -2,6 +2,7 @@
 
 | ID | Date | Area | Type | Contract impact | Flutter impact | Status |
 |---|---|---|---|---|---|---|
+| APP-023 | 2026-12-31 | IM | feat | NONE | REQUIRED | Unreleased |
 | APP-022 | 2026-12-30 | IM & Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-021 | 2026-12-30 | Preacher, Ranks & IM | feat | NONE | REQUIRED | Unreleased |
 | APP-020 | 2026-12-30 | Sadhana | feat | NONE | REQUIRED | Unreleased |
@@ -18,6 +19,14 @@
 | APP-003 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
 | APP-002 | 2026-12-28 | Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-001 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
+
+### APP-023 - Make IM Shortages list interactive with Assign picker   (2026-12-31)
+- What changed: Converted `_ImShortagesSection` in `ImDashboardScreen` into compact tappable rows with a subtle `Assign` indicator. Tapping any unfilled shortage opens `showImAssignSevaSheet` (same searchable resident picker used in the Seva Roster) and refreshes both `Shortages` and the `Seva Roster`.
+- Why: Allow IMs to resolve unfilled Sevas directly from either the `Shortages` tab or the `Seva` Roster.
+- Endpoints used: Existing `POST /api/v1/im/seva/assignments`.
+- Screens affected: `ImDashboardScreen` (`Shortages` tab).
+- Tests added or changed: Verified `test/im_test.dart` (`6/6` passed with `--dart-define=USE_MOCK=true`).
+- Files changed: `lib/features/im/presentation/im_dashboard_screen.dart`, `docs/APP_CHANGES.md`.
 
 ### APP-022 - Move IM Seva assignment into Seva Roster with resident picker sheet   (2026-12-30)
 - What changed: Added `showImAssignSevaSheet` (searchable resident devotee picker with optional frequency-limit override + mandatory audit reason, refreshing the Seva Roster on success). Updated `SevaHomeScreen` to show the Roster directly for IM users (like Preachers) and updated `SevaDayDetailPane` to render `+ Assign` on open future slots for IM users. Removed the redundant `Assign` tab from `ImDashboardScreen` / `ImSection` so the IM pill bar now has 4 clean tabs (`Verify | Shortages | Catalogue | Role`). Hid duplicate `Seva Exempt (Active IM)` banner when embedded under the Roster week strip.

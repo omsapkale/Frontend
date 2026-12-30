@@ -2,6 +2,7 @@
 
 | ID | Date | Area | Type | Contract impact | Flutter impact | Status |
 |---|---|---|---|---|---|---|
+| APP-025 | 2026-12-31 | IM & Navigation | feat | NONE | REQUIRED | Unreleased |
 | APP-024 | 2026-12-31 | IM & Profile | feat | NONE | REQUIRED | Unreleased |
 | APP-023 | 2026-12-31 | IM | feat | NONE | REQUIRED | Unreleased |
 | APP-022 | 2026-12-30 | IM & Seva | feat | NONE | REQUIRED | Unreleased |
@@ -20,6 +21,14 @@
 | APP-003 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
 | APP-002 | 2026-12-28 | Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-001 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
+
+### APP-025 - Unify IM management inside Seva tab and put Profile in IM bottom bar   (2026-12-31)
+- What changed: Exported `ImCompletionsSection`, `ImShortagesSection`, and `ImCatalogueSection` from `ImDashboardScreen` and merged them into `SevaHomeScreen` for IM users behind a 4-option `AppSlidingPillTabs` (`Verify | Short | Sevas | Roster`). Replaced the `IM` bottom navigation tab with `Profile` (`Sadhana | Seva | (+) | Ranks | Profile`) so only Preachers keep the extra top-right Profile avatar.
+- Why: Keep all IM Seva management in one place inside the `Seva` tab and give IM users the exact same clean symmetrical bottom navigation as every other devotee.
+- Endpoints used: None (reuses existing IM & Seva providers).
+- Screens affected: `AdaptiveAppShell`, `SevaHomeScreen`, `ImDashboardScreen`.
+- Tests added or changed: Updated IM destination expectations in `test/widget_test.dart`; verified `test/widget_test.dart`, `test/seva_test.dart`, and `test/im_test.dart` (`30/30` passed with `--dart-define=USE_MOCK=true`).
+- Files changed: `lib/core/router/adaptive_shell.dart`, `lib/features/im/presentation/im_dashboard_screen.dart`, `lib/features/seva/presentation/seva_home_screen.dart`, `test/widget_test.dart`, `docs/APP_CHANGES.md`.
 
 ### APP-024 - Move IM Appointment to Profile -> Account -> Role screen   (2026-12-31)
 - What changed: Extracted `ImAppointmentSection` into a standalone full-screen `ImRoleScreen` (`/im/role`), added a `Role` row (`trailingText: 'IM Appointment'`) inside `ProfileScreen` → `Account` (visible only when `profile.isIm == true`), and removed `ImSection.appointment` from `ImDashboardScreen` so the IM pill bar now has 3 clean daily tabs (`Verify | Shortages | Catalogue`).

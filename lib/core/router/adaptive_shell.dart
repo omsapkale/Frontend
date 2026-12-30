@@ -68,19 +68,9 @@ List<ShellDestination> destinationsForRole(
         tooltip: 'Preacher monitoring and approvals',
       ),
     );
-  } else if (isIm) {
-    base.add(
-      const ShellDestination(
-        branchIndex: AppRoutes.branchIm,
-        label: 'IM',
-        icon: Icons.assignment_ind_outlined,
-        selectedIcon: Icons.assignment_ind,
-        tooltip: 'IM Seva management',
-      ),
-    );
   } else {
-    // Plain devotees keep Profile in the bottom bar so the layout is always
-    // perfectly symmetrical: 2 left + center (+) + 2 right.
+    // Devotees & IM users keep Profile in the bottom bar (2 + (+) + 2) since
+    // IM Seva management now lives cleanly inside the Seva tab.
     base.add(
       const ShellDestination(
         branchIndex: AppRoutes.branchProfile,
@@ -166,8 +156,7 @@ class _AdaptiveAppShellState extends ConsumerState<AdaptiveAppShell> {
       isIm: user?.isIm ?? false,
     );
 
-    final showTopRightProfile =
-        (user?.role == UserRole.preacher) || (user?.isIm ?? false);
+    final showTopRightProfile = user?.role == UserRole.preacher;
     final isOnProfile = currentBranchIndex == AppRoutes.branchProfile;
     final hasFullBleedHero = !isOnProfile &&
         (currentBranchIndex == AppRoutes.branchSadhana ||

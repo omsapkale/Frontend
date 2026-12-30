@@ -16,6 +16,8 @@ import '../../../core/utils/server_clock.dart';
 import '../../../shared/models/decision_request.dart';
 import '../../../shared/widgets/app_sliding_pill_tabs.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../../im/presentation/im_controller.dart';
+import '../../im/presentation/im_dashboard_screen.dart';
 import '../domain/seva_models.dart';
 import 'seva_controller.dart';
 import 'seva_day_detail_screen.dart';
@@ -34,9 +36,20 @@ class SevaHomeScreen extends ConsumerStatefulWidget {
   ConsumerState<SevaHomeScreen> createState() => _SevaHomeScreenState();
 }
 
+enum _ImSevaTab {
+  verify('Verify'),
+  short('Short'),
+  sevas('Sevas'),
+  roster('Roster');
+
+  const _ImSevaTab(this.label);
+  final String label;
+}
+
 class _SevaHomeScreenState extends ConsumerState<SevaHomeScreen> {
   late DateTime _selectedRosterDate;
   int _rosterSlideDirection = 1;
+  _ImSevaTab _imTab = _ImSevaTab.roster;
 
   @override
   void initState() {
@@ -188,14 +201,34 @@ class _SevaHomeScreenState extends ConsumerState<SevaHomeScreen> {
                 ),
                 const SizedBox(height: AppSpacing.md),
               ],
-              if (!rosterOnlyRole) ...[
+              if (isIm) ...[
+                AppSlidingPillTabs<_ImSevaTab>(
+                  values: _ImSevaTab.values,
+                  selected: _imTab,
+                  labelBuilder: (t) => t.label,
+                  onSelected: (t) => setState(() => _imTab = t),
+                ),
+                const SizedBox(height: AppSpacing.md),
+              ] else if (!rosterOnlyRole) ...[
                 _SectionTabs(
                   selected: activeSection,
                   onSelected: controller.selectSection,
                 ),
                 const SizedBox(height: AppSpacing.lg),
               ],
-              if (state.isLoading &&
+              if (isIm && _imTab != _ImSevaTab.roster) ...[
+                Builder(
+                  builder: (context) {
+                    final imState = ref.watch(imControllerProvider);
+                    return switch (_imTab) {
+                      _ImSevaTab.verify => ImCompletionsSection(state: imState),
+                      _ImSevaTab.short => ImShortagesSection(state: imState),
+                      _ImSevaTab.sevas => ImCatalogueSection(state: imState),
+                      _ImSevaTab.roster => const SizedBox.shrink(),
+                    };
+                  },
+                ),
+              ] else if (state.isLoading &&
                   state.assignments.isEmpty &&
                   state.catalogue.isEmpty &&
                   state.roster == null)

@@ -73,9 +73,9 @@ class ImDashboardScreen extends ConsumerWidget {
                 )
               else
                 switch (state.section) {
-                  ImSection.completions => _ImCompletionsSection(state: state),
-                  ImSection.shortages => _ImShortagesSection(state: state),
-                  ImSection.catalogue => _ImCatalogueSection(state: state),
+                  ImSection.completions => ImCompletionsSection(state: state),
+                  ImSection.shortages => ImShortagesSection(state: state),
+                  ImSection.catalogue => ImCatalogueSection(state: state),
                 },
             ],
           ),
@@ -204,8 +204,8 @@ class _ImSectionSelector extends StatelessWidget {
   }
 }
 
-class _ImCompletionsSection extends ConsumerWidget {
-  const _ImCompletionsSection({required this.state});
+class ImCompletionsSection extends ConsumerWidget {
+  const ImCompletionsSection({super.key, required this.state});
 
   final ImState state;
 
@@ -424,8 +424,8 @@ class _ImCompletionsSection extends ConsumerWidget {
   }
 }
 
-class _ImShortagesSection extends ConsumerWidget {
-  const _ImShortagesSection({required this.state});
+class ImShortagesSection extends ConsumerWidget {
+  const ImShortagesSection({super.key, required this.state});
 
   final ImState state;
 
@@ -550,8 +550,8 @@ class _ImShortagesSection extends ConsumerWidget {
   }
 }
 
-class _ImCatalogueSection extends ConsumerWidget {
-  const _ImCatalogueSection({required this.state});
+class ImCatalogueSection extends ConsumerWidget {
+  const ImCatalogueSection({super.key, required this.state});
 
   final ImState state;
 

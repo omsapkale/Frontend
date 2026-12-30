@@ -167,7 +167,8 @@ void main() {
       expect(preacher.any((d) => d.branchIndex == AppRoutes.branchIm), isFalse);
 
       expect(im.length, 4);
-      expect(im.any((d) => d.branchIndex == AppRoutes.branchIm), isTrue);
+      // IM management now lives inside the Seva tab; IM keeps Profile in nav bar.
+      expect(im.any((d) => d.branchIndex == AppRoutes.branchProfile), isTrue);
       expect(im.any((d) => d.branchIndex == AppRoutes.branchPreacher), isFalse);
     });
   });
@@ -341,7 +342,7 @@ void main() {
 
       container.read(sessionControllerProvider.notifier).useMockIm();
       await tester.pumpAndSettle();
-      expect(find.text('IM'), findsOneWidget);
+      expect(find.text('Profile'), findsOneWidget);
       expect(find.text('Preacher'), findsNothing);
 
       expect(tester.takeException(), isNull);

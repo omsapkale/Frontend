@@ -2,6 +2,7 @@
 
 | ID | Date | Area | Type | Contract impact | Flutter impact | Status |
 |---|---|---|---|---|---|---|
+| APP-020 | 2026-12-30 | Sadhana | feat | NONE | REQUIRED | Unreleased |
 | APP-019 | 2026-12-30 | Profile | feat | NONE | REQUIRED | Unreleased |
 | APP-018 | 2026-12-30 | Sadhana | feat | NONE | REQUIRED | Unreleased |
 | APP-017 | 2026-12-30 | Analytics | feat | NONE | REQUIRED | Unreleased |
@@ -15,6 +16,14 @@
 | APP-003 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
 | APP-002 | 2026-12-28 | Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-001 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
+
+### APP-020 - Native 1:1 PageView day swipe in Sadhana Log   (2026-12-30)
+- What changed: Replaced `GestureDetector(onHorizontalDragEnd)` + `AnimatedSwitcher` in `SadhanaQuickEntryScreen` with a native `PageView.builder` (`PageScrollPhysics`, capped strictly at Today IST). Days now track the user's finger 1:1 with natural spring momentum, and tapping week strip days or week arrows smoothly animates the `PageController` (`300 ms`, `easeOutCubic`).
+- Why: The previous gesture-end switcher did not move under the user's finger and could be swallowed by inner scroll/input widgets.
+- Endpoints used: None.
+- Screens affected: `SadhanaQuickEntryScreen` (`/sadhana/log`).
+- Tests added or changed: Verified `test/sadhana_test.dart` (`3/3` passed with `--dart-define=USE_MOCK=true`).
+- Files changed: `lib/features/sadhana/presentation/sadhana_quick_entry_screen.dart`, `docs/APP_CHANGES.md`.
 
 ### APP-019 - Clean grouped-settings Profile layout   (2026-12-30)
 - What changed: Redesigned `ProfileScreen`'s Overview tab into clean grouped settings cards (`Account` with `Edit Profile`, `Change Photo`, `Change Mobile`, `Notifications` arrow rows; `Preferences` with `Daily 9 PM IST Sadhana Reminder` switch and `Theme` using `AppSlidingPillTabs<ThemeMode>` for `System | Light | Dark`). Replaced the verbose read-only notice with a compact `Residence Status (Read-Only)` card, keeping every callback and overflow-free layout on `320 dp @ 2.0×`.

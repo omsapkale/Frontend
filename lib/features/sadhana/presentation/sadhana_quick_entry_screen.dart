@@ -34,35 +34,46 @@ class SadhanaQuickEntryScreen extends ConsumerStatefulWidget {
 
 class _SadhanaQuickEntryScreenState
     extends ConsumerState<SadhanaQuickEntryScreen> {
+  static const int _totalPastDays = 3650; // ~10 years back; strictly capped at Today IST
+  late final DateTime _todayIst;
   late DateTime _selectedDate;
-  int _slideDirection = 1;
+  late final PageController _pageController;
 
   @override
   void initState() {
     super.initState();
-    final todayIst = AppDateTimeUtils.todayIstDate();
-    final initial = widget.initialDate ?? todayIst;
-    _selectedDate = initial.isAfter(todayIst) ? todayIst : initial;
+    _todayIst = AppDateTimeUtils.todayIstDate();
+    final initial = widget.initialDate ?? _todayIst;
+    _selectedDate = initial.isAfter(_todayIst)
+        ? _todayIst
+        : DateTime(initial.year, initial.month, initial.day);
+    _pageController = PageController(initialPage: _indexForDate(_selectedDate));
     Future.microtask(() {
       ref.read(sadhanaWeekControllerProvider.notifier).selectDate(_selectedDate);
     });
   }
 
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  int _indexForDate(DateTime date) {
+    final normalized = DateTime(date.year, date.month, date.day);
+    final daysAgo = _todayIst.difference(normalized).inDays;
+    return (_totalPastDays - daysAgo).clamp(0, _totalPastDays);
+  }
+
+  DateTime _dateForIndex(int index) {
+    final daysAgo = _totalPastDays - index;
+    return _todayIst.subtract(Duration(days: daysAgo));
+  }
+
   bool _isSameDay(DateTime a, DateTime b) =>
       a.year == b.year && a.month == b.month && a.day == b.day;
 
-  void _selectDate(DateTime date, {required DateTime todayIst}) {
-    final normalized = DateTime(date.year, date.month, date.day);
-    if (normalized.isAfter(todayIst) || _isSameDay(normalized, _selectedDate)) {
-      return;
-    }
-    final dir = normalized.isBefore(_selectedDate) ? -1 : 1;
-    setState(() {
-      _slideDirection = dir;
-      _selectedDate = normalized;
-    });
-    HapticFeedback.selectionClick();
-
+  void _syncProviderForDate(DateTime normalized) {
     final controller = ref.read(sadhanaWeekControllerProvider.notifier);
     final currentWeekStart = ref.read(sadhanaWeekControllerProvider).weekStartDate;
     final targetWeekStart = AppDateTimeUtils.weekStartMonday(normalized);
@@ -78,37 +89,30 @@ class _SadhanaQuickEntryScreenState
     }
   }
 
-  void _stepDay(int deltaDays, DateTime todayIst) {
-    final target = _selectedDate.add(Duration(days: deltaDays));
-    if (target.isAfter(todayIst)) {
-      // Gently reject swiping into future/upcoming days.
-      HapticFeedback.lightImpact();
+  void _selectDate(DateTime date, {required DateTime todayIst}) {
+    final normalized = DateTime(date.year, date.month, date.day);
+    if (normalized.isAfter(todayIst) || _isSameDay(normalized, _selectedDate)) {
       return;
     }
-    _selectDate(target, todayIst: todayIst);
+    HapticFeedback.selectionClick();
+    final targetIndex = _indexForDate(normalized);
+    setState(() => _selectedDate = normalized);
+    _syncProviderForDate(normalized);
+    if (_pageController.hasClients) {
+      _pageController.animateToPage(
+        targetIndex,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOutCubic,
+      );
+    }
   }
 
   void _handleWeekArrow(int deltaWeeks, DateTime todayIst) {
-    final controller = ref.read(sadhanaWeekControllerProvider.notifier);
-    if (deltaWeeks < 0) {
-      controller.goPreviousWeek();
-      final nextDate = _selectedDate.subtract(const Duration(days: 7));
-      setState(() {
-        _slideDirection = -1;
-        _selectedDate = nextDate;
-      });
-      controller.selectDate(nextDate);
-    } else {
-      final candidate = _selectedDate.add(const Duration(days: 7));
-      final clamped = candidate.isAfter(todayIst) ? todayIst : candidate;
-      controller.goNextWeek();
-      setState(() {
-        _slideDirection = 1;
-        _selectedDate = clamped;
-      });
-      controller.selectDate(clamped);
-    }
-    HapticFeedback.selectionClick();
+    final target = deltaWeeks < 0
+        ? _selectedDate.subtract(const Duration(days: 7))
+        : _selectedDate.add(const Duration(days: 7));
+    final clamped = target.isAfter(todayIst) ? todayIst : target;
+    _selectDate(clamped, todayIst: todayIst);
   }
 
   @override
@@ -233,54 +237,30 @@ class _SadhanaQuickEntryScreenState
               ),
             ),
           ),
-          // Swipeable Sadhana filling list directly below
+          // Native 1:1 finger-tracking horizontal PageView (strictly stops at Today IST)
           Expanded(
-            child: GestureDetector(
-              behavior: HitTestBehavior.translucent,
-              onHorizontalDragEnd: (details) {
-                final vx = details.primaryVelocity ?? 0;
-                if (vx > 240) {
-                  // Swipe right → previous day
-                  _stepDay(-1, todayIst);
-                } else if (vx < -240) {
-                  // Swipe left → next day (strictly blocked past todayIst)
-                  _stepDay(1, todayIst);
+            child: PageView.builder(
+              controller: _pageController,
+              itemCount: _totalPastDays + 1,
+              physics: const PageScrollPhysics(),
+              onPageChanged: (index) {
+                final nextDate = _dateForIndex(index);
+                if (!_isSameDay(nextDate, _selectedDate)) {
+                  HapticFeedback.selectionClick();
+                  setState(() => _selectedDate = nextDate);
+                  _syncProviderForDate(nextDate);
                 }
               },
-              child: ClipRect(
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 260),
-                  switchInCurve: Curves.easeOutCubic,
-                  switchOutCurve: Curves.easeInCubic,
-                  transitionBuilder: (child, animation) {
-                    final isIncoming = child.key ==
-                        ValueKey<String>(
-                          AppDateTimeUtils.formatDateForApi(_selectedDate),
-                        );
-                    final dir = _slideDirection >= 0 ? 1.0 : -1.0;
-                    final beginOffset = isIncoming
-                        ? Offset(dir * 0.45, 0)
-                        : Offset(-dir * 0.35, 0);
-                    return FadeTransition(
-                      opacity: animation,
-                      child: SlideTransition(
-                        position: Tween<Offset>(
-                          begin: beginOffset,
-                          end: Offset.zero,
-                        ).animate(animation),
-                        child: child,
-                      ),
-                    );
-                  },
-                  child: SadhanaEntryScreen(
-                    key: ValueKey<String>(
-                      AppDateTimeUtils.formatDateForApi(_selectedDate),
-                    ),
-                    entryDate: _selectedDate,
-                    embedded: true,
+              itemBuilder: (context, index) {
+                final pageDate = _dateForIndex(index);
+                return SadhanaEntryScreen(
+                  key: ValueKey<String>(
+                    AppDateTimeUtils.formatDateForApi(pageDate),
                   ),
-                ),
-              ),
+                  entryDate: pageDate,
+                  embedded: true,
+                );
+              },
             ),
           ),
         ],

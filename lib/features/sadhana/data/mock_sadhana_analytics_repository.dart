@@ -177,6 +177,38 @@ class MockSadhanaAnalyticsRepository implements SadhanaAnalyticsRepository {
       ),
     ];
 
+    final periodWeeks = switch (period) {
+      AnalyticsPeriod.oneWeek => 1,
+      AnalyticsPeriod.oneMonth => 4,
+      AnalyticsPeriod.threeMonths => 12,
+      AnalyticsPeriod.sixMonths => 24,
+    };
+    final periodDays = periodWeeks * 7;
+    final ratioScale = switch (period) {
+      AnalyticsPeriod.oneWeek => 1.06,
+      AnalyticsPeriod.oneMonth => 1.00,
+      AnalyticsPeriod.threeMonths => 0.93,
+      AnalyticsPeriod.sixMonths => 0.88,
+    };
+    final spReadingMin = ((isYudhishtir ? 290 : 235) * ratioScale).round();
+    final spReadingTarget = isYudhishtir ? 330 : 270;
+    final hearingMin = ((isYudhishtir ? 205 : 152) * ratioScale).round();
+    final hearingTarget = isYudhishtir ? 240 : 180;
+    final commonDone = math.max(1, (periodWeeks * ratioScale * 0.88).round()).clamp(1, periodWeeks);
+    final studyHrs = (22.5 * ratioScale).clamp(10.0, 30.0);
+    final skillMin = (465 * ratioScale).round().clamp(120, 600);
+    final wakeMin = (241 - shift * 1.4).round(); // around 04:01
+    final wakeAvgLabel =
+        '${(wakeMin ~/ 60).toString().padLeft(2, '0')}:${(wakeMin % 60).toString().padLeft(2, '0')} avg';
+    final bedMin = (1322 - shift * 2.0).round(); // around 22:02
+    final bedAvgLabel =
+        '${(bedMin ~/ 60).toString().padLeft(2, '0')}:${(bedMin % 60).toString().padLeft(2, '0')} avg';
+    final restMin = (48 - shift * 1.1).round().clamp(25, 75);
+    final mangalOnTime = (periodDays * (0.89 + shift * 0.008)).round().clamp(1, periodDays);
+    final morningOnTime = (periodDays * (0.83 + shift * 0.008)).round().clamp(1, periodDays);
+    final shikshOnTime = (periodDays * (0.86 + shift * 0.007)).round().clamp(1, periodDays);
+    final cleanDays = (periodDays * (0.85 + shift * 0.006)).round().clamp(1, periodDays);
+
     final activities = <ActivityAnalyticsRow>[
       ActivityAnalyticsRow(
         code: 'WAKE_UP',
@@ -184,17 +216,17 @@ class MockSadhanaAnalyticsRepository implements SadhanaAnalyticsRepository {
         sliceId: 'wake_up',
         pillar: SadhanaCategory.body,
         achievementPercent: clampPct(86.0 + shift),
-        consistencyPercent: 93.0,
+        consistencyPercent: clampPct(93.0 + shift * 0.5),
         deltaPercent: 4.5,
-        actualLabel: isYudhishtir ? '03:54 avg' : '04:01 avg',
+        actualLabel: wakeAvgLabel,
         targetLabel: '< 03:55',
-        distributionTitle: 'Actual wake-up times (last 28 days)',
-        distribution: const [
-          DistributionBucket(label: '<3:55', count: 11, isTarget: true),
-          DistributionBucket(label: '4:00', count: 8),
-          DistributionBucket(label: '4:05', count: 5),
-          DistributionBucket(label: '4:15', count: 3),
-          DistributionBucket(label: '>4:20', count: 1),
+        distributionTitle: 'Actual wake-up times (${period.label.toLowerCase()})',
+        distribution: [
+          DistributionBucket(label: '<3:55', count: (11 * periodWeeks / 4).round().clamp(1, 99), isTarget: true),
+          DistributionBucket(label: '4:00', count: (8 * periodWeeks / 4).round().clamp(1, 99)),
+          DistributionBucket(label: '4:05', count: (5 * periodWeeks / 4).round().clamp(1, 99)),
+          DistributionBucket(label: '4:15', count: (3 * periodWeeks / 4).round().clamp(0, 99)),
+          DistributionBucket(label: '>4:20', count: (1 * periodWeeks / 4).round().clamp(0, 99)),
         ],
       ),
       ActivityAnalyticsRow(
@@ -203,17 +235,17 @@ class MockSadhanaAnalyticsRepository implements SadhanaAnalyticsRepository {
         sliceId: 'sleep_rest',
         pillar: SadhanaCategory.body,
         achievementPercent: clampPct(72.0 + shift),
-        consistencyPercent: 89.0,
+        consistencyPercent: clampPct(89.0 + shift * 0.5),
         deltaPercent: -4.2,
-        actualLabel: '22:02 avg',
+        actualLabel: bedAvgLabel,
         targetLabel: '< 21:30',
-        distributionTitle: 'Actual bedtime distribution',
-        distribution: const [
-          DistributionBucket(label: '<21:30', count: 6, isTarget: true),
-          DistributionBucket(label: '21:45', count: 8),
-          DistributionBucket(label: '22:00', count: 7),
-          DistributionBucket(label: '22:15', count: 4),
-          DistributionBucket(label: '>22:30', count: 3),
+        distributionTitle: 'Actual bedtime (${period.label.toLowerCase()})',
+        distribution: [
+          DistributionBucket(label: '<21:30', count: (6 * periodWeeks / 4).round().clamp(1, 99), isTarget: true),
+          DistributionBucket(label: '21:45', count: (8 * periodWeeks / 4).round().clamp(1, 99)),
+          DistributionBucket(label: '22:00', count: (7 * periodWeeks / 4).round().clamp(1, 99)),
+          DistributionBucket(label: '22:15', count: (4 * periodWeeks / 4).round().clamp(0, 99)),
+          DistributionBucket(label: '>22:30', count: (3 * periodWeeks / 4).round().clamp(0, 99)),
         ],
       ),
       ActivityAnalyticsRow(
@@ -222,16 +254,16 @@ class MockSadhanaAnalyticsRepository implements SadhanaAnalyticsRepository {
         sliceId: 'sleep_rest',
         pillar: SadhanaCategory.body,
         achievementPercent: clampPct(84.5 + shift * 0.8),
-        consistencyPercent: 93.0,
+        consistencyPercent: clampPct(93.0 + shift * 0.4),
         deltaPercent: 1.5,
-        actualLabel: '48 min avg',
+        actualLabel: '$restMin min avg',
         targetLabel: '< 60 min',
         distributionTitle: 'Day rest duration (minutes)',
-        distribution: const [
-          DistributionBucket(label: '<30m', count: 9, isTarget: true),
-          DistributionBucket(label: '30-60', count: 11, isTarget: true),
-          DistributionBucket(label: '61-80', count: 5),
-          DistributionBucket(label: '>80m', count: 3),
+        distribution: [
+          DistributionBucket(label: '<30m', count: (9 * periodWeeks / 4).round().clamp(1, 99), isTarget: true),
+          DistributionBucket(label: '30-60', count: (11 * periodWeeks / 4).round().clamp(1, 99), isTarget: true),
+          DistributionBucket(label: '61-80', count: (5 * periodWeeks / 4).round().clamp(0, 99)),
+          DistributionBucket(label: '>80m', count: (3 * periodWeeks / 4).round().clamp(0, 99)),
         ],
       ),
       ActivityAnalyticsRow(
@@ -240,16 +272,16 @@ class MockSadhanaAnalyticsRepository implements SadhanaAnalyticsRepository {
         sliceId: 'japa',
         pillar: SadhanaCategory.soul,
         achievementPercent: clampPct(92.4 + shift * 0.5),
-        consistencyPercent: 96.0,
+        consistencyPercent: clampPct(96.0 + shift * 0.3),
         deltaPercent: 5.1,
-        actualLabel: '06:18 avg',
+        actualLabel: '06:${(18 - shift.round()).clamp(5, 35).toString().padLeft(2, '0')} avg',
         targetLabel: '< 06:30',
-        distributionTitle: 'Japa completion time distribution',
-        distribution: const [
-          DistributionBucket(label: '<6:30', count: 19, isTarget: true),
-          DistributionBucket(label: '10:00', count: 6),
-          DistributionBucket(label: '13:00', count: 2),
-          DistributionBucket(label: '>13:00', count: 1),
+        distributionTitle: 'Japa completion time (${period.label.toLowerCase()})',
+        distribution: [
+          DistributionBucket(label: '<6:30', count: (19 * periodWeeks / 4).round().clamp(1, 99), isTarget: true),
+          DistributionBucket(label: '10:00', count: (6 * periodWeeks / 4).round().clamp(1, 99)),
+          DistributionBucket(label: '13:00', count: (2 * periodWeeks / 4).round().clamp(0, 99)),
+          DistributionBucket(label: '>13:00', count: (1 * periodWeeks / 4).round().clamp(0, 99)),
         ],
       ),
       ActivityAnalyticsRow(
@@ -258,17 +290,17 @@ class MockSadhanaAnalyticsRepository implements SadhanaAnalyticsRepository {
         sliceId: 'reading',
         pillar: SadhanaCategory.soul,
         achievementPercent: clampPct(84.2 + shift),
-        consistencyPercent: 92.0,
+        consistencyPercent: clampPct(92.0 + shift * 0.5),
         deltaPercent: 2.8,
-        actualLabel: isYudhishtir ? '290 min/wk' : '235 min/wk',
-        targetLabel: isYudhishtir ? '330 min/wk' : '270 min/wk',
-        targetProgress: isYudhishtir ? 290 / 330 : 235 / 270,
+        actualLabel: '$spReadingMin min/wk',
+        targetLabel: '$spReadingTarget min/wk',
+        targetProgress: (spReadingMin / spReadingTarget).clamp(0.0, 1.0),
         distributionTitle: 'Weekly reading pace (mins)',
-        distribution: const [
-          DistributionBucket(label: 'W-3', count: 215),
-          DistributionBucket(label: 'W-2', count: 228),
-          DistributionBucket(label: 'W-1', count: 245, isTarget: true),
-          DistributionBucket(label: 'Now', count: 235),
+        distribution: [
+          DistributionBucket(label: 'W-3', count: (spReadingMin * 0.90).round()),
+          DistributionBucket(label: 'W-2', count: (spReadingMin * 0.96).round()),
+          DistributionBucket(label: 'W-1', count: (spReadingMin * 1.03).round(), isTarget: true),
+          DistributionBucket(label: 'Now', count: spReadingMin),
         ],
       ),
       ActivityAnalyticsRow(
@@ -277,106 +309,106 @@ class MockSadhanaAnalyticsRepository implements SadhanaAnalyticsRepository {
         sliceId: 'hearing',
         pillar: SadhanaCategory.soul,
         achievementPercent: clampPct(81.5 + shift * 0.8),
-        consistencyPercent: 89.0,
+        consistencyPercent: clampPct(89.0 + shift * 0.5),
         deltaPercent: 1.9,
-        actualLabel: isYudhishtir ? '205 min/wk' : '152 min/wk',
-        targetLabel: isYudhishtir ? '240 min/wk' : '180 min/wk',
-        targetProgress: isYudhishtir ? 205 / 240 : 152 / 180,
+        actualLabel: '$hearingMin min/wk',
+        targetLabel: '$hearingTarget min/wk',
+        targetProgress: (hearingMin / hearingTarget).clamp(0.0, 1.0),
       ),
-      const ActivityAnalyticsRow(
+      ActivityAnalyticsRow(
         code: 'COMMON_HEARING',
         name: 'Common Hearing / Class',
         sliceId: 'hearing',
         pillar: SadhanaCategory.soul,
-        achievementPercent: 87.5,
-        consistencyPercent: 88.0,
+        achievementPercent: clampPct(87.5 + shift * 0.7),
+        consistencyPercent: clampPct(88.0 + shift * 0.5),
         deltaPercent: 0.0,
-        actualLabel: '7/8 weeks',
+        actualLabel: '$commonDone/$periodWeeks weeks',
         targetLabel: '1 / week',
-        targetProgress: 7 / 8,
+        targetProgress: (commonDone / periodWeeks).clamp(0.0, 1.0),
       ),
-      const ActivityAnalyticsRow(
+      ActivityAnalyticsRow(
         code: 'MANGAL_ARTI',
         name: 'Mangal Arti + NA + TA',
         sliceId: 'morning_program',
         pillar: SadhanaCategory.soul,
-        achievementPercent: 93.0,
-        consistencyPercent: 96.0,
+        achievementPercent: clampPct(93.0 + shift * 0.4),
+        consistencyPercent: clampPct(96.0 + shift * 0.3),
         deltaPercent: 3.6,
-        actualLabel: '25 on-time',
+        actualLabel: '$mangalOnTime/$periodDays on-time',
         targetLabel: 'On time daily',
-        distributionTitle: 'Attendance status (last 28 days)',
+        distributionTitle: 'Attendance status (${period.label.toLowerCase()})',
         distribution: [
-          DistributionBucket(label: 'On Time', count: 25, isTarget: true),
-          DistributionBucket(label: 'Late', count: 2),
-          DistributionBucket(label: 'Absent', count: 1),
+          DistributionBucket(label: 'On Time', count: mangalOnTime, isTarget: true),
+          DistributionBucket(label: 'Late', count: math.max(0, (periodDays - mangalOnTime) ~/ 2)),
+          DistributionBucket(label: 'Absent', count: math.max(0, periodDays - mangalOnTime - (periodDays - mangalOnTime) ~/ 2)),
         ],
       ),
-      const ActivityAnalyticsRow(
+      ActivityAnalyticsRow(
         code: 'MORNING_CLASS',
         name: 'Morning Class',
         sliceId: 'morning_program',
         pillar: SadhanaCategory.soul,
-        achievementPercent: 88.0,
-        consistencyPercent: 93.0,
+        achievementPercent: clampPct(88.0 + shift * 0.6),
+        consistencyPercent: clampPct(93.0 + shift * 0.4),
         deltaPercent: 2.2,
-        actualLabel: '23 on-time',
+        actualLabel: '$morningOnTime/$periodDays on-time',
         targetLabel: 'On time daily',
       ),
-      const ActivityAnalyticsRow(
+      ActivityAnalyticsRow(
         code: 'SHIKSHASHTAKAM',
         name: 'Shikshashtakam Reporting',
         sliceId: 'morning_program',
         pillar: SadhanaCategory.soul,
-        achievementPercent: 91.0,
-        consistencyPercent: 96.0,
+        achievementPercent: clampPct(91.0 + shift * 0.5),
+        consistencyPercent: clampPct(96.0 + shift * 0.3),
         deltaPercent: 4.1,
-        actualLabel: '24 on-time',
+        actualLabel: '$shikshOnTime/$periodDays on-time',
         targetLabel: 'Avoid -5 absent',
       ),
       if (!isYudhishtir)
-        const ActivityAnalyticsRow(
+        ActivityAnalyticsRow(
           code: 'STUDY_HOURS',
           name: 'Study / Working Hours',
           sliceId: 'study_skills',
           pillar: SadhanaCategory.studiesAndCleanliness,
-          achievementPercent: 75.0,
-          consistencyPercent: 86.0,
+          achievementPercent: clampPct(studyHrs / 30 * 100),
+          consistencyPercent: clampPct(86.0 + shift * 0.6),
           deltaPercent: -1.8,
-          actualLabel: '22.5 hrs/wk',
+          actualLabel: '${studyHrs.toStringAsFixed(1)} hrs/wk',
           targetLabel: '30 hrs/wk',
-          targetProgress: 22.5 / 30,
+          targetProgress: (studyHrs / 30).clamp(0.0, 1.0),
         ),
-      const ActivityAnalyticsRow(
+      ActivityAnalyticsRow(
         code: 'SKILL_LEARNING',
         name: 'Skill Learning',
         sliceId: 'study_skills',
         pillar: SadhanaCategory.studiesAndCleanliness,
-        achievementPercent: 66.0,
-        consistencyPercent: 79.0,
+        achievementPercent: clampPct(skillMin / 600 * 100),
+        consistencyPercent: clampPct(79.0 + shift * 0.8),
         deltaPercent: -2.4,
-        actualLabel: '465 min/wk',
+        actualLabel: '$skillMin min/wk',
         targetLabel: '600 min/wk',
-        targetProgress: 465 / 600,
+        targetProgress: (skillMin / 600).clamp(0.0, 1.0),
       ),
-      const ActivityAnalyticsRow(
+      ActivityAnalyticsRow(
         code: 'CLEANLINESS',
         name: 'Cleanliness',
         sliceId: 'cleanliness',
         pillar: SadhanaCategory.studiesAndCleanliness,
-        achievementPercent: 85.0,
-        consistencyPercent: 93.0,
+        achievementPercent: clampPct(85.0 + shift * 0.6),
+        consistencyPercent: clampPct(93.0 + shift * 0.4),
         deltaPercent: 1.4,
-        actualLabel: '24/28 days',
+        actualLabel: '$cleanDays/$periodDays days',
         targetLabel: 'Daily',
       ),
-      const ActivityAnalyticsRow(
+      ActivityAnalyticsRow(
         code: 'CLEANING_AREA',
         name: 'Cleaning Allotted Area',
         sliceId: 'cleanliness',
         pillar: SadhanaCategory.studiesAndCleanliness,
-        achievementPercent: 81.0,
-        consistencyPercent: 89.0,
+        achievementPercent: clampPct(81.0 + shift * 0.7),
+        consistencyPercent: clampPct(89.0 + shift * 0.5),
         deltaPercent: 0.8,
         actualLabel: '23/28 days',
         targetLabel: 'Daily',

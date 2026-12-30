@@ -2,6 +2,7 @@
 
 | ID | Date | Area | Type | Contract impact | Flutter impact | Status |
 |---|---|---|---|---|---|---|
+| APP-016 | 2026-12-30 | Analytics | feat | NONE | REQUIRED | Unreleased |
 | APP-015 | 2026-12-30 | Shell & Error Handling | fix | NONE | REQUIRED | Unreleased |
 | APP-014 | 2026-12-30 | UI Polish | feat | NONE | REQUIRED | Unreleased |
 | APP-013 | 2026-12-30 | Theme & Artwork | feat | NONE | REQUIRED | Unreleased |
@@ -11,6 +12,14 @@
 | APP-003 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
 | APP-002 | 2026-12-28 | Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-001 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
+
+### APP-016 - Independent Activity Performance period tabs and dynamic mock values   (2026-12-30)
+- What changed: Added an independent `AppSlidingPillTabs<AnalyticsPeriod>` (`1W | 1M | 3M | 6M`) and `AppSlidingPillTabs<_ActivitySort>` (`Highest | Lowest | Improved | Irregular`) with a clear active-period subtitle inside the `Activity Performance` section of `SadhanaAnalyticsScreen`. Updated `MockSadhanaAnalyticsRepository` so activity values, labels (`avg`, `min/wk`, `hrs/wk`, `days`, `weeks`), target progress, and distributions scale dynamically with the selected period.
+- Why: Make the Activity Performance window explicit, independently switchable, and visibly responsive in mock preview builds.
+- Endpoints used: Existing `GET /sadhana/me/analytics` & `GET /preacher/devotees/{id}/analytics`.
+- Screens affected: `SadhanaAnalyticsScreen`.
+- Tests added or changed: Verified `test/features/sadhana/sadhana_analytics_test.dart` (`3/3` passed with `--dart-define=USE_MOCK=true`).
+- Files changed: `lib/features/sadhana/presentation/sadhana_analytics_screen.dart`, `lib/features/sadhana/data/mock_sadhana_analytics_repository.dart`, `docs/APP_CHANGES.md`.
 
 ### APP-015 - Fix tab-switch red-screen crash and add friendly error fallback   (2026-12-30)
 - What changed: Replaced synchronous `setState` inside `AdaptiveAppShell`'s `NotificationListener<ScrollNotification>` with a `ValueNotifier<bool>` updated via `SchedulerBinding.instance.addPostFrameCallback`, scoping rebuilds strictly to the `AppBar` via `ValueListenableBuilder<bool>`. Added a calm, plain-English `ErrorWidget.builder` fallback in `main.dart` replacing Flutter's red assertion screen.

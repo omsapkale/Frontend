@@ -49,6 +49,8 @@ class SadhanaAnalyticsScreen extends ConsumerStatefulWidget {
 class _SadhanaAnalyticsScreenState
     extends ConsumerState<SadhanaAnalyticsScreen> {
   AnalyticsPeriod _period = AnalyticsPeriod.oneMonth;
+  AnalyticsPeriod _activityPeriod = AnalyticsPeriod.oneMonth;
+  List<ActivityAnalyticsRow>? _activityRowsOverride;
   String? _selectedSliceId;
   bool _showHeatmap = false;
   _ActivitySort _activitySort = _ActivitySort.highest;
@@ -100,8 +102,34 @@ class _SadhanaAnalyticsScreenState
 
   void _changePeriod(AnalyticsPeriod next) {
     if (next == _period) return;
-    setState(() => _period = next);
+    setState(() {
+      _period = next;
+      _activityPeriod = next;
+      _activityRowsOverride = null;
+    });
     _load();
+  }
+
+  Future<void> _changeActivityPeriod(AnalyticsPeriod next) async {
+    if (next == _activityPeriod) return;
+    setState(() => _activityPeriod = next);
+    final groupName =
+        widget.devoteeGroupName ?? ref.read(currentSadhanaGroupNameProvider);
+    final repo = ref.read(sadhanaAnalyticsRepositoryProvider);
+    final result = widget.devoteeId != null
+        ? await repo.fetchDevoteeAnalytics(
+            devoteeId: widget.devoteeId!,
+            period: next,
+            groupName: groupName,
+          )
+        : await repo.fetchAnalytics(
+            period: next,
+            groupName: groupName,
+          );
+    if (!mounted || _activityPeriod != next) return;
+    if (result case SadhanaSuccess(:final value)) {
+      setState(() => _activityRowsOverride = value.activities);
+    }
   }
 
   List<ActivityAnalyticsRow> _sortedActivities(List<ActivityAnalyticsRow> rows) {
@@ -564,23 +592,36 @@ class _SadhanaAnalyticsScreenState
                     ),
                     const SizedBox(height: AppSpacing.md),
                     Text('Activity Performance', style: textTheme.titleMedium),
-                    const SizedBox(height: AppSpacing.xs),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          _sortChip('Highest', _ActivitySort.highest),
-                          _sortChip('Lowest', _ActivitySort.lowest),
-                          _sortChip('Improved', _ActivitySort.improved),
-                          _sortChip(
-                            'Least consistent',
-                            _ActivitySort.leastConsistent,
-                          ),
-                        ],
+                    const SizedBox(height: 2),
+                    Text(
+                      '${_activityPeriod.label} · tap an activity for details',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
                       ),
                     ),
+                    const SizedBox(height: AppSpacing.xs),
+                    AppSlidingPillTabs<AnalyticsPeriod>(
+                      values: AnalyticsPeriod.values,
+                      selected: _activityPeriod,
+                      labelBuilder: (p) => p.shortLabel,
+                      onSelected: _changeActivityPeriod,
+                    ),
+                    const SizedBox(height: AppSpacing.xs),
+                    AppSlidingPillTabs<_ActivitySort>(
+                      values: _ActivitySort.values,
+                      selected: _activitySort,
+                      labelBuilder: (s) => switch (s) {
+                        _ActivitySort.highest => 'Highest',
+                        _ActivitySort.lowest => 'Lowest',
+                        _ActivitySort.improved => 'Improved',
+                        _ActivitySort.leastConsistent => 'Irregular',
+                      },
+                      onSelected: (v) => setState(() => _activitySort = v),
+                    ),
                     const SizedBox(height: AppSpacing.sm),
-                    ..._sortedActivities(snapshot.activities).map(
+                    ..._sortedActivities(
+                      _activityRowsOverride ?? snapshot.activities,
+                    ).map(
                       (row) => Column(
                         children: [
                           _ActivityRowTile(
@@ -638,17 +679,6 @@ class _SadhanaAnalyticsScreenState
         ],
       ),
       body: body,
-    );
-  }
-
-  Widget _sortChip(String label, _ActivitySort value) {
-    return Padding(
-      padding: const EdgeInsets.only(right: AppSpacing.xs),
-      child: ChoiceChip(
-        label: Text(label),
-        selected: _activitySort == value,
-        onSelected: (_) => setState(() => _activitySort = value),
-      ),
     );
   }
 }

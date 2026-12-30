@@ -2,12 +2,21 @@
 
 | ID | Date | Area | Type | Contract impact | Flutter impact | Status |
 |---|---|---|---|---|---|---|
+| APP-013 | 2026-12-30 | Theme & Artwork | feat | NONE | REQUIRED | Unreleased |
 | APP-012 | 2026-12-30 | Theme & UX | feat | NONE | REQUIRED | Unreleased |
 | APP-011 | 2026-12-30 | Comeback | feat | ADDITIVE | REQUIRED | Unreleased |
 | APP-004 | 2026-12-28 | Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-003 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
 | APP-002 | 2026-12-28 | Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-001 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
+
+### APP-013 - Integrate 4 spiritual artwork images and sunrise splash overlay   (2026-12-30)
+- What changed: Added all 4 user-supplied devotional images to `assets/images/` (`spiritual_splash.jpg`, `spiritual_home_hero.jpg`, `spiritual_welcome_back.jpg`, `spiritual_seva_header.jpg`), added an optional `alignment` parameter on `SpiritualHeroBackdrop`, wired the hero banners onto `SadhanaAnalyticsScreen`, `SevaHomeScreen`, and `WelcomeBackScreen`, and added a cancellable 1.6s fading splash overlay in `main.dart` (`showSplash: true` strictly in `main()`).
+- Why: Replace gradient placeholders with authentic ISKCON devotional artwork.
+- Endpoints used: None.
+- Screens affected: App launch splash, `SadhanaAnalyticsScreen`, `SevaHomeScreen`, `WelcomeBackScreen`.
+- Tests added or changed: Full suite `131/131` passed with `--dart-define=USE_MOCK=true`.
+- Files changed: `assets/images/spiritual_splash.jpg`, `assets/images/spiritual_home_hero.jpg`, `assets/images/spiritual_welcome_back.jpg`, `assets/images/spiritual_seva_header.jpg`, `lib/core/theme/spiritual_artwork.dart`, `lib/features/comeback/presentation/welcome_back_screen.dart`, `lib/features/sadhana/presentation/sadhana_analytics_screen.dart`, `lib/features/seva/presentation/seva_home_screen.dart`, `lib/main.dart`, `docs/APP_CHANGES.md`.
 
 ### APP-012 - Kathā Sindhu dual spiritual theme, artwork placeholders, and per-screen Tour   (2026-12-30)
 - What changed: Updated `AppPalette` to a serene Kathā Sindhu-inspired dual palette (*Kathā Night* deep midnight indigo `#07111F` + luminous gold `#F2B84B` dark mode, and *Morning Sky* misty blue `#F2F6FB` + peacock indigo `#1A4F7A` + temple gold light mode). Added `SpiritualArtworkSlot` + `SpiritualHeroBackdrop` gradient placeholders for dropping in future photos without touching screens, added a one-tap sun/moon Dark/Light toggle inside the Profile header card, and added a contextual skippable per-screen Tour (`?` icon right next to the notification bell in `AdaptiveAppShell`).

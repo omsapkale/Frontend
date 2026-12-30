@@ -9,6 +9,7 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/session/session_controller.dart';
 import '../../../core/session/session_models.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/spiritual_artwork.dart';
 import '../../../core/utils/date_time_utils.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../core/utils/server_clock.dart';
@@ -119,6 +120,15 @@ class _SevaHomeScreenState extends ConsumerState<SevaHomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(AppRadius.cardLg),
+                child: const SpiritualHeroBackdrop(
+                  slot: SpiritualArtworkSlot.sevaHeader,
+                  height: 145,
+                  alignment: Alignment(0, -0.35),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
               if (isPreacher) ...[
                 const SevaStatusBanner(
                   chipLabel: 'Roster Monitoring (Read-Only)',

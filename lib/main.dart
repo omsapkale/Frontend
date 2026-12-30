@@ -36,11 +36,16 @@ Future<void> main() async {
     return false;
   };
 
-  runApp(const ProviderScope(child: SadhnaTrackerApp()));
+  runApp(
+    const ProviderScope(child: SadhnaTrackerApp(showSplash: true)),
+  );
 }
 
 class SadhnaTrackerApp extends ConsumerWidget {
-  const SadhnaTrackerApp({super.key});
+  const SadhnaTrackerApp({super.key, this.showSplash = false});
+
+  /// Shows the brief spiritual sunrise splash overlay on real app launch.
+  final bool showSplash;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -81,6 +86,74 @@ class SadhnaTrackerApp extends ConsumerWidget {
       darkTheme: AppTheme.dark,
       themeMode: themeMode,
       routerConfig: router,
+      builder: showSplash
+          ? (context, child) => _SpiritualSplashOverlay(
+                child: child ?? const SizedBox.shrink(),
+              )
+          : null,
+    );
+  }
+}
+
+/// Shows the serene Prabhupāda sunrise painting briefly on app open,
+/// fading smoothly into the active screen without blocking navigation.
+class _SpiritualSplashOverlay extends StatefulWidget {
+  const _SpiritualSplashOverlay({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_SpiritualSplashOverlay> createState() =>
+      _SpiritualSplashOverlayState();
+}
+
+class _SpiritualSplashOverlayState extends State<_SpiritualSplashOverlay> {
+  bool _visible = true;
+  bool _dismissed = false;
+  Timer? _fadeTimer;
+  Timer? _removeTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _fadeTimer = Timer(const Duration(milliseconds: 1600), () {
+      if (!mounted) return;
+      setState(() => _visible = false);
+      _removeTimer = Timer(const Duration(milliseconds: 550), () {
+        if (mounted) setState(() => _dismissed = true);
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _fadeTimer?.cancel();
+    _removeTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        widget.child,
+        if (!_dismissed)
+          Positioned.fill(
+            child: IgnorePointer(
+              ignoring: !_visible,
+              child: AnimatedOpacity(
+                opacity: _visible ? 1.0 : 0.0,
+                duration: const Duration(milliseconds: 500),
+                curve: Curves.easeOut,
+                child: Image.asset(
+                  'assets/images/spiritual_splash.jpg',
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                ),
+              ),
+            ),
+          ),
+      ],
     );
   }
 }

@@ -85,27 +85,13 @@ class _WelcomeBackScreenState extends ConsumerState<WelcomeBackScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Subtle devotional hero backdrop (swap photo via SpiritualArtworkSlot.welcomeBack)
+              // Devotional hero artwork (Krishna embracing His friend)
               ClipRRect(
                 borderRadius: BorderRadius.circular(AppRadius.cardLg),
-                child: SpiritualHeroBackdrop(
+                child: const SpiritualHeroBackdrop(
                   slot: SpiritualArtworkSlot.welcomeBack,
-                  height: 120,
-                  child: Center(
-                    child: Container(
-                      width: 72,
-                      height: 72,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: colorScheme.surface.withValues(alpha: 0.72),
-                      ),
-                      child: Icon(
-                        Icons.self_improvement_rounded,
-                        size: 38,
-                        color: colorScheme.primary,
-                      ),
-                    ),
-                  ),
+                  height: 190,
+                  alignment: Alignment(0, -0.15),
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),

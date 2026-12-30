@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/constants/app_tokens.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/spiritual_artwork.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../comeback/data/comeback_repository.dart';
@@ -144,6 +145,17 @@ class _SadhanaAnalyticsScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (widget.devoteeId == null) ...[
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(AppRadius.cardLg),
+                    child: const SpiritualHeroBackdrop(
+                      slot: SpiritualArtworkSlot.homeHero,
+                      height: 150,
+                      alignment: Alignment(0, -0.35),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                ],
                 // Period selector row (+ compact History & Report shortcuts when embedded in Sadhana tab)
                 Row(
                   children: [

@@ -22,11 +22,13 @@ class SpiritualHeroBackdrop extends StatelessWidget {
     super.key,
     required this.slot,
     this.height = 160,
+    this.alignment = Alignment.center,
     this.child,
   });
 
   final SpiritualArtworkSlot slot;
   final double height;
+  final Alignment alignment;
   final Widget? child;
 
   @override
@@ -86,6 +88,7 @@ class SpiritualHeroBackdrop extends StatelessWidget {
           Image.asset(
             slot.assetPath,
             fit: BoxFit.cover,
+            alignment: alignment,
             errorBuilder: (_, _, _) => const SizedBox.shrink(),
           ),
           // Bottom fade scrim so foreground content always reads cleanly

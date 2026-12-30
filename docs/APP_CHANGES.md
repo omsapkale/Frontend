@@ -2,6 +2,7 @@
 
 | ID | Date | Area | Type | Contract impact | Flutter impact | Status |
 |---|---|---|---|---|---|---|
+| APP-017 | 2026-12-30 | Analytics | feat | NONE | REQUIRED | Unreleased |
 | APP-016 | 2026-12-30 | Analytics | feat | NONE | REQUIRED | Unreleased |
 | APP-015 | 2026-12-30 | Shell & Error Handling | fix | NONE | REQUIRED | Unreleased |
 | APP-014 | 2026-12-30 | UI Polish | feat | NONE | REQUIRED | Unreleased |
@@ -12,6 +13,14 @@
 | APP-003 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
 | APP-002 | 2026-12-28 | Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-001 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
+
+### APP-017 - Capsule gradient bars and single-line labels in Weekly Performance   (2026-12-30)
+- What changed: Upgraded `WeeklyPerformanceBarChart` to match the sleek rounded capsule-gradient style used in category analysis (sky-blue gradient for locked weeks, warm gold gradient for current `Now` week, soft pill track, and baseline hairline). Added horizontal scrolling with fixed `40 dp` column width when showing >6 weeks and `maxLines: 1, softWrap: false` so `W10`, `W11`, and `Now` never wrap onto two lines.
+- Why: Keep all bar charts visually cohesive and prevent multi-character week labels from wrapping.
+- Endpoints used: None.
+- Screens affected: `SadhanaAnalyticsScreen` (`Weekly Performance` chart).
+- Tests added or changed: Verified `test/features/sadhana/sadhana_analytics_test.dart` (`3/3` passed with `--dart-define=USE_MOCK=true`).
+- Files changed: `lib/features/sadhana/presentation/widgets/sadhana_analytics_charts.dart`, `docs/APP_CHANGES.md`.
 
 ### APP-016 - Independent Activity Performance period tabs and dynamic mock values   (2026-12-30)
 - What changed: Added an independent `AppSlidingPillTabs<AnalyticsPeriod>` (`1W | 1M | 3M | 6M`) and `AppSlidingPillTabs<_ActivitySort>` (`Highest | Lowest | Improved | Irregular`) with a clear active-period subtitle inside the `Activity Performance` section of `SadhanaAnalyticsScreen`. Updated `MockSadhanaAnalyticsRepository` so activity values, labels (`avg`, `min/wk`, `hrs/wk`, `days`, `weeks`), target progress, and distributions scale dynamically with the selected period.

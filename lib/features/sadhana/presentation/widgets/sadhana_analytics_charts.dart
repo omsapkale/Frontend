@@ -374,65 +374,107 @@ class WeeklyScoreBarChart extends StatelessWidget {
     final accents = context.accentColors;
     final colorScheme = context.colorScheme;
     final textTheme = context.textTheme;
+    final useScroll = weeks.length > 6;
 
-    return SizedBox(
-      height: 156,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: weeks.map((w) {
-          final barColor = w.locked ? accents.blue.foreground : accents.yellow.foreground;
-          final heightFactor = (w.finalPercent / 100.0).clamp(0.08, 1.0);
-          return Expanded(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 3),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  Text(
-                    '${w.finalPercent.round()}',
-                    style: textTheme.labelSmall?.copyWith(
-                      fontSize: 9.5,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
+    Widget buildColumn(WeeklyScorePoint w) {
+      final isNow = !w.locked;
+      final heightFactor = (w.finalPercent / 100.0).clamp(0.08, 1.0);
+      final topGrad = isNow ? const Color(0xFFF2B84B) : const Color(0xFF8ACBFF);
+      final botGrad = isNow ? const Color(0xFFFFE7A8) : const Color(0xFFE0F2FF);
+      final labelColor = isNow
+          ? accents.yellow.foreground
+          : colorScheme.onSurfaceVariant;
+
+      final col = Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            Text(
+              '${w.finalPercent.round()}',
+              maxLines: 1,
+              softWrap: false,
+              style: textTheme.labelSmall?.copyWith(
+                fontSize: 10.5,
+                fontWeight: isNow ? FontWeight.w700 : FontWeight.w500,
+                color: isNow
+                    ? colorScheme.onSurface
+                    : colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Expanded(
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: Container(
+                  width: 14,
+                  height: double.infinity,
+                  decoration: BoxDecoration(
+                    color: colorScheme.surfaceContainerHighest
+                        .withValues(alpha: 0.55),
+                    borderRadius: BorderRadius.circular(999),
                   ),
-                  const SizedBox(height: 4),
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.bottomCenter,
-                      child: FractionallySizedBox(
-                        heightFactor: heightFactor,
-                        child: Container(
-                          width: double.infinity,
-                          decoration: BoxDecoration(
-                            color: w.locked
-                                ? barColor.withValues(alpha: 0.85)
-                                : barColor.withValues(alpha: 0.45),
-                            borderRadius: const BorderRadius.vertical(
-                              top: Radius.circular(6),
-                            ),
-                            border: w.locked
-                                ? null
-                                : Border.all(color: barColor, width: 1.2),
+                  child: Align(
+                    alignment: Alignment.bottomCenter,
+                    child: FractionallySizedBox(
+                      heightFactor: heightFactor,
+                      child: Container(
+                        width: 14,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(999),
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [topGrad, botGrad],
                           ),
                         ),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    w.locked ? w.label : 'Now',
-                    style: textTheme.labelSmall?.copyWith(
-                      fontSize: 10,
-                      fontWeight: w.locked ? FontWeight.w500 : FontWeight.w700,
-                      color: w.locked ? colorScheme.onSurfaceVariant : barColor,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
-          );
-        }).toList(),
-      ),
+            const SizedBox(height: 8),
+            Divider(
+              height: 1,
+              thickness: 0.6,
+              color: colorScheme.outlineVariant,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              isNow ? 'Now' : w.label,
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.visible,
+              style: textTheme.labelSmall?.copyWith(
+                fontSize: 10.5,
+                fontWeight: isNow ? FontWeight.w700 : FontWeight.w500,
+                color: labelColor,
+              ),
+            ),
+          ],
+        ),
+      );
+
+      if (useScroll) {
+        return SizedBox(width: 40, child: col);
+      }
+      return Expanded(child: col);
+    }
+
+    final row = Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: weeks.map(buildColumn).toList(),
+    );
+
+    return SizedBox(
+      height: 168,
+      child: useScroll
+          ? SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: row,
+            )
+          : row,
     );
   }
 }

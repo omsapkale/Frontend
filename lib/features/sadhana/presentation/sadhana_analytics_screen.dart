@@ -7,6 +7,8 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../../comeback/data/comeback_repository.dart';
+import '../../comeback/presentation/comeback_journey_card.dart';
 import '../data/sadhana_analytics_repository.dart';
 import '../domain/sadhana_analytics_models.dart';
 import '../domain/sadhana_models.dart';
@@ -218,6 +220,20 @@ class _SadhanaAnalyticsScreenState
                     ],
                   ),
                   const SizedBox(height: AppSpacing.xs),
+                  if (widget.devoteeId == null)
+                    Consumer(
+                      builder: (context, ref, _) {
+                        final comeback =
+                            ref.watch(comebackStatusControllerProvider).asData?.value;
+                        if (comeback == null || !comeback.isInProgress) {
+                          return const SizedBox.shrink();
+                        }
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: AppSpacing.bentoGap),
+                          child: ComebackJourneyCard(data: comeback),
+                        );
+                      },
+                    ),
                   // Centerpiece: Rotatable Haptic 9-Slice Balance Wheel
                   AppBentoCard(
                     radius: AppRadius.cardLg,

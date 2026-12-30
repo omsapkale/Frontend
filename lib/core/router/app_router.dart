@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/auth/presentation/login_screen.dart';
+import '../../features/comeback/presentation/welcome_back_screen.dart';
 import '../../features/im/presentation/im_dashboard_screen.dart';
 import '../../features/leaderboards/presentation/leaderboards_screen.dart';
 import '../../features/notifications/presentation/notifications_screen.dart';
@@ -282,6 +283,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             devoteeName: state.uri.queryParameters['devoteeName'],
             devoteeGroupName: state.uri.queryParameters['groupName'],
           ),
+        ),
+      ),
+      GoRoute(
+        name: AppRoutes.comebackWelcomeName,
+        path: AppRoutes.comebackWelcomePath,
+        parentNavigatorKey: _rootNavigatorKey,
+        pageBuilder: (context, state) => _fadePage(
+          context: context,
+          state: state,
+          child: const WelcomeBackScreen(),
         ),
       ),
       GoRoute(

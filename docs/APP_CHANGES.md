@@ -2,10 +2,19 @@
 
 | ID | Date | Area | Type | Contract impact | Flutter impact | Status |
 |---|---|---|---|---|---|---|
+| APP-011 | 2026-12-30 | Comeback | feat | ADDITIVE | REQUIRED | Unreleased |
 | APP-004 | 2026-12-28 | Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-003 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
 | APP-002 | 2026-12-28 | Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-001 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
+
+### APP-011 - Comeback Mechanism Welcome Back screen and Journey card   (2026-12-30)
+- What changed: Added the Flutter Comeback Mechanism module (`ComebackStatusData`, `ComebackStartMode`, `ComebackRepository` with mock and Dio implementations, `WelcomeBackScreen`, and `ComebackJourneyCard`), wired `/comeback/welcome` in the router, and rendered `ComebackJourneyCard` on the devotee's `SadhanaAnalyticsScreen` while a 7-day comeback journey is in progress. All copy is compassionate with zero red/warning indicators, preserves historical stats, creates no backlog, and uses scripture reference citations only (`BG 2.40`, `BG 6.40`, `BG 9.31`, `NOI 3`, `SB 1.2.6`).
+- Why: Make returning after inactivity welcoming and simple without changing existing scoring, locking, partial-save, streak, or leaderboard rules.
+- Endpoints used: `GET /comeback/status`, `POST /comeback/welcome-shown`, `POST /comeback/welcome-dismissed`, `POST /comeback/start`.
+- Screens affected: `WelcomeBackScreen` (`/comeback/welcome`), `SadhanaAnalyticsScreen`.
+- Tests added or changed: `test/features/comeback/comeback_test.dart` (`4/4` passed; full suite `128/128` passed with `--dart-define=USE_MOCK=true`).
+- Files changed: `lib/features/comeback/domain/comeback_models.dart`, `lib/features/comeback/data/comeback_repository.dart`, `lib/features/comeback/presentation/welcome_back_screen.dart`, `lib/features/comeback/presentation/comeback_journey_card.dart`, `lib/core/router/app_routes.dart`, `lib/core/router/app_router.dart`, `lib/features/sadhana/presentation/sadhana_analytics_screen.dart`, `test/features/comeback/comeback_test.dart`, `docs/APP_CHANGES.md`.
 
 ### APP-004 - Directional slide transition and haptic tick for Roster day swipe   (2026-12-28)
 - What changed: Added a directional `SlideTransition` + `FadeTransition` (260ms, `easeOutCubic`/`easeInCubic`) clipped inside `ClipRect` when switching days in the Seva Roster, sliding left/right according to travel direction, plus `HapticFeedback.selectionClick()`.

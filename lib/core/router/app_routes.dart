@@ -74,6 +74,9 @@ abstract final class AppRoutes {
   static const String spiritualNotificationDetailPath =
       '/notifications/spiritual/:id';
 
+  static const String comebackWelcomeName = 'comeback-welcome';
+  static const String comebackWelcomePath = '/comeback/welcome';
+
   // Branch indices matching StatefulShellRoute.indexedStack order.
   static const int branchSadhana = 0;
   static const int branchSeva = 1;

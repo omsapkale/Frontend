@@ -295,30 +295,12 @@ class _LeaderboardFiltersCard extends StatelessWidget {
                     style: context.textTheme.bodySmall,
                   );
                 }
-                return Wrap(
-                  spacing: AppSpacing.xs,
-                  runSpacing: AppSpacing.xs,
-                  children: [
-                    for (final group in groups)
-                      Builder(
-                        builder: (context) {
-                          final groupAccent =
-                              context.accentColors.forGroup(group.name);
-                          final isSelected = activeGroupId == group.id;
-                          return FilterChip(
-                            label: Text(group.name),
-                            selected: isSelected,
-                            selectedColor: groupAccent.tint,
-                            side: BorderSide(
-                              color: isSelected
-                                  ? groupAccent.foreground
-                                  : context.colorScheme.outlineVariant,
-                            ),
-                            onSelected: (_) => onGroupChanged(group.id),
-                          );
-                        },
-                      ),
-                  ],
+                return AppSlidingPillTabs<String>(
+                  values: groups.map((g) => g.id).toList(),
+                  selected: activeGroupId ?? groups.first.id,
+                  labelBuilder: (id) =>
+                      groups.firstWhere((g) => g.id == id).name,
+                  onSelected: onGroupChanged,
                 );
               },
               loading: () => const AppLoadingSkeleton(
@@ -356,22 +338,6 @@ class _LeaderboardFiltersCard extends StatelessWidget {
               ),
             ],
           ),
-          if (isPreacher) ...[
-            const SizedBox(height: AppSpacing.xs),
-            SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                'Show Full Rankings',
-                style: context.textTheme.bodyMedium,
-              ),
-              subtitle: Text(
-                'Preacher monitoring scope (off shows Top 5 + ties)',
-                style: context.textTheme.bodySmall,
-              ),
-              value: state.showFullRankings,
-              onChanged: onToggleFull,
-            ),
-          ],
         ],
       ),
     );

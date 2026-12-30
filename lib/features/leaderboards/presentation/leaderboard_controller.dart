@@ -120,13 +120,14 @@ class LeaderboardController extends Notifier<LeaderboardState> {
     final monthStart = DateTime(todayIst.year, todayIst.month, 1);
 
     // Watch session changes so role/user switches reset leaderboard state cleanly.
-    ref.watch(currentUserProvider);
+    final currentUser = ref.watch(currentUserProvider);
 
     Future<void>.microtask(() => load(alsoLoadMySummary: true));
 
     return LeaderboardState(
       weekStartDate: lastCompletedWeek,
       monthDate: monthStart,
+      showFullRankings: currentUser?.isPreacher ?? false,
     );
   }
 

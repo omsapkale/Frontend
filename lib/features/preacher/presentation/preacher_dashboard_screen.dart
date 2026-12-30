@@ -10,6 +10,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_time_utils.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../shared/models/decision_request.dart';
+import '../../../shared/widgets/app_sliding_pill_tabs.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../centre_transfer/presentation/centre_transfer_pending_section.dart';
 import '../../counsellor/presentation/counsellor_change_pending_section.dart';
@@ -188,25 +189,11 @@ class _PreacherSectionSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: AppSpacing.xs,
-      runSpacing: AppSpacing.xs,
-      children: [
-        for (final section in PreacherSection.values)
-          ChoiceChip(
-            label: Text(section.label),
-            selected: selected == section,
-            onSelected: (_) => onSelected(section),
-            avatar: Icon(
-              switch (section) {
-                PreacherSection.monitoring => Icons.groups_outlined,
-                PreacherSection.registrations => Icons.how_to_reg_outlined,
-                PreacherSection.requests => Icons.pending_actions_outlined,
-              },
-              size: 18,
-            ),
-          ),
-      ],
+    return AppSlidingPillTabs<PreacherSection>(
+      values: PreacherSection.values,
+      selected: selected,
+      labelBuilder: (s) => s.label,
+      onSelected: onSelected,
     );
   }
 }
@@ -245,17 +232,16 @@ class _MonitoringSectionState extends ConsumerState<_MonitoringSection> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Wrap(
-          spacing: AppSpacing.xs,
-          runSpacing: AppSpacing.xs,
-          children: [
-            for (final filter in MonitoringFilter.values)
-              ChoiceChip(
-                label: Text(filter.label),
-                selected: state.monitoringFilter == filter,
-                onSelected: (_) => controller.selectMonitoringFilter(filter),
-              ),
-          ],
+        AppSlidingPillTabs<MonitoringFilter>(
+          values: MonitoringFilter.values,
+          selected: state.monitoringFilter,
+          labelBuilder: (f) => switch (f) {
+            MonitoringFilter.all => 'All',
+            MonitoringFilter.counselees => 'Counselees',
+            MonitoringFilter.residents => 'Residents',
+            MonitoringFilter.both => 'Both',
+          },
+          onSelected: controller.selectMonitoringFilter,
         ),
         const SizedBox(height: AppSpacing.xs),
         TextField(
@@ -286,24 +272,14 @@ class _MonitoringSectionState extends ConsumerState<_MonitoringSection> {
               ? const SizedBox.shrink()
               : Padding(
                   padding: const EdgeInsets.only(top: AppSpacing.xs),
-                  child: Wrap(
-                    spacing: AppSpacing.xs,
-                    runSpacing: AppSpacing.xs,
-                    children: [
-                      FilterChip(
-                        label: const Text('All groups'),
-                        selected: state.selectedGroupId == null,
-                        onSelected: (_) => controller.selectGroupFilter(null),
-                      ),
-                      for (final g in groups)
-                        FilterChip(
-                          label: Text(g.name),
-                          selected: state.selectedGroupId == g.id,
-                          onSelected: (_) => controller.selectGroupFilter(
-                            state.selectedGroupId == g.id ? null : g.id,
-                          ),
-                        ),
-                    ],
+                  child: AppSlidingPillTabs<String>(
+                    values: ['__all__', ...groups.map((g) => g.id)],
+                    selected: state.selectedGroupId ?? '__all__',
+                    labelBuilder: (id) => id == '__all__'
+                        ? 'All'
+                        : groups.firstWhere((g) => g.id == id).name,
+                    onSelected: (id) => controller
+                        .selectGroupFilter(id == '__all__' ? null : id),
                   ),
                 ),
           loading: () => const SizedBox.shrink(),

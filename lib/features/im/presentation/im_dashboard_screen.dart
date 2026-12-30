@@ -9,6 +9,7 @@ import '../../../core/utils/date_time_utils.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../core/utils/server_clock.dart';
 import '../../../shared/models/decision_request.dart';
+import '../../../shared/widgets/app_sliding_pill_tabs.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../seva/domain/seva_models.dart';
 import '../data/im_dtos.dart';
@@ -191,17 +192,17 @@ class _ImSectionSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: AppSpacing.xs,
-      runSpacing: AppSpacing.xs,
-      children: [
-        for (final section in ImSection.values)
-          ChoiceChip(
-            label: Text(section.label),
-            selected: selected == section,
-            onSelected: (_) => onSelected(section),
-          ),
-      ],
+    return AppSlidingPillTabs<ImSection>(
+      values: ImSection.values,
+      selected: selected,
+      labelBuilder: (s) => switch (s) {
+        ImSection.completions => 'Verify',
+        ImSection.shortages => 'Short',
+        ImSection.catalogue => 'Sevas',
+        ImSection.assign => 'Assign',
+        ImSection.appointment => 'IM',
+      },
+      onSelected: onSelected,
     );
   }
 }
@@ -301,70 +302,117 @@ class _ImCompletionsSection extends ConsumerWidget {
               SevaVerificationStatus.notReported => AppStatusTone.neutral,
             };
 
-            return AppBentoCard(
-              radius: AppRadius.cardSm,
+            final matchedAssignment = state.assignments
+                .where((a) => a.id == c.assignmentId)
+                .firstOrNull;
+            final devoteeName = matchedAssignment?.devoteeName ?? 'Devotee';
+            final sevaName = matchedAssignment?.sevaName ?? 'Seva Report';
+
+            return Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.sm,
+                vertical: 10,
+              ),
+              decoration: BoxDecoration(
+                color: context.colorScheme.surface,
+                borderRadius: BorderRadius.circular(AppRadius.cardSm),
+                border: Border.all(
+                  color: context.colorScheme.outlineVariant,
+                  width: 0.7,
+                ),
+              ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    spacing: AppSpacing.xs,
-                    runSpacing: AppSpacing.xxs,
+                  Row(
                     children: [
-                      Text(
-                        AppDateTimeUtils.formatDateTimeIst(c.reportedAt),
-                        style: context.textTheme.bodySmall,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              sevaName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            Text(
+                              '$devoteeName · ${AppDateTimeUtils.formatDateTimeIst(c.reportedAt)}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.textTheme.bodySmall?.copyWith(
+                                color: context.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
+                      const SizedBox(width: AppSpacing.xs),
                       AppStatusChip(
-                        label: c.verificationStatus.label,
+                        label: isAwaiting ? 'Pending' : c.verificationStatus.label,
                         tone: tone,
-                        icon: Icons.fact_check_outlined,
                       ),
                     ],
                   ),
                   if (c.remarks != null && c.remarks!.trim().isNotEmpty) ...[
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(c.remarks!, style: context.textTheme.bodyMedium),
+                    const SizedBox(height: 6),
+                    Text(
+                      c.remarks!,
+                      style: context.textTheme.bodySmall,
+                    ),
                   ],
                   if (c.rejectionReason != null &&
                       c.rejectionReason!.trim().isNotEmpty) ...[
-                    const SizedBox(height: AppSpacing.xs),
+                    const SizedBox(height: 4),
                     Text(
-                      'Rejection reason: ${c.rejectionReason!}',
+                      'Rejected: ${c.rejectionReason!}',
                       style: context.textTheme.bodySmall?.copyWith(
                         color: context.colorScheme.error,
                       ),
                     ),
                   ],
                   if (isAwaiting) ...[
-                    const SizedBox(height: AppSpacing.sm),
-                    Wrap(
-                      spacing: AppSpacing.xs,
-                      runSpacing: AppSpacing.xs,
+                    const SizedBox(height: 8),
+                    Row(
                       children: [
-                        AppPrimaryButton(
-                          label: 'Verify',
-                          icon: Icons.check_circle_outline,
-                          onPressed: state.isMutating
-                              ? null
-                              : () => _decide(
-                                    context,
-                                    ref,
-                                    c,
-                                    DecisionAction.approve,
-                                  ),
+                        Expanded(
+                          child: FilledButton.icon(
+                            onPressed: state.isMutating
+                                ? null
+                                : () => _decide(
+                                      context,
+                                      ref,
+                                      c,
+                                      DecisionAction.approve,
+                                    ),
+                            icon: const Icon(Icons.check_rounded, size: 16),
+                            label: const Text('Verify'),
+                            style: FilledButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                            ),
+                          ),
                         ),
-                        AppSecondaryButton(
-                          label: 'Reject',
-                          icon: Icons.cancel_outlined,
-                          onPressed: state.isMutating
-                              ? null
-                              : () => _decide(
-                                    context,
-                                    ref,
-                                    c,
-                                    DecisionAction.reject,
-                                  ),
+                        const SizedBox(width: AppSpacing.xs),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: state.isMutating
+                                ? null
+                                : () => _decide(
+                                      context,
+                                      ref,
+                                      c,
+                                      DecisionAction.reject,
+                                    ),
+                            icon: const Icon(Icons.close_rounded, size: 16),
+                            label: const Text('Reject'),
+                            style: OutlinedButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                            ),
+                          ),
                         ),
                       ],
                     ),

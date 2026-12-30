@@ -164,7 +164,7 @@ void main() {
         expect(find.text('Shravan Pr'), findsOneWidget);
 
         // Switch to Registrations tab and verify Proposed Preacher Onboarding.
-        final registrationsChip = find.widgetWithText(ChoiceChip, 'Registrations');
+        final registrationsChip = find.widgetWithText(InkWell, 'Registrations');
         await tester.ensureVisible(registrationsChip);
         await tester.pumpAndSettle();
         await tester.tap(registrationsChip);
@@ -189,7 +189,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Switch to Requests tab.
-        final requestsChip = find.widgetWithText(ChoiceChip, 'Requests');
+        final requestsChip = find.widgetWithText(InkWell, 'Requests');
         await tester.ensureVisible(requestsChip);
         await tester.pumpAndSettle();
         await tester.tap(requestsChip);

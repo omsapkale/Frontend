@@ -2,6 +2,7 @@
 
 | ID | Date | Area | Type | Contract impact | Flutter impact | Status |
 |---|---|---|---|---|---|---|
+| APP-021 | 2026-12-30 | Preacher, Ranks & IM | feat | NONE | REQUIRED | Unreleased |
 | APP-020 | 2026-12-30 | Sadhana | feat | NONE | REQUIRED | Unreleased |
 | APP-019 | 2026-12-30 | Profile | feat | NONE | REQUIRED | Unreleased |
 | APP-018 | 2026-12-30 | Sadhana | feat | NONE | REQUIRED | Unreleased |
@@ -16,6 +17,14 @@
 | APP-003 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
 | APP-002 | 2026-12-28 | Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-001 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
+
+### APP-021 - Sliding pill tabs in Preacher, Ranks, IM and compact completion reports   (2026-12-30)
+- What changed: Applied `AppSlidingPillTabs` across `PreacherDashboardScreen` (`Monitoring | Registrations | Requests`, `All | Counselees | Residents | Both`, `All | <groups>`), `LeaderboardsScreen` group selector, and `ImDashboardScreen` (`Verify | Short | Sevas | Assign | IM`). Removed the `Show Full Rankings` switch and defaulted `showFullRankings = true` for preachers. Redesigned IM Pending Completion Reports into compact rows showing `sevaName`, `devoteeName`, reported timestamp, status chip, and side-by-side `Verify` / `Reject` buttons.
+- Why: Complete `AppSlidingPillTabs` consistency across all roles, show full rankings by default for preachers, and make IM completion reports compact and clear about who reported which seva.
+- Endpoints used: None (matches `SevaCompletion.assignmentId` against `state.assignments`).
+- Screens affected: `PreacherDashboardScreen`, `LeaderboardsScreen`, `ImDashboardScreen`.
+- Tests added or changed: Updated chip finders & removed toggle expectation in `test/leaderboards_test.dart`, `test/preacher_test.dart`, and `test/im_test.dart` (`15/15` passed with `--dart-define=USE_MOCK=true`).
+- Files changed: `lib/features/preacher/presentation/preacher_dashboard_screen.dart`, `lib/features/leaderboards/presentation/leaderboards_screen.dart`, `lib/features/leaderboards/presentation/leaderboard_controller.dart`, `lib/features/im/presentation/im_dashboard_screen.dart`, `test/leaderboards_test.dart`, `test/preacher_test.dart`, `test/im_test.dart`, `docs/APP_CHANGES.md`.
 
 ### APP-020 - Native 1:1 PageView day swipe in Sadhana Log   (2026-12-30)
 - What changed: Replaced `GestureDetector(onHorizontalDragEnd)` + `AnimatedSwitcher` in `SadhanaQuickEntryScreen` with a native `PageView.builder` (`PageScrollPhysics`, capped strictly at Today IST). Days now track the user's finger 1:1 with natural spring momentum, and tapping week strip days or week arrows smoothly animates the `PageController` (`300 ms`, `easeOutCubic`).

@@ -132,17 +132,14 @@ void main() {
       await tester.tap(find.text('Ranks'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Show Full Rankings'), findsOneWidget);
-      expect(find.widgetWithText(FilterChip, 'Nakula'), findsOneWidget);
-      expect(find.widgetWithText(FilterChip, 'Yudhishtir'), findsOneWidget);
+      // Preachers show full scope automatically (no Show Full Rankings toggle).
+      expect(find.text('Show Full Rankings'), findsNothing);
+      expect(find.widgetWithText(InkWell, 'Nakula'), findsOneWidget);
+      expect(find.widgetWithText(InkWell, 'Yudhishtir'), findsOneWidget);
       // Proves groups come from groupRepositoryProvider, not a hardcoded list.
-      expect(find.widgetWithText(FilterChip, 'Sahadeva'), findsOneWidget);
+      expect(find.widgetWithText(InkWell, 'Sahadeva'), findsOneWidget);
 
       await tester.tap(find.text('Combined'));
-      await tester.pumpAndSettle();
-      final fullToggle = find.text('Show Full Rankings');
-      await tester.ensureVisible(fullToggle);
-      await tester.tap(fullToggle);
       await tester.pumpAndSettle();
 
       expect(find.textContaining('Full Scope'), findsOneWidget);

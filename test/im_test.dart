@@ -168,24 +168,24 @@ void main() {
       expect(find.text('Pending Completion Reports'), findsOneWidget);
 
       Future<void> openSection(String label) async {
-        final chip = find.widgetWithText(ChoiceChip, label);
-        await tester.ensureVisible(chip);
+        final tab = find.widgetWithText(InkWell, label);
+        await tester.ensureVisible(tab);
         await tester.pumpAndSettle();
-        await tester.tap(chip);
+        await tester.tap(tab);
         await tester.pumpAndSettle();
       }
 
-      await openSection('Shortages');
+      await openSection('Short');
       expect(find.text('Unfilled Seva Shortages'), findsOneWidget);
 
-      await openSection('Catalogue');
+      await openSection('Sevas');
       expect(find.text('Seva Capacity (Future Dates)'), findsOneWidget);
 
       await openSection('Assign');
       expect(find.text('Assign Devotee to Seva'), findsOneWidget);
       expect(find.text('Released'), findsWidgets);
 
-      await openSection('Appointment');
+      await openSection('IM');
       expect(find.text('Resign as Active IM'), findsOneWidget);
 
       expect(tester.takeException(), isNull);

@@ -9,11 +9,10 @@ import '../../../shared/widgets/widgets.dart';
 import '../data/spiritual_notification_engine.dart';
 import '../domain/spiritual_notification_models.dart';
 
-/// User controls for the Spiritual Encouragement Notification Engine:
-/// - Master enable/disable switch
-/// - Adaptive quiet hours (learns from individual sleep/wake pattern) or manual
-/// - Daily frequency cap (`1`, `2`, `3`)
-/// - Individual toggles for all 7 emotional categories + live Preview buttons
+/// Clean, uncluttered controls for the Spiritual Encouragement Engine.
+///
+/// Most devotees only ever need the master toggle and quiet hours. Individual
+/// topic controls sit tucked inside an optional **Advanced** section.
 class SpiritualNotificationSettingsScreen extends ConsumerWidget {
   const SpiritualNotificationSettingsScreen({super.key});
 
@@ -53,7 +52,7 @@ class SpiritualNotificationSettingsScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Master switch
+              // 1. Single primary toggle
               AppBentoCard(
                 radius: AppRadius.cardLg,
                 accent: prefs.enabled ? accents.purple : null,
@@ -64,7 +63,7 @@ class SpiritualNotificationSettingsScreen extends ConsumerWidget {
                     style: textTheme.titleMedium,
                   ),
                   subtitle: Text(
-                    'Receive gentle, scripture-based encouragement tailored to your Sadhana rhythm. Never guilt-based.',
+                    'Gentle, scripture-inspired push notifications based on your Sadhana rhythm. Never guilt-based.',
                     style: textTheme.bodySmall?.copyWith(
                       color: colorScheme.onSurfaceVariant,
                     ),
@@ -75,18 +74,18 @@ class SpiritualNotificationSettingsScreen extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpacing.md),
 
-              // Timing & Quiet Hours
+              // 2. Quiet hours & frequency
               AppBentoCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Timing & Quiet Hours', style: textTheme.titleMedium),
+                    Text('Quiet Hours & Frequency', style: textTheme.titleMedium),
                     const SizedBox(height: AppSpacing.xs),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
                       title: const Text('Adapt to my Sadhana schedule'),
                       subtitle: Text(
-                        'Automatically respects your usual bedtime and wake-up time.',
+                        'Respects your usual bedtime and wake-up time automatically.',
                         style: textTheme.bodySmall?.copyWith(
                           color: colorScheme.onSurfaceVariant,
                         ),
@@ -111,54 +110,54 @@ class SpiritualNotificationSettingsScreen extends ConsumerWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: AppSecondaryButton(
-                            label: 'Start',
-                            icon: Icons.bedtime_outlined,
-                            onPressed: (!prefs.enabled ||
-                                    prefs.autoAdaptFromActivity)
-                                ? null
-                                : () => _pickTime(
-                                      context,
-                                      hour: prefs.quietHoursStartHour,
-                                      minute: prefs.quietHoursStartMinute,
-                                      onPicked: (h, m) =>
-                                          controller.updatePreferences(
-                                        prefs.copyWith(
-                                          quietHoursStartHour: h,
-                                          quietHoursStartMinute: m,
+                    if (!prefs.autoAdaptFromActivity) ...[
+                      const SizedBox(height: AppSpacing.xs),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: AppSecondaryButton(
+                              label: 'Start',
+                              icon: Icons.bedtime_outlined,
+                              onPressed: !prefs.enabled
+                                  ? null
+                                  : () => _pickTime(
+                                        context,
+                                        hour: prefs.quietHoursStartHour,
+                                        minute: prefs.quietHoursStartMinute,
+                                        onPicked: (h, m) =>
+                                            controller.updatePreferences(
+                                          prefs.copyWith(
+                                            quietHoursStartHour: h,
+                                            quietHoursStartMinute: m,
+                                          ),
                                         ),
                                       ),
-                                    ),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: AppSpacing.xs),
-                        Expanded(
-                          child: AppSecondaryButton(
-                            label: 'End',
-                            icon: Icons.wb_sunny_outlined,
-                            onPressed: (!prefs.enabled ||
-                                    prefs.autoAdaptFromActivity)
-                                ? null
-                                : () => _pickTime(
-                                      context,
-                                      hour: prefs.quietHoursEndHour,
-                                      minute: prefs.quietHoursEndMinute,
-                                      onPicked: (h, m) =>
-                                          controller.updatePreferences(
-                                        prefs.copyWith(
-                                          quietHoursEndHour: h,
-                                          quietHoursEndMinute: m,
+                          const SizedBox(width: AppSpacing.xs),
+                          Expanded(
+                            child: AppSecondaryButton(
+                              label: 'End',
+                              icon: Icons.wb_sunny_outlined,
+                              onPressed: !prefs.enabled
+                                  ? null
+                                  : () => _pickTime(
+                                        context,
+                                        hour: prefs.quietHoursEndHour,
+                                        minute: prefs.quietHoursEndMinute,
+                                        onPicked: (h, m) =>
+                                            controller.updatePreferences(
+                                          prefs.copyWith(
+                                            quietHoursEndHour: h,
+                                            quietHoursEndMinute: m,
+                                          ),
                                         ),
                                       ),
-                                    ),
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: AppSpacing.md),
                     Text('Maximum per day', style: textTheme.bodyMedium),
                     const SizedBox(height: AppSpacing.xs),
@@ -181,69 +180,56 @@ class SpiritualNotificationSettingsScreen extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpacing.md),
 
-              // 7 Category Toggles
-              Text('Encouragement Categories', style: textTheme.titleMedium),
-              const SizedBox(height: AppSpacing.xxs),
-              Text(
-                'Disabling a category prevents any message in that category from being sent.',
-                style: textTheme.bodySmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              ...SpiritualCategory.values.map((cat) {
-                final enabled = prefs.enabledCategories.contains(cat);
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-                  child: AppBentoCard(
-                    radius: AppRadius.cardSm,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.sm,
-                      vertical: AppSpacing.xs,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        SwitchListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(cat.label, style: textTheme.titleSmall),
-                          subtitle: Text(
-                            cat.description,
-                            style: textTheme.bodySmall?.copyWith(
-                              color: colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                          value: prefs.enabled && enabled,
-                          onChanged: prefs.enabled
-                              ? (v) => controller.toggleCategory(cat, v)
-                              : null,
-                        ),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            AppStatusChip(
-                              label: cat.primaryReference,
-                              tone: AppStatusTone.neutral,
-                            ),
-                            TextButton.icon(
-                              icon: const Icon(Icons.visibility_outlined, size: 16),
-                              label: const Text('Preview'),
-                              onPressed: () {
-                                final rec = controller.previewForCategory(cat);
-                                if (rec != null && context.mounted) {
-                                  context.push(
-                                    '/notifications/spiritual/${rec.id}',
-                                  );
-                                }
-                              },
-                            ),
-                          ],
-                        ),
-                      ],
+              // 3. Optional collapsed Advanced section (all 7 ON by default)
+              AppBentoCard(
+                padding: EdgeInsets.zero,
+                child: ExpansionTile(
+                  tilePadding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                    vertical: AppSpacing.xxs,
+                  ),
+                  title: Text('Advanced topics', style: textTheme.titleSmall),
+                  subtitle: Text(
+                    'All 7 topics are enabled automatically. Expand only if you want to mute or preview one.',
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
                     ),
                   ),
-                );
-              }),
+                  children: SpiritualCategory.values.map((cat) {
+                    final enabled = prefs.enabledCategories.contains(cat);
+                    return ListTile(
+                      title: Text(cat.shortLabel, style: textTheme.bodyMedium),
+                      subtitle: Text(
+                        cat.primaryReference,
+                        style: textTheme.labelSmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            tooltip: 'Preview ${cat.shortLabel}',
+                            icon: const Icon(Icons.visibility_outlined, size: 20),
+                            onPressed: () {
+                              final rec = controller.previewForCategory(cat);
+                              if (rec != null && context.mounted) {
+                                context.push('/notifications/spiritual/${rec.id}');
+                              }
+                            },
+                          ),
+                          Switch(
+                            value: prefs.enabled && enabled,
+                            onChanged: prefs.enabled
+                                ? (v) => controller.toggleCategory(cat, v)
+                                : null,
+                          ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
             ],
           ),
         ),

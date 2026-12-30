@@ -11,20 +11,20 @@ import 'package:material_ui/material_ui.dart';
 /// - Category accents are kept strictly separate from semantic status colours.
 abstract final class AppPalette {
   // ---------------------------------------------------------------------------
-  // DARK-FIRST SPIRITUAL BASE (Kathā Night — deep indigo + luminous gold)
+  // DARK-FIRST SPIRITUAL BASE (Obsidian Black — neutral charcoal + warm gold)
   // ---------------------------------------------------------------------------
-  static const Color darkBackground = Color(0xFF07111F); // deep midnight indigo
-  static const Color darkSurface = Color(0xFF0E1C2E);
-  static const Color darkSurfaceContainerLowest = Color(0xFF091525);
-  static const Color darkSurfaceContainerLow = Color(0xFF0C1829);
-  static const Color darkSurfaceContainer = Color(0xFF13263D);
-  static const Color darkSurfaceContainerHigh = Color(0xFF172D47);
-  static const Color darkSurfaceContainerHighest = Color(0xFF1F3857);
+  static const Color darkBackground = Color(0xFF09090B); // deep obsidian black
+  static const Color darkSurface = Color(0xFF141417);
+  static const Color darkSurfaceContainerLowest = Color(0xFF0E0E11);
+  static const Color darkSurfaceContainerLow = Color(0xFF121215);
+  static const Color darkSurfaceContainer = Color(0xFF18181C);
+  static const Color darkSurfaceContainerHigh = Color(0xFF1D1D22);
+  static const Color darkSurfaceContainerHighest = Color(0xFF25252B);
 
-  static const Color darkOnSurface = Color(0xFFF3F6FA);
-  static const Color darkOnSurfaceVariant = Color(0xFFB5C4D6);
-  static const Color darkOutline = Color(0xFF3E5A7A);
-  static const Color darkOutlineVariant = Color(0xFF1D334D);
+  static const Color darkOnSurface = Color(0xFFF4F4F6);
+  static const Color darkOnSurfaceVariant = Color(0xFFA8A8B3);
+  static const Color darkOutline = Color(0xFF3F3F49);
+  static const Color darkOutlineVariant = Color(0xFF27272E);
 
   // Luminous golden-amber primary CTA inspired by the Kathā Sindhu glow
   static const Color darkPrimary = Color(0xFFF2B84B);
@@ -63,43 +63,43 @@ abstract final class AppPalette {
   static const Color darkInfoContainer = Color(0xFF112336);
   static const Color darkOnInfoContainer = Color(0xFFCDE7FF);
 
-  static const Color darkNeutralContainer = Color(0xFF1A2E46);
-  static const Color darkOnNeutralContainer = Color(0xFFE3ECF5);
+  static const Color darkNeutralContainer = Color(0xFF222228);
+  static const Color darkOnNeutralContainer = Color(0xFFE7E7EC);
 
-  static const Color darkSkeletonBase = Color(0xFF12243A);
-  static const Color darkSkeletonHighlight = Color(0xFF1D3552);
+  static const Color darkSkeletonBase = Color(0xFF16161A);
+  static const Color darkSkeletonHighlight = Color(0xFF24242B);
 
   // ---------------------------------------------------------------------------
-  // MATCHING LIGHT THEME BASE (Morning Sky — misty dawn blue + temple gold)
+  // MATCHING LIGHT THEME BASE (Warm Parchment — beige + sandalwood brown)
   // ---------------------------------------------------------------------------
-  static const Color lightBackground = Color(0xFFF2F6FB);
-  static const Color lightSurface = Color(0xFFFFFFFF);
-  static const Color lightSurfaceContainerLowest = Color(0xFFFFFFFF);
-  static const Color lightSurfaceContainerLow = Color(0xFFECF2F9);
-  static const Color lightSurfaceContainer = Color(0xFFE4ECF6);
-  static const Color lightSurfaceContainerHigh = Color(0xFFDBE5F1);
-  static const Color lightSurfaceContainerHighest = Color(0xFFD0DCEB);
+  static const Color lightBackground = Color(0xFFF5EDE0);
+  static const Color lightSurface = Color(0xFFFFF9F0);
+  static const Color lightSurfaceContainerLowest = Color(0xFFFFFCF7);
+  static const Color lightSurfaceContainerLow = Color(0xFFF3E8D8);
+  static const Color lightSurfaceContainer = Color(0xFFEDE1CE);
+  static const Color lightSurfaceContainerHigh = Color(0xFFE6D7C0);
+  static const Color lightSurfaceContainerHighest = Color(0xFFDECBB0);
 
-  static const Color lightOnSurface = Color(0xFF0F1F33);
-  static const Color lightOnSurfaceVariant = Color(0xFF475D78);
-  static const Color lightOutline = Color(0xFF6B83A0);
-  static const Color lightOutlineVariant = Color(0xFFD6E0EC);
+  static const Color lightOnSurface = Color(0xFF2C1D14);
+  static const Color lightOnSurfaceVariant = Color(0xFF7A6352);
+  static const Color lightOutline = Color(0xFF9C836E);
+  static const Color lightOutlineVariant = Color(0xFFDCCBB4);
 
-  // Deep peacock-indigo primary CTA with warm temple gold accents
-  static const Color lightPrimary = Color(0xFF1A4F7A);
-  static const Color lightOnPrimary = Color(0xFFFFFFFF);
-  static const Color lightPrimaryContainer = Color(0xFFFDF0D5);
-  static const Color lightOnPrimaryContainer = Color(0xFF5A3B00);
+  // Rich sandalwood brown primary CTA with warm temple amber-gold accents
+  static const Color lightPrimary = Color(0xFF8B5A2B);
+  static const Color lightOnPrimary = Color(0xFFFFF9F0);
+  static const Color lightPrimaryContainer = Color(0xFFF9EBD5);
+  static const Color lightOnPrimaryContainer = Color(0xFF4A2B0C);
 
-  static const Color lightSecondary = Color(0xFFB57810);
-  static const Color lightOnSecondary = Color(0xFFFFFFFF);
-  static const Color lightSecondaryContainer = Color(0xFFFDF2DA);
-  static const Color lightOnSecondaryContainer = Color(0xFF4A3000);
+  static const Color lightSecondary = Color(0xFFC07F24);
+  static const Color lightOnSecondary = Color(0xFFFFF9F0);
+  static const Color lightSecondaryContainer = Color(0xFFFBF0DF);
+  static const Color lightOnSecondaryContainer = Color(0xFF4A2D05);
 
-  static const Color lightTertiary = Color(0xFF1F7563);
-  static const Color lightOnTertiary = Color(0xFFFFFFFF);
-  static const Color lightTertiaryContainer = Color(0xFFDCF2ED);
-  static const Color lightOnTertiaryContainer = Color(0xFF0A3A30);
+  static const Color lightTertiary = Color(0xFF2E7559);
+  static const Color lightOnTertiary = Color(0xFFFFF9F0);
+  static const Color lightTertiaryContainer = Color(0xFFE1F0E7);
+  static const Color lightOnTertiaryContainer = Color(0xFF103B2A);
 
   // Semantic status tokens (separate from category accents)
   static const Color lightError = Color(0xFFB3261E);
@@ -122,11 +122,11 @@ abstract final class AppPalette {
   static const Color lightInfoContainer = Color(0xFFE2F1FC);
   static const Color lightOnInfoContainer = Color(0xFF093252);
 
-  static const Color lightNeutralContainer = Color(0xFFECEEF3);
-  static const Color lightOnNeutralContainer = Color(0xFF2B303B);
+  static const Color lightNeutralContainer = Color(0xFFEDE1CE);
+  static const Color lightOnNeutralContainer = Color(0xFF3E2B1E);
 
-  static const Color lightSkeletonBase = Color(0xFFE6E8EF);
-  static const Color lightSkeletonHighlight = Color(0xFFF2F3F7);
+  static const Color lightSkeletonBase = Color(0xFFECE0CE);
+  static const Color lightSkeletonHighlight = Color(0xFFF7EFE2);
 
   // ---------------------------------------------------------------------------
   // CATEGORY ACCENTS (6 placeholder hues — swap freely here)

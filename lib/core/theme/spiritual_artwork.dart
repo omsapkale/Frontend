@@ -40,14 +40,14 @@ class SpiritualHeroBackdrop extends StatelessWidget {
 
     final gradientColors = isDark
         ? const [
-            Color(0xFF16365C), // deep dawn peacock blue
-            Color(0xFF112A48),
-            Color(0xFF07111F), // matches darkBackground
+            Color(0xFF1D1D22), // subtle obsidian charcoal
+            Color(0xFF121215),
+            Color(0xFF09090B), // matches darkBackground
           ]
         : const [
-            Color(0xFF235D8E), // serene morning sky blue
-            Color(0xFF6DA6CE),
-            Color(0xFFF2F6FB), // matches lightBackground
+            Color(0xFF9C6D3D), // warm sandalwood bronze
+            Color(0xFFD9BC95),
+            Color(0xFFF5EDE0), // matches lightBackground
           ];
 
     return SizedBox(
@@ -93,7 +93,8 @@ class SpiritualHeroBackdrop extends StatelessWidget {
             alignment: alignment,
             errorBuilder: (_, _, _) => const SizedBox.shrink(),
           ),
-          // Bottom fade scrim so foreground content always reads cleanly
+          // Subtle bottom-edge fade so the photo stays clear and vivid
+          // while blending seamlessly into the active theme background.
           DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
@@ -101,10 +102,11 @@ class SpiritualHeroBackdrop extends StatelessWidget {
                 end: Alignment.bottomCenter,
                 colors: [
                   Colors.transparent,
-                  bg.withValues(alpha: 0.35),
+                  Colors.transparent,
+                  bg.withValues(alpha: isDark ? 0.55 : 0.42),
                   bg,
                 ],
-                stops: const [0.0, 0.62, 1.0],
+                stops: const [0.0, 0.72, 0.89, 1.0],
               ),
             ),
           ),

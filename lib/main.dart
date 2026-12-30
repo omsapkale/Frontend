@@ -39,7 +39,7 @@ Future<void> main() async {
   // Replace Flutter's harsh red screen with a calm, plain-English fallback.
   ErrorWidget.builder = (FlutterErrorDetails details) {
     return Material(
-      color: const Color(0xFF07111F),
+      color: const Color(0xFF09090B),
       child: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -56,7 +56,7 @@ Future<void> main() async {
                 'Something went wrong on this screen',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: Color(0xFFF3F6FA),
+                  color: Color(0xFFF4F4F6),
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
                 ),
@@ -66,7 +66,7 @@ Future<void> main() async {
                 'Your data is safe. Please switch tabs or reopen the screen to try again.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: Color(0xFFB5C4D6),
+                  color: Color(0xFFA8A8B3),
                   fontSize: 14,
                   height: 1.45,
                 ),

@@ -27,14 +27,14 @@ class AppSlidingPillTabs<T> extends StatelessWidget {
     final count = values.length;
 
     final trackColor = isDark
-        ? const Color(0xFF142233)
-        : const Color(0xFFE3ECF5);
+        ? colorScheme.surfaceContainerHigh
+        : colorScheme.surfaceContainer;
     final thumbColor = isDark
-        ? const Color(0xFFF3F6FA)
+        ? colorScheme.onSurface
         : colorScheme.primary;
     final selectedTextColor = isDark
-        ? const Color(0xFF0A1422)
-        : Colors.white;
+        ? colorScheme.surfaceContainerLowest
+        : colorScheme.onPrimary;
     final unselectedTextColor = colorScheme.onSurfaceVariant;
 
     return Container(

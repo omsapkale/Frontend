@@ -225,10 +225,15 @@ class AppFloatingNavBar extends StatelessWidget {
                                 gradient: LinearGradient(
                                   begin: Alignment.topLeft,
                                   end: Alignment.bottomRight,
-                                  colors: [
-                                    context.accentColors.blue.foreground,
-                                    context.accentColors.purple.foreground,
-                                  ],
+                                  colors: isDark
+                                      ? const [
+                                          Color(0xFFF8D277),
+                                          Color(0xFFD99626),
+                                        ]
+                                      : const [
+                                          Color(0xFFD4964B),
+                                          Color(0xFF9C6226),
+                                        ],
                                 ),
                                 border: Border.all(
                                   color: colorScheme.surface,
@@ -236,17 +241,21 @@ class AppFloatingNavBar extends StatelessWidget {
                                 ),
                                 boxShadow: [
                                   BoxShadow(
-                                    color: context.accentColors.blue.foreground
-                                        .withValues(alpha: 0.42),
+                                    color: (isDark
+                                            ? const Color(0xFFF2B84B)
+                                            : const Color(0xFF8B5A2B))
+                                        .withValues(alpha: isDark ? 0.38 : 0.32),
                                     blurRadius: 16,
                                     offset: const Offset(0, 4),
                                   ),
                                 ],
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.add_rounded,
                                 size: 30,
-                                color: Colors.white,
+                                color: isDark
+                                    ? const Color(0xFF1A1202)
+                                    : const Color(0xFFFFF9F0),
                               ),
                             ),
                           ),

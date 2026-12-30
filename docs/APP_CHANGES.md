@@ -2,6 +2,7 @@
 
 | ID | Date | Area | Type | Contract impact | Flutter impact | Status |
 |---|---|---|---|---|---|---|
+| APP-026 | 2026-12-31 | Theme & UI | feat | NONE | REQUIRED | Unreleased |
 | APP-025 | 2026-12-31 | IM & Navigation | feat | NONE | REQUIRED | Unreleased |
 | APP-024 | 2026-12-31 | IM & Profile | feat | NONE | REQUIRED | Unreleased |
 | APP-023 | 2026-12-31 | IM | feat | NONE | REQUIRED | Unreleased |
@@ -21,6 +22,14 @@
 | APP-003 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
 | APP-002 | 2026-12-28 | Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-001 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
+
+### APP-026 - Apply Obsidian Black dark mode and Warm Parchment light mode   (2026-12-31)
+- What changed: Replaced the peacock-blue dark palette with neutral Obsidian Black (`#09090B` background, `#141417`–`#25252B` charcoal surfaces, `#27272E` borders, keeping warm gold `#F2B84B`). Replaced the cold pale blue-gray light palette with Warm Parchment (`#F5EDE0` beige background, `#FFF9F0` ivory cream cards, `#EDE1CE` sand pills, `#DCCBB4` sandstone borders, `#8B5A2B` sandalwood brown primary buttons/active tabs, `#2C1D14` espresso text). Updated the center floating `+` FAB to a golden gradient in dark mode (with dark espresso icon) and a warm terracotta-gold gradient in light mode. Tightened the hero backdrop fade gradient so devotional photos stay clear and vivid across the top 72% before blending smoothly into the active background. Removed hardcoded blue/slate hex values in `AppSlidingPillTabs` and updated the `ErrorWidget` fallback color to `#09090B`.
+- Why: Deliver the user-approved Obsidian Black dark theme and warm beige/sandalwood light theme, with a golden dark-mode `+` button and clearer Seva hero artwork under the fade.
+- Endpoints used: None.
+- Screens affected: All screens (global theme tokens), `AppFloatingNavBar`, `AppSlidingPillTabs`, `SpiritualHeroBackdrop`, `main.dart` error fallback.
+- Tests added or changed: Verified with `flutter analyze` and `flutter test --dart-define=USE_MOCK=true`.
+- Files changed: `lib/core/theme/app_colors.dart`, `lib/core/theme/spiritual_artwork.dart`, `lib/shared/widgets/app_floating_nav_bar.dart`, `lib/shared/widgets/app_sliding_pill_tabs.dart`, `lib/main.dart`, `docs/APP_CHANGES.md`.
 
 ### APP-025 - Unify IM management inside Seva tab and put Profile in IM bottom bar   (2026-12-31)
 - What changed: Exported `ImCompletionsSection`, `ImShortagesSection`, and `ImCatalogueSection` from `ImDashboardScreen` and merged them into `SevaHomeScreen` for IM users behind a 4-option `AppSlidingPillTabs` (`Verify | Short | Sevas | Roster`). Replaced the `IM` bottom navigation tab with `Profile` (`Sadhana | Seva | (+) | Ranks | Profile`) so only Preachers keep the extra top-right Profile avatar.

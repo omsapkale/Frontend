@@ -2,6 +2,7 @@
 
 | ID | Date | Area | Type | Contract impact | Flutter impact | Status |
 |---|---|---|---|---|---|---|
+| APP-018 | 2026-12-30 | Sadhana | feat | NONE | REQUIRED | Unreleased |
 | APP-017 | 2026-12-30 | Analytics | feat | NONE | REQUIRED | Unreleased |
 | APP-016 | 2026-12-30 | Analytics | feat | NONE | REQUIRED | Unreleased |
 | APP-015 | 2026-12-30 | Shell & Error Handling | fix | NONE | REQUIRED | Unreleased |
@@ -13,6 +14,14 @@
 | APP-003 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
 | APP-002 | 2026-12-28 | Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-001 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
+
+### APP-018 - Active date pill highlight and directional day-swipe slide in Sadhana Log   (2026-12-30)
+- What changed: Added an optional `selectedDate` parameter to `AppWeekStrip` rendering an animated rounded highlight pill (`colorScheme.primary` border + soft tint + bold label) around the currently viewed day. Passed `selectedDate: _selectedDate` in `SadhanaQuickEntryScreen` and upgraded its day switcher to a clipped directional `SlideTransition` + `FadeTransition` (`±0.45`, `260 ms`, `easeOutCubic`) matching the Seva Roster swipe cue.
+- Why: Make it unmistakable which date is being viewed in the Sadhana filling strip and give clear visual feedback when swiping between days.
+- Endpoints used: None.
+- Screens affected: `SadhanaQuickEntryScreen` (`/sadhana/log`), `AppWeekStrip`.
+- Tests added or changed: Verified `test/sadhana_test.dart` (`3/3` passed with `--dart-define=USE_MOCK=true`).
+- Files changed: `lib/shared/widgets/app_week_strip.dart`, `lib/features/sadhana/presentation/sadhana_quick_entry_screen.dart`, `docs/APP_CHANGES.md`.
 
 ### APP-017 - Capsule gradient bars and single-line labels in Weekly Performance   (2026-12-30)
 - What changed: Upgraded `WeeklyPerformanceBarChart` to match the sleek rounded capsule-gradient style used in category analysis (sky-blue gradient for locked weeks, warm gold gradient for current `Now` week, soft pill track, and baseline hairline). Added horizontal scrolling with fixed `40 dp` column width when showing >6 weeks and `maxLines: 1, softWrap: false` so `W10`, `W11`, and `Now` never wrap onto two lines.

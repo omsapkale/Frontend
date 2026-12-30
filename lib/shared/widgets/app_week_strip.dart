@@ -13,6 +13,7 @@ class AppWeekStrip extends StatelessWidget {
     required this.weekStartDate,
     required this.completedDates,
     this.todayIst,
+    this.selectedDate,
     this.accentColor,
     this.onSelectDate,
   });
@@ -22,6 +23,9 @@ class AppWeekStrip extends StatelessWidget {
 
   /// Defaults to [AppDateTimeUtils.todayIstDate] when omitted.
   final DateTime? todayIst;
+
+  /// Optional currently viewed date to highlight unmistakably in the strip.
+  final DateTime? selectedDate;
 
   final Color? accentColor;
   final ValueChanged<DateTime>? onSelectDate;
@@ -59,6 +63,10 @@ class AppWeekStrip extends StatelessWidget {
         final isToday = day.year == today.year &&
             day.month == today.month &&
             day.day == today.day;
+        final isSelected = selectedDate != null &&
+            day.year == selectedDate!.year &&
+            day.month == selectedDate!.month &&
+            day.day == selectedDate!.day;
         final isCompleted = _containsDate(completedDates, day);
         final formatted = AppDateTimeUtils.formatDayAndShortDate(day);
 
@@ -66,15 +74,29 @@ class AppWeekStrip extends StatelessWidget {
           child: Semantics(
             button: onSelectDate != null,
             label: '$formatted'
+                '${isSelected ? ', selected' : ''}'
                 '${isToday ? ', today' : ''}'
                 '${isCompleted ? ', filled' : ', not filled'}',
             excludeSemantics: true,
             child: InkWell(
               onTap: onSelectDate != null ? () => onSelectDate!(day) : null,
-              borderRadius: BorderRadius.circular(AppRadius.full),
-              child: ConstrainedBox(
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeOutCubic,
+                margin: const EdgeInsets.symmetric(horizontal: 2),
+                padding: const EdgeInsets.symmetric(vertical: 6),
                 constraints: const BoxConstraints(
                   minHeight: AppTouchTargets.minSize,
+                ),
+                decoration: BoxDecoration(
+                  color: isSelected
+                      ? colorScheme.primary.withValues(alpha: 0.18)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(AppRadius.md),
+                  border: isSelected
+                      ? Border.all(color: colorScheme.primary, width: 1.8)
+                      : Border.all(color: Colors.transparent, width: 1.8),
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -82,9 +104,14 @@ class AppWeekStrip extends StatelessWidget {
                     Text(
                       _weekdayLabels[index],
                       style: textTheme.labelSmall?.copyWith(
-                        color: isToday
-                            ? colorScheme.onSurface
-                            : colorScheme.onSurfaceVariant,
+                        fontWeight: isSelected || isToday
+                            ? FontWeight.w800
+                            : FontWeight.w500,
+                        color: isSelected
+                            ? colorScheme.primary
+                            : (isToday
+                                ? colorScheme.onSurface
+                                : colorScheme.onSurfaceVariant),
                       ),
                     ),
                     const SizedBox(height: AppSpacing.xs),

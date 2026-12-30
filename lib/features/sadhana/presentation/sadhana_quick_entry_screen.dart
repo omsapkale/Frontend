@@ -202,6 +202,7 @@ class _SadhanaQuickEntryScreenState
                     weekStartDate: state.weekStartDate,
                     completedDates: completedDates,
                     todayIst: todayIst,
+                    selectedDate: _selectedDate,
                     accentColor: accents.green.foreground,
                     onSelectDate: (day) => _selectDate(day, todayIst: todayIst),
                   ),
@@ -246,30 +247,38 @@ class _SadhanaQuickEntryScreenState
                   _stepDay(1, todayIst);
                 }
               },
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 220),
-                transitionBuilder: (child, animation) {
-                  final beginOffset = Offset(
-                    _slideDirection >= 0 ? 0.14 : -0.14,
-                    0,
-                  );
-                  return FadeTransition(
-                    opacity: animation,
-                    child: SlideTransition(
-                      position: Tween<Offset>(
-                        begin: beginOffset,
-                        end: Offset.zero,
-                      ).animate(animation),
-                      child: child,
+              child: ClipRect(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 260),
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeInCubic,
+                  transitionBuilder: (child, animation) {
+                    final isIncoming = child.key ==
+                        ValueKey<String>(
+                          AppDateTimeUtils.formatDateForApi(_selectedDate),
+                        );
+                    final dir = _slideDirection >= 0 ? 1.0 : -1.0;
+                    final beginOffset = isIncoming
+                        ? Offset(dir * 0.45, 0)
+                        : Offset(-dir * 0.35, 0);
+                    return FadeTransition(
+                      opacity: animation,
+                      child: SlideTransition(
+                        position: Tween<Offset>(
+                          begin: beginOffset,
+                          end: Offset.zero,
+                        ).animate(animation),
+                        child: child,
+                      ),
+                    );
+                  },
+                  child: SadhanaEntryScreen(
+                    key: ValueKey<String>(
+                      AppDateTimeUtils.formatDateForApi(_selectedDate),
                     ),
-                  );
-                },
-                child: SadhanaEntryScreen(
-                  key: ValueKey<String>(
-                    AppDateTimeUtils.formatDateForApi(_selectedDate),
+                    entryDate: _selectedDate,
+                    embedded: true,
                   ),
-                  entryDate: _selectedDate,
-                  embedded: true,
                 ),
               ),
             ),

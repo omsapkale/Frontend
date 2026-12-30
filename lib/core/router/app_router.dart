@@ -296,6 +296,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(
+        name: AppRoutes.imRoleName,
+        path: AppRoutes.imRolePath,
+        parentNavigatorKey: _rootNavigatorKey,
+        pageBuilder: (context, state) => _fadePage(
+          context: context,
+          state: state,
+          child: const ImRoleScreen(),
+        ),
+      ),
+      GoRoute(
         name: AppRoutes.preacherDevoteeProfileName,
         path: AppRoutes.preacherDevoteeProfilePath,
         parentNavigatorKey: _rootNavigatorKey,

@@ -181,9 +181,6 @@ void main() {
       await openSection('Catalogue');
       expect(find.text('Seva Capacity (Future Dates)'), findsOneWidget);
 
-      await openSection('Role');
-      expect(find.text('Resign as Active IM'), findsOneWidget);
-
       expect(tester.takeException(), isNull);
     });
   });

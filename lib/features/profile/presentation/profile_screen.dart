@@ -355,6 +355,15 @@ class _OverviewSection extends ConsumerWidget {
                 label: 'Notifications',
                 onTap: () => context.push(AppRoutes.spiritualNotificationSettingsPath),
               ),
+              if (profile.isIm) ...[
+                Divider(height: 1, thickness: 0.6, color: colorScheme.outlineVariant),
+                _SettingsNavRow(
+                  icon: Icons.assignment_ind_outlined,
+                  label: 'Role',
+                  trailingText: 'IM Appointment',
+                  onTap: () => context.push(AppRoutes.imRolePath),
+                ),
+              ],
             ],
           ),
         ),

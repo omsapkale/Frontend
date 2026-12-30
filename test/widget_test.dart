@@ -298,14 +298,7 @@ void main() {
       final profileTab = find.byTooltip('Profile and settings');
       await tester.tap(sevaTab);
       await tester.pumpAndSettle();
-      final rosterTab = find.text('Roster');
-      await Scrollable.ensureVisible(
-        tester.element(rosterTab),
-        alignment: 0.35,
-      );
-      await tester.pumpAndSettle();
-      await tester.tap(rosterTab);
-      await tester.pumpAndSettle();
+      // IM lands directly on the Roster (no My Sevas / Catalogue tabs).
       expect(find.byTooltip('Previous week'), findsOneWidget);
       expect(find.byTooltip('Next week'), findsOneWidget);
 

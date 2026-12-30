@@ -2,6 +2,7 @@
 
 | ID | Date | Area | Type | Contract impact | Flutter impact | Status |
 |---|---|---|---|---|---|---|
+| APP-024 | 2026-12-31 | IM & Profile | feat | NONE | REQUIRED | Unreleased |
 | APP-023 | 2026-12-31 | IM | feat | NONE | REQUIRED | Unreleased |
 | APP-022 | 2026-12-30 | IM & Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-021 | 2026-12-30 | Preacher, Ranks & IM | feat | NONE | REQUIRED | Unreleased |
@@ -19,6 +20,14 @@
 | APP-003 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
 | APP-002 | 2026-12-28 | Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-001 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
+
+### APP-024 - Move IM Appointment to Profile -> Account -> Role screen   (2026-12-31)
+- What changed: Extracted `ImAppointmentSection` into a standalone full-screen `ImRoleScreen` (`/im/role`), added a `Role` row (`trailingText: 'IM Appointment'`) inside `ProfileScreen` → `Account` (visible only when `profile.isIm == true`), and removed `ImSection.appointment` from `ImDashboardScreen` so the IM pill bar now has 3 clean daily tabs (`Verify | Shortages | Catalogue`).
+- Why: Separate rare role-management actions (`Resign`, `Terminate`, `Appoint New IM`) from daily Seva management tasks and prevent accidental taps.
+- Endpoints used: None.
+- Screens affected: `ImDashboardScreen`, new `ImRoleScreen` (`/im/role`), `ProfileScreen`.
+- Tests added or changed: Updated `test/im_test.dart` and `test/widget_test.dart` (`27/27` passed across `im_test`, `profile_test`, and `widget_test` with `--dart-define=USE_MOCK=true`).
+- Files changed: `lib/core/router/app_routes.dart`, `lib/core/router/app_router.dart`, `lib/features/im/presentation/im_controller.dart`, `lib/features/im/presentation/im_dashboard_screen.dart`, `lib/features/profile/presentation/profile_screen.dart`, `test/im_test.dart`, `test/widget_test.dart`, `docs/APP_CHANGES.md`.
 
 ### APP-023 - Make IM Shortages list interactive with Assign picker   (2026-12-31)
 - What changed: Converted `_ImShortagesSection` in `ImDashboardScreen` into compact tappable rows with a subtle `Assign` indicator. Tapping any unfilled shortage opens `showImAssignSevaSheet` (same searchable resident picker used in the Seva Roster) and refreshes both `Shortages` and the `Seva Roster`.

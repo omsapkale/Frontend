@@ -57,6 +57,9 @@ abstract final class AppRoutes {
   static const String imName = 'im';
   static const String imPath = '/im';
 
+  static const String imRoleName = 'im-role';
+  static const String imRolePath = '/im/role';
+
   static const String profileName = 'profile';
   static const String profilePath = '/profile';
 

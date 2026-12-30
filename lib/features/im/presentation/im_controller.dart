@@ -14,8 +14,7 @@ import '../domain/im_models.dart';
 enum ImSection {
   completions('Completions'),
   shortages('Shortages'),
-  catalogue('Catalogue'),
-  appointment('Appointment');
+  catalogue('Catalogue');
 
   const ImSection(this.label);
 

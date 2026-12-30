@@ -76,7 +76,6 @@ class ImDashboardScreen extends ConsumerWidget {
                   ImSection.completions => _ImCompletionsSection(state: state),
                   ImSection.shortages => _ImShortagesSection(state: state),
                   ImSection.catalogue => _ImCatalogueSection(state: state),
-                  ImSection.appointment => _ImAppointmentSection(state: state),
                 },
             ],
           ),
@@ -199,7 +198,6 @@ class _ImSectionSelector extends StatelessWidget {
         ImSection.completions => 'Verify',
         ImSection.shortages => 'Shortages',
         ImSection.catalogue => 'Catalogue',
-        ImSection.appointment => 'Role',
       },
       onSelected: onSelected,
     );
@@ -1116,8 +1114,37 @@ class _ImAssignSectionState extends ConsumerState<_ImAssignSection> {
   }
 }
 
-class _ImAppointmentSection extends ConsumerWidget {
-  const _ImAppointmentSection({required this.state});
+/// Standalone full-screen window opened from Profile -> Account -> Role.
+/// Houses IM appointment details, resign/terminate/appoint actions, and history.
+class ImRoleScreen extends ConsumerWidget {
+  const ImRoleScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(imControllerProvider);
+    final controller = ref.read(imControllerProvider.notifier);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('IM Role')),
+      body: RefreshIndicator(
+        onRefresh: controller.refresh,
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+          child: ResponsiveConstrainedBox(
+            maxWidth: AppBreakpoints.readableContentMaxWidth,
+            child: state.isLoading && state.currentAppointment == null
+                ? const AppSkeletonList(itemCount: 2, itemHeight: 140)
+                : ImAppointmentSection(state: state),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class ImAppointmentSection extends ConsumerWidget {
+  const ImAppointmentSection({super.key, required this.state});
 
   final ImState state;
 

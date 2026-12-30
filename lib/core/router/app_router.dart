@@ -6,6 +6,8 @@ import '../../features/auth/presentation/login_screen.dart';
 import '../../features/im/presentation/im_dashboard_screen.dart';
 import '../../features/leaderboards/presentation/leaderboards_screen.dart';
 import '../../features/notifications/presentation/notifications_screen.dart';
+import '../../features/notifications/presentation/spiritual_notification_detail_screen.dart';
+import '../../features/notifications/presentation/spiritual_notification_settings_screen.dart';
 import '../../features/preacher/domain/preacher_models.dart';
 import '../../features/preacher/presentation/preacher_dashboard_screen.dart';
 import '../../features/preacher/presentation/preacher_devotee_profile_screen.dart';
@@ -188,6 +190,29 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           state: state,
           child: const NotificationsScreen(),
         ),
+      ),
+      GoRoute(
+        name: AppRoutes.spiritualNotificationSettingsName,
+        path: AppRoutes.spiritualNotificationSettingsPath,
+        parentNavigatorKey: _rootNavigatorKey,
+        pageBuilder: (context, state) => _fadePage(
+          context: context,
+          state: state,
+          child: const SpiritualNotificationSettingsScreen(),
+        ),
+      ),
+      GoRoute(
+        name: AppRoutes.spiritualNotificationDetailName,
+        path: AppRoutes.spiritualNotificationDetailPath,
+        parentNavigatorKey: _rootNavigatorKey,
+        pageBuilder: (context, state) {
+          final id = state.pathParameters['id']!;
+          return _fadePage(
+            context: context,
+            state: state,
+            child: SpiritualNotificationDetailScreen(recordId: id),
+          );
+        },
       ),
       GoRoute(
         name: AppRoutes.sadhanaEntryName,

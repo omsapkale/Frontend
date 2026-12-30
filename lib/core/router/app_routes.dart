@@ -64,6 +64,16 @@ abstract final class AppRoutes {
   static const String notificationsName = 'notifications';
   static const String notificationsPath = '/notifications';
 
+  static const String spiritualNotificationSettingsName =
+      'spiritual-notification-settings';
+  static const String spiritualNotificationSettingsPath =
+      '/notifications/settings';
+
+  static const String spiritualNotificationDetailName =
+      'spiritual-notification-detail';
+  static const String spiritualNotificationDetailPath =
+      '/notifications/spiritual/:id';
+
   // Branch indices matching StatefulShellRoute.indexedStack order.
   static const int branchSadhana = 0;
   static const int branchSeva = 1;

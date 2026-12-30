@@ -1,11 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_tokens.dart';
+import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_time_utils.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../data/spiritual_notification_engine.dart';
 import '../domain/notification_models.dart';
 import 'notifications_controller.dart';
 
@@ -58,11 +61,92 @@ class NotificationsScreen extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
             child: ResponsiveConstrainedBox(
               maxWidth: AppBreakpoints.readableContentMaxWidth,
-              child: _NotificationsBody(state: state),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _NotificationsBody(state: state),
+                  const SizedBox(height: AppSpacing.lg),
+                  const _SpiritualEncouragementSection(),
+                ],
+              ),
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _SpiritualEncouragementSection extends ConsumerWidget {
+  const _SpiritualEncouragementSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final spiritual = ref.watch(spiritualNotificationsControllerProvider);
+    final textTheme = context.textTheme;
+    final colorScheme = context.colorScheme;
+    final accents = context.accentColors;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: AppSpacing.xs,
+          runSpacing: AppSpacing.xxs,
+          children: [
+            Text('Spiritual Encouragement', style: textTheme.titleMedium),
+            TextButton.icon(
+              icon: const Icon(Icons.tune_outlined, size: 16),
+              label: const Text('Preferences'),
+              onPressed: () =>
+                  context.push(AppRoutes.spiritualNotificationSettingsPath),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.xxs),
+        ...spiritual.records.take(3).map(
+          (rec) => Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+            child: AppBentoCard(
+              radius: AppRadius.cardSm,
+              accent: rec.openedAt == null ? accents.purple : null,
+              onTap: () => context.push('/notifications/spiritual/${rec.id}'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: AppSpacing.xs,
+                    runSpacing: AppSpacing.xxs,
+                    children: [
+                      AppBadge(
+                        label: rec.template.category.shortLabel,
+                        accent: accents.purple,
+                      ),
+                      AppStatusChip(
+                        label: rec.scripture.shortRef,
+                        tone: AppStatusTone.neutral,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(rec.template.title, style: textTheme.titleSmall),
+                  const SizedBox(height: 2),
+                  Text(
+                    rec.template.body,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

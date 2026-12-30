@@ -2,6 +2,7 @@
 
 | ID | Date | Area | Type | Contract impact | Flutter impact | Status |
 |---|---|---|---|---|---|---|
+| APP-022 | 2026-12-30 | IM & Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-021 | 2026-12-30 | Preacher, Ranks & IM | feat | NONE | REQUIRED | Unreleased |
 | APP-020 | 2026-12-30 | Sadhana | feat | NONE | REQUIRED | Unreleased |
 | APP-019 | 2026-12-30 | Profile | feat | NONE | REQUIRED | Unreleased |
@@ -17,6 +18,14 @@
 | APP-003 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
 | APP-002 | 2026-12-28 | Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-001 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
+
+### APP-022 - Move IM Seva assignment into Seva Roster with resident picker sheet   (2026-12-30)
+- What changed: Added `showImAssignSevaSheet` (searchable resident devotee picker with optional frequency-limit override + mandatory audit reason, refreshing the Seva Roster on success). Updated `SevaHomeScreen` to show the Roster directly for IM users (like Preachers) and updated `SevaDayDetailPane` to render `+ Assign` on open future slots for IM users. Removed the redundant `Assign` tab from `ImDashboardScreen` / `ImSection` so the IM pill bar now has 4 clean tabs (`Verify | Shortages | Catalogue | Role`). Hid duplicate `Seva Exempt (Active IM)` banner when embedded under the Roster week strip.
+- Why: Let the IM assign open Seva slots right where they see them instead of typing raw devotee IDs on a separate tab.
+- Endpoints used: Existing `POST /api/v1/im/seva/assignments`.
+- Screens affected: `SevaHomeScreen`, `SevaDayDetailPane`, `ImDashboardScreen`, new `ImAssignSevaSheet`.
+- Tests added or changed: Updated `test/im_test.dart` tab expectations; verified `test/im_test.dart` and `test/seva_test.dart` (`14/14` passed with `--dart-define=USE_MOCK=true`).
+- Files changed: `lib/features/im/presentation/im_assign_seva_sheet.dart`, `lib/features/im/presentation/im_controller.dart`, `lib/features/im/presentation/im_dashboard_screen.dart`, `lib/features/seva/presentation/seva_home_screen.dart`, `lib/features/seva/presentation/seva_day_detail_screen.dart`, `test/im_test.dart`, `docs/APP_CHANGES.md`.
 
 ### APP-021 - Sliding pill tabs in Preacher, Ranks, IM and compact completion reports   (2026-12-30)
 - What changed: Applied `AppSlidingPillTabs` across `PreacherDashboardScreen` (`Monitoring | Registrations | Requests`, `All | Counselees | Residents | Both`, `All | <groups>`), `LeaderboardsScreen` group selector, and `ImDashboardScreen` (`Verify | Short | Sevas | Assign | IM`). Removed the `Show Full Rankings` switch and defaulted `showFullRankings = true` for preachers. Redesigned IM Pending Completion Reports into compact rows showing `sevaName`, `devoteeName`, reported timestamp, status chip, and side-by-side `Verify` / `Reject` buttons.

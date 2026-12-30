@@ -175,17 +175,13 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      await openSection('Short');
+      await openSection('Shortages');
       expect(find.text('Unfilled Seva Shortages'), findsOneWidget);
 
-      await openSection('Sevas');
+      await openSection('Catalogue');
       expect(find.text('Seva Capacity (Future Dates)'), findsOneWidget);
 
-      await openSection('Assign');
-      expect(find.text('Assign Devotee to Seva'), findsOneWidget);
-      expect(find.text('Released'), findsWidgets);
-
-      await openSection('IM');
+      await openSection('Role');
       expect(find.text('Resign as Active IM'), findsOneWidget);
 
       expect(tester.takeException(), isNull);

@@ -107,7 +107,8 @@ class _SevaHomeScreenState extends ConsumerState<SevaHomeScreen> {
     final isBlocked =
         isPreacher || isIm || onBreak || isTemporarilyInactive || isNonResident;
     final isWideLayout = !context.isCompact;
-    final activeSection = isPreacher ? SevaSection.roster : state.section;
+    final rosterOnlyRole = isPreacher || isIm;
+    final activeSection = rosterOnlyRole ? SevaSection.roster : state.section;
 
     return RefreshIndicator(
       onRefresh: controller.refresh,
@@ -187,7 +188,7 @@ class _SevaHomeScreenState extends ConsumerState<SevaHomeScreen> {
                 ),
                 const SizedBox(height: AppSpacing.md),
               ],
-              if (!isPreacher) ...[
+              if (!rosterOnlyRole) ...[
                 _SectionTabs(
                   selected: activeSection,
                   onSelected: controller.selectSection,

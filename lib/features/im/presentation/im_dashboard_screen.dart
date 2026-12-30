@@ -75,7 +75,6 @@ class ImDashboardScreen extends ConsumerWidget {
                   ImSection.completions => _ImCompletionsSection(state: state),
                   ImSection.shortages => _ImShortagesSection(state: state),
                   ImSection.catalogue => _ImCatalogueSection(state: state),
-                  ImSection.assign => _ImAssignSection(state: state),
                   ImSection.appointment => _ImAppointmentSection(state: state),
                 },
             ],
@@ -197,10 +196,9 @@ class _ImSectionSelector extends StatelessWidget {
       selected: selected,
       labelBuilder: (s) => switch (s) {
         ImSection.completions => 'Verify',
-        ImSection.shortages => 'Short',
-        ImSection.catalogue => 'Sevas',
-        ImSection.assign => 'Assign',
-        ImSection.appointment => 'IM',
+        ImSection.shortages => 'Shortages',
+        ImSection.catalogue => 'Catalogue',
+        ImSection.appointment => 'Role',
       },
       onSelected: onSelected,
     );

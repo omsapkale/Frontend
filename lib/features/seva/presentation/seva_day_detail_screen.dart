@@ -10,6 +10,7 @@ import '../../../core/utils/date_time_utils.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../core/utils/server_clock.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../../im/presentation/im_assign_seva_sheet.dart';
 import '../data/seva_dtos.dart';
 import '../domain/seva_models.dart';
 import 'seva_controller.dart';
@@ -172,7 +173,7 @@ class SevaDayDetailPane extends ConsumerWidget {
             icon: Icons.visibility_outlined,
             message: 'Preachers monitor Seva assignments without booking.',
           )
-        else if (isIm) ...[
+        else if (isIm && !showTitleHeader) ...[
           const SevaStatusBanner(
             chipLabel: 'Seva Exempt (Active IM)',
             tone: AppStatusTone.warning,
@@ -339,20 +340,34 @@ class SevaDayDetailPane extends ConsumerWidget {
                             for (var i = 0; i < vacantCount; i++)
                               ActionChip(
                                 avatar: Icon(
-                                  canBookThis
-                                      ? Icons.add_rounded
-                                      : Icons.radio_button_unchecked,
+                                  isIm
+                                      ? Icons.person_add_alt_1_rounded
+                                      : (canBookThis
+                                          ? Icons.add_rounded
+                                          : Icons.radio_button_unchecked),
                                   size: 16,
                                 ),
-                                label: Text(canBookThis ? 'Book' : 'Open'),
-                                onPressed: canBookThis && !state.isMutating
-                                    ? () => _bookSeva(
-                                          context,
-                                          ref,
-                                          cell.sevaId,
-                                          cell.sevaName,
+                                label: Text(
+                                  isIm
+                                      ? 'Assign'
+                                      : (canBookThis ? 'Book' : 'Open'),
+                                ),
+                                onPressed: isIm
+                                    ? () => showImAssignSevaSheet(
+                                          context: context,
+                                          ref: ref,
+                                          sevaId: cell.sevaId,
+                                          sevaName: cell.sevaName,
+                                          date: date,
                                         )
-                                    : null,
+                                    : (canBookThis && !state.isMutating
+                                        ? () => _bookSeva(
+                                              context,
+                                              ref,
+                                              cell.sevaId,
+                                              cell.sevaName,
+                                            )
+                                        : null),
                               ),
                         ],
                       ),

@@ -15,7 +15,6 @@ enum ImSection {
   completions('Completions'),
   shortages('Shortages'),
   catalogue('Catalogue'),
-  assign('Assign'),
   appointment('Appointment');
 
   const ImSection(this.label);

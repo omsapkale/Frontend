@@ -295,81 +295,150 @@ class _OverviewSection extends ConsumerWidget {
                   AppDateTimeUtils.toIstWallClock(profile.createdAt),
                 ),
               ),
-              const SizedBox(height: AppSpacing.md),
-              Wrap(
-                spacing: AppSpacing.xs,
-                runSpacing: AppSpacing.xs,
-                children: [
-                  AppPrimaryButton(
-                    label: 'Edit Profile',
-                    icon: Icons.edit_outlined,
-                    expand: false,
-                    onPressed: state.isMutating
-                        ? null
-                        : () => _showEditProfileSheet(
-                              context: context,
-                              profile: profile,
-                            ),
-                  ),
-                  AppSecondaryButton(
-                    label: 'Change Photo',
-                    icon: Icons.photo_camera_outlined,
-                    expand: false,
-                    onPressed: state.isMutating
-                        ? null
-                        : () => showProfilePhotoPickerSheet(
-                              context: context,
-                              ref: ref,
-                            ),
-                  ),
-                  AppSecondaryButton(
-                    label: 'Change Mobile',
-                    icon: Icons.phonelink_setup_outlined,
-                    expand: false,
-                    onPressed: state.isMutating
-                        ? null
-                        : () => _showMobileChangeSheet(
-                              context: context,
-                              currentMobile: profile.mobileNumber,
-                            ),
-                  ),
-                ],
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+
+        // Grouped "Account" section matching the clean reference settings layout
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 8),
+          child: Text(
+            'Account',
+            style: textTheme.labelLarge?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        AppBentoCard(
+          radius: AppRadius.card,
+          padding: EdgeInsets.zero,
+          child: Column(
+            children: [
+              _SettingsNavRow(
+                icon: Icons.person_outline_rounded,
+                label: 'Edit Profile',
+                onTap: state.isMutating
+                    ? null
+                    : () => _showEditProfileSheet(
+                          context: context,
+                          profile: profile,
+                        ),
+              ),
+              Divider(height: 1, thickness: 0.6, color: colorScheme.outlineVariant),
+              _SettingsNavRow(
+                icon: Icons.photo_camera_outlined,
+                label: 'Change Photo',
+                onTap: state.isMutating
+                    ? null
+                    : () => showProfilePhotoPickerSheet(
+                          context: context,
+                          ref: ref,
+                        ),
+              ),
+              Divider(height: 1, thickness: 0.6, color: colorScheme.outlineVariant),
+              _SettingsNavRow(
+                icon: Icons.phonelink_setup_outlined,
+                label: 'Change Mobile',
+                trailingText: profile.mobileNumber,
+                onTap: state.isMutating
+                    ? null
+                    : () => _showMobileChangeSheet(
+                          context: context,
+                          currentMobile: profile.mobileNumber,
+                        ),
+              ),
+              Divider(height: 1, thickness: 0.6, color: colorScheme.outlineVariant),
+              _SettingsNavRow(
+                icon: Icons.notifications_none_rounded,
+                label: 'Notifications',
+                onTap: () => context.push(AppRoutes.spiritualNotificationSettingsPath),
               ),
             ],
           ),
         ),
-        const SizedBox(height: AppSpacing.bentoGap),
+        const SizedBox(height: AppSpacing.md),
+
+        // Grouped "Preferences" section
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 8),
+          child: Text(
+            'Preferences',
+            style: textTheme.labelLarge?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
         AppBentoCard(
-          radius: AppRadius.cardSm,
-          padding: const EdgeInsets.all(AppSpacing.md),
+          radius: AppRadius.card,
+          padding: EdgeInsets.zero,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Icon(
-                    Icons.lock_outline,
-                    size: 20,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: AppSpacing.xs),
-                  Expanded(
-                    child: Text(
-                      'Residence Status (Read-Only)',
-                      style: textTheme.titleSmall,
-                    ),
-                  ),
-                ],
+              SwitchListTile.adaptive(
+                title: Text(
+                  'Daily 9 PM IST Sadhana Reminder',
+                  style: textTheme.titleSmall,
+                ),
+                subtitle: Text(
+                  'Remind me to fill my daily Sadhana card',
+                  style: textTheme.bodySmall,
+                ),
+                value: profile.dailySadhanaReminderEnabled,
+                onChanged: state.isMutating
+                    ? null
+                    : (val) => ref
+                        .read(profileControllerProvider.notifier)
+                        .updateNotificationSettings(val),
               ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                'Current status: ${profile.residenceStatus.label}. '
-                'Protected fields (role, Member ID, centre, counsellor, and '
-                'residence status) cannot be edited directly. '
-                'Residence status change endpoints are marked x-proposed in '
-                'the API contract (v0.4.0) and remain disabled behind a feature flag.',
-                style: textTheme.bodySmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
+              Divider(height: 1, thickness: 0.6, color: colorScheme.outlineVariant),
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.contrast_rounded,
+                          size: 20,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: Text(
+                            'Theme',
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.titleSmall,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.xs),
+                        Text(
+                          switch (themeMode) {
+                            ThemeMode.system => 'System',
+                            ThemeMode.light => 'Light',
+                            ThemeMode.dark => 'Dark',
+                          },
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    AppSlidingPillTabs<ThemeMode>(
+                      values: ThemeMode.values,
+                      selected: themeMode,
+                      labelBuilder: (mode) => switch (mode) {
+                        ThemeMode.system => 'System',
+                        ThemeMode.light => 'Light',
+                        ThemeMode.dark => 'Dark',
+                      },
+                      onSelected: themeController.setMode,
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -378,48 +447,31 @@ class _OverviewSection extends ConsumerWidget {
         const SizedBox(height: AppSpacing.bentoGap),
         AppBentoCard(
           radius: AppRadius.cardSm,
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-          child: SwitchListTile.adaptive(
-            title: Text(
-              'Daily 9 PM IST Sadhana Reminder',
-              style: textTheme.titleSmall,
-            ),
-            subtitle: Text(
-              'Remind me to fill my daily Sadhana card',
-              style: textTheme.bodySmall,
-            ),
-            value: profile.dailySadhanaReminderEnabled,
-            onChanged: state.isMutating
-                ? null
-                : (val) => ref
-                    .read(profileControllerProvider.notifier)
-                    .updateNotificationSettings(val),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.bentoGap),
-        AppBentoCard(
-          radius: AppRadius.cardSm,
           padding: const EdgeInsets.all(AppSpacing.md),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          child: Row(
             children: [
-              Text('Appearance', style: textTheme.titleMedium),
-              const SizedBox(height: AppSpacing.sm),
-              Wrap(
-                spacing: AppSpacing.xs,
-                runSpacing: AppSpacing.xs,
-                children: [
-                  for (final mode in ThemeMode.values)
-                    ChoiceChip(
-                      label: Text(switch (mode) {
-                        ThemeMode.system => 'System',
-                        ThemeMode.light => 'Light',
-                        ThemeMode.dark => 'Dark',
-                      }),
-                      selected: themeMode == mode,
-                      onSelected: (_) => themeController.setMode(mode),
+              Icon(
+                Icons.lock_outline,
+                size: 18,
+                color: colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Residence Status (Read-Only)',
+                      style: textTheme.titleSmall,
                     ),
-                ],
+                    Text(
+                      profile.residenceStatus.label,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -1755,6 +1807,72 @@ class _ProfileInfoRow extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 2),
         child: row,
+      ),
+    );
+  }
+}
+
+class _SettingsNavRow extends StatelessWidget {
+  const _SettingsNavRow({
+    required this.icon,
+    required this.label,
+    this.trailingText,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final String? trailingText;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = context.textTheme;
+    final colorScheme = context.colorScheme;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: 14,
+        ),
+        child: Row(
+          children: [
+            Icon(icon, size: 22, color: colorScheme.onSurface),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodyLarge?.copyWith(
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  if (trailingText != null)
+                    Text(
+                      trailingText!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.xs),
+            Icon(
+              Icons.arrow_forward_rounded,
+              size: 18,
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ],
+        ),
       ),
     );
   }

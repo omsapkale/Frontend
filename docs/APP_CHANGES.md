@@ -2,6 +2,7 @@
 
 | ID | Date | Area | Type | Contract impact | Flutter impact | Status |
 |---|---|---|---|---|---|---|
+| APP-019 | 2026-12-30 | Profile | feat | NONE | REQUIRED | Unreleased |
 | APP-018 | 2026-12-30 | Sadhana | feat | NONE | REQUIRED | Unreleased |
 | APP-017 | 2026-12-30 | Analytics | feat | NONE | REQUIRED | Unreleased |
 | APP-016 | 2026-12-30 | Analytics | feat | NONE | REQUIRED | Unreleased |
@@ -14,6 +15,14 @@
 | APP-003 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
 | APP-002 | 2026-12-28 | Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-001 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
+
+### APP-019 - Clean grouped-settings Profile layout   (2026-12-30)
+- What changed: Redesigned `ProfileScreen`'s Overview tab into clean grouped settings cards (`Account` with `Edit Profile`, `Change Photo`, `Change Mobile`, `Notifications` arrow rows; `Preferences` with `Daily 9 PM IST Sadhana Reminder` switch and `Theme` using `AppSlidingPillTabs<ThemeMode>` for `System | Light | Dark`). Replaced the verbose read-only notice with a compact `Residence Status (Read-Only)` card, keeping every callback and overflow-free layout on `320 dp @ 2.0×`.
+- Why: Match the clean, calm grouped-settings Profile reference layout.
+- Endpoints used: None.
+- Screens affected: `ProfileScreen`.
+- Tests added or changed: Verified `test/profile_test.dart` and `test/users_counsellor_test.dart` (`10/10` passed with `--dart-define=USE_MOCK=true`).
+- Files changed: `lib/features/profile/presentation/profile_screen.dart`, `docs/APP_CHANGES.md`.
 
 ### APP-018 - Active date pill highlight and directional day-swipe slide in Sadhana Log   (2026-12-30)
 - What changed: Added an optional `selectedDate` parameter to `AppWeekStrip` rendering an animated rounded highlight pill (`colorScheme.primary` border + soft tint + bold label) around the currently viewed day. Passed `selectedDate: _selectedDate` in `SadhanaQuickEntryScreen` and upgraded its day switcher to a clipped directional `SlideTransition` + `FadeTransition` (`±0.45`, `260 ms`, `easeOutCubic`) matching the Seva Roster swipe cue.

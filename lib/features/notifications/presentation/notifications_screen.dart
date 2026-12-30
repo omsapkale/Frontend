@@ -199,6 +199,7 @@ class _NotificationsBody extends ConsumerWidget {
         ],
         ListView.separated(
           shrinkWrap: true,
+          padding: EdgeInsets.zero,
           physics: const NeverScrollableScrollPhysics(),
           itemCount: state.items.length,
           separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),

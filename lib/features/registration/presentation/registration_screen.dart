@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +9,7 @@ import '../../../core/constants/app_tokens.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/session/session_models.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/spiritual_artwork.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../centres/presentation/centre_detail_sheet.dart';
@@ -151,8 +154,13 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
         }
       },
       child: Scaffold(
+        extendBodyBehindAppBar: true,
         resizeToAvoidBottomInset: true,
         appBar: AppBar(
+          backgroundColor: Colors.transparent,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          scrolledUnderElevation: 0,
           title: Text(
             widget.isResubmitMode
                 ? 'Update Registration'
@@ -166,37 +174,67 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                 : () => _handleBackNavigation(state, controller),
           ),
         ),
-        body: SafeArea(
-          child: SingleChildScrollView(
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-            child: ResponsiveConstrainedBox(
-              maxWidth: AppBreakpoints.readableFormMaxWidth,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _RegistrationProgressHeader(state: state),
-                  const SizedBox(height: AppSpacing.md),
-                  if (state.generalError != null) ...[
-                    _InlineAlertBanner(
-                      message: state.generalError!,
-                      isWarning: state.isOfflineError,
-                      icon: state.isOfflineError
-                          ? Icons.wifi_off_outlined
-                          : Icons.error_outline,
+        body: SpiritualAuthBackdrop(
+          child: SafeArea(
+            child: SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.xs,
+                AppSpacing.md,
+                AppSpacing.xl,
+              ),
+              child: ResponsiveConstrainedBox(
+                maxWidth: AppBreakpoints.readableFormMaxWidth,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Center(
+                      child: Icon(
+                        Icons.spa_rounded,
+                        size: 40,
+                        color: Color(0xFFFFE6B8),
+                        shadows: [
+                          Shadow(color: Color(0x66000000), blurRadius: 14),
+                        ],
+                      ),
                     ),
+                    const SizedBox(height: AppSpacing.xs),
+                    _RegistrationProgressHeader(state: state),
                     const SizedBox(height: AppSpacing.md),
-                  ] else if (state.statusMessage != null) ...[
-                    _InlineAlertBanner(
-                      message: state.statusMessage!,
-                      isSuccess: true,
-                      icon: Icons.check_circle_outline,
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                  ],
-                  AppBentoCard(
-                    padding: const EdgeInsets.all(AppSpacing.lg),
-                    child: switch (state.step) {
+                    if (state.generalError != null) ...[
+                      _InlineAlertBanner(
+                        message: state.generalError!,
+                        isWarning: state.isOfflineError,
+                        icon: state.isOfflineError
+                            ? Icons.wifi_off_outlined
+                            : Icons.error_outline,
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                    ] else if (state.statusMessage != null) ...[
+                      _InlineAlertBanner(
+                        message: state.statusMessage!,
+                        isSuccess: true,
+                        icon: Icons.check_circle_outline,
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                    ],
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(AppRadius.cardLg),
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                        child: Container(
+                          padding: const EdgeInsets.all(AppSpacing.lg),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF1A0E06).withValues(alpha: 0.58),
+                            borderRadius:
+                                BorderRadius.circular(AppRadius.cardLg),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.18),
+                              width: 1,
+                            ),
+                          ),
+                          child: switch (state.step) {
                       RegistrationStep.mobileVerification =>
                         _MobileVerificationStep(
                           state: state,
@@ -232,7 +270,9 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                           onSubmit: () => _submitForm(controller),
                         ),
                     },
-                  ),
+                        ),
+                      ),
+                    ),
                   if (state.step == RegistrationStep.mobileVerification &&
                       !widget.isResubmitMode) ...[
                     const SizedBox(height: AppSpacing.md),
@@ -244,12 +284,20 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
                         Text(
                           'Are you a preacher?',
                           style: context.textTheme.bodyMedium?.copyWith(
-                            color: context.colorScheme.onSurfaceVariant,
+                            color: Colors.white.withValues(alpha: 0.85),
                           ),
                         ),
                         TextButton(
                           onPressed: _showPreacherOnboarding,
-                          child: const Text('Preacher registration'),
+                          child: const Text(
+                            'Preacher registration',
+                            style: TextStyle(
+                              color: Color(0xFFFFD993),
+                              fontWeight: FontWeight.w700,
+                              decoration: TextDecoration.underline,
+                              decorationColor: Color(0xFFFFD993),
+                            ),
+                          ),
                         ),
                       ],
                     ),
@@ -258,6 +306,7 @@ class _RegistrationScreenState extends ConsumerState<RegistrationScreen> {
               ),
             ),
           ),
+        ),
         ),
       ),
     );

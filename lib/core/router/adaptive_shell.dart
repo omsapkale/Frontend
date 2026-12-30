@@ -101,7 +101,7 @@ List<ShellDestination> destinationsForRole(
 ///
 /// Pressing the Android back button on any non-home tab returns to `Sadhana`
 /// instead of exiting the app unexpectedly.
-class AdaptiveAppShell extends ConsumerWidget {
+class AdaptiveAppShell extends ConsumerStatefulWidget {
   const AdaptiveAppShell({
     super.key,
     required this.currentBranchIndex,
@@ -116,7 +116,27 @@ class AdaptiveAppShell extends ConsumerWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AdaptiveAppShell> createState() => _AdaptiveAppShellState();
+}
+
+class _AdaptiveAppShellState extends ConsumerState<AdaptiveAppShell> {
+  bool _isScrolled = false;
+
+  @override
+  void didUpdateWidget(covariant AdaptiveAppShell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.currentBranchIndex != widget.currentBranchIndex && _isScrolled) {
+      _isScrolled = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final currentBranchIndex = widget.currentBranchIndex;
+    final onSelectBranch = widget.onSelectBranch;
+    final onOpenNotifications = widget.onOpenNotifications;
+    final child = widget.child;
+
     final user = ref.watch(currentUserProvider);
     final unreadCount = ref.watch(unreadNotificationsCountProvider);
     final destinations = destinationsForRole(
@@ -127,6 +147,10 @@ class AdaptiveAppShell extends ConsumerWidget {
     final showTopRightProfile =
         (user?.role == UserRole.preacher) || (user?.isIm ?? false);
     final isOnProfile = currentBranchIndex == AppRoutes.branchProfile;
+    final hasFullBleedHero = !isOnProfile &&
+        (currentBranchIndex == AppRoutes.branchSadhana ||
+            currentBranchIndex == AppRoutes.branchSeva);
+    final useTransparentBar = hasFullBleedHero && !_isScrolled;
     final foundIndex = destinations
         .indexWhere((d) => d.branchIndex == currentBranchIndex);
     final selectedIndex = foundIndex >= 0 ? foundIndex : 0;
@@ -144,8 +168,52 @@ class AdaptiveAppShell extends ConsumerWidget {
         }
       },
       child: Scaffold(
+        extendBodyBehindAppBar: hasFullBleedHero,
         appBar: AppBar(
-          title: Text(currentTitle),
+          title: Text(
+            currentTitle,
+            style: useTransparentBar
+                ? context.textTheme.headlineSmall?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                    shadows: const [
+                      Shadow(color: Colors.black54, blurRadius: 12),
+                    ],
+                  )
+                : null,
+          ),
+          backgroundColor: useTransparentBar
+              ? Colors.transparent
+              : context.semanticColors.background,
+          foregroundColor: useTransparentBar
+              ? Colors.white
+              : context.colorScheme.onSurface,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          bottom: hasFullBleedHero && _isScrolled
+              ? PreferredSize(
+                  preferredSize: const Size.fromHeight(0.6),
+                  child: Divider(
+                    height: 0.6,
+                    thickness: 0.6,
+                    color: context.colorScheme.outlineVariant,
+                  ),
+                )
+              : null,
+          flexibleSpace: useTransparentBar
+              ? const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Color(0x9907111F),
+                        Color(0x0007111F),
+                      ],
+                    ),
+                  ),
+                )
+              : null,
           actions: [
             IconButton(
               tooltip: 'Tour this screen',
@@ -195,9 +263,20 @@ class AdaptiveAppShell extends ConsumerWidget {
               const SizedBox(width: AppSpacing.xs),
           ],
         ),
-        body: SafeArea(
-          top: false,
-          child: useRail
+        body: NotificationListener<ScrollNotification>(
+          onNotification: (notification) {
+            if (notification.metrics.axis == Axis.vertical &&
+                notification is ScrollUpdateNotification) {
+              final next = notification.metrics.pixels > 40;
+              if (next != _isScrolled) {
+                setState(() => _isScrolled = next);
+              }
+            }
+            return false;
+          },
+          child: SafeArea(
+            top: false,
+            child: useRail
               ? Row(
                   children: [
                     NavigationRail(
@@ -224,6 +303,7 @@ class AdaptiveAppShell extends ConsumerWidget {
                   ],
                 )
               : child,
+          ),
         ),
         bottomNavigationBar: useRail
             ? null

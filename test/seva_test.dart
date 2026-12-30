@@ -129,14 +129,14 @@ void main() {
       expect(find.text('Morning Offering'), findsOneWidget);
       expect(find.text('Released'), findsOneWidget);
 
-      final catChip = find.widgetWithText(ChoiceChip, 'Catalogue');
+      final catChip = find.widgetWithText(InkWell, 'Catalogue');
       await tester.ensureVisible(catChip);
       await tester.tap(catChip);
       await tester.pumpAndSettle();
       expect(find.text('Seva Catalogue'), findsOneWidget);
       expect(find.text('Max 2/wk'), findsWidgets);
 
-      final rosterChip = find.widgetWithText(ChoiceChip, 'Roster');
+      final rosterChip = find.widgetWithText(InkWell, 'Roster');
       await tester.ensureVisible(rosterChip);
       await tester.tap(rosterChip);
       await tester.pumpAndSettle();

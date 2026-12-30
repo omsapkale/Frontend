@@ -287,6 +287,7 @@ class _DevoteeRequestsCardState extends ConsumerState<DevoteeRequestsCard> {
           else
             ListView.separated(
               shrinkWrap: true,
+              padding: EdgeInsets.zero,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: _requests.length,
               separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),

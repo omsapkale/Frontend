@@ -299,7 +299,10 @@ void main() {
       await tester.tap(sevaTab);
       await tester.pumpAndSettle();
       final rosterTab = find.text('Roster');
-      await tester.ensureVisible(rosterTab);
+      await Scrollable.ensureVisible(
+        tester.element(rosterTab),
+        alignment: 0.35,
+      );
       await tester.pumpAndSettle();
       await tester.tap(rosterTab);
       await tester.pumpAndSettle();

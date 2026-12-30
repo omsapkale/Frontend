@@ -15,6 +15,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/theme_mode_provider.dart';
 import '../../../core/utils/date_time_utils.dart';
 import '../../../core/utils/responsive.dart';
+import '../../../shared/widgets/app_sliding_pill_tabs.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../auth/data/auth_dtos.dart';
 import '../../auth/data/auth_repository.dart';
@@ -95,25 +96,11 @@ class _ProfileSectionSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: AppSpacing.xs,
-      runSpacing: AppSpacing.xs,
-      children: [
-        for (final section in ProfileSection.values)
-          ChoiceChip(
-            label: Text(section.label),
-            selected: selected == section,
-            onSelected: (_) => onSelected(section),
-            avatar: Icon(
-              switch (section) {
-                ProfileSection.overview => Icons.person_outline,
-                ProfileSection.requests => Icons.swap_horiz_outlined,
-                ProfileSection.history => Icons.history_outlined,
-              },
-              size: 18,
-            ),
-          ),
-      ],
+    return AppSlidingPillTabs<ProfileSection>(
+      values: ProfileSection.values,
+      selected: selected,
+      labelBuilder: (s) => s.label,
+      onSelected: onSelected,
     );
   }
 }
@@ -627,6 +614,7 @@ class _RequestsSection extends ConsumerWidget {
         else
           ListView.separated(
             shrinkWrap: true,
+      padding: EdgeInsets.zero,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: state.counsellorRequests.length,
             separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),
@@ -795,6 +783,7 @@ class _RequestsSection extends ConsumerWidget {
         else
           ListView.separated(
             shrinkWrap: true,
+      padding: EdgeInsets.zero,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: state.transferRequests.length,
             separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),
@@ -909,6 +898,7 @@ class _AuditHistoryList extends StatelessWidget {
     final colorScheme = context.colorScheme;
     return ListView.separated(
       shrinkWrap: true,
+      padding: EdgeInsets.zero,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: items.length,
       separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),

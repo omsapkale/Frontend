@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/constants/app_tokens.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/spiritual_artwork.dart';
+import '../../../shared/widgets/app_sliding_pill_tabs.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../data/comeback_repository.dart';
 import '../domain/comeback_models.dart';
@@ -173,23 +174,11 @@ class _WelcomeBackScreenState extends ConsumerState<WelcomeBackScreen> {
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: AppSpacing.xs),
-              SegmentedButton<ComebackStartMode>(
-                segments: const [
-                  ButtonSegment(
-                    value: ComebackStartMode.completeSadhana,
-                    label: Text('Complete Sadhana'),
-                  ),
-                  ButtonSegment(
-                    value: ComebackStartMode.oneActivity,
-                    label: Text('One Activity'),
-                  ),
-                ],
-                selected: {_startMode},
-                onSelectionChanged: (sel) {
-                  if (sel.isNotEmpty) {
-                    setState(() => _startMode = sel.first);
-                  }
-                },
+              AppSlidingPillTabs<ComebackStartMode>(
+                values: ComebackStartMode.values,
+                selected: _startMode,
+                labelBuilder: (m) => m.label,
+                onSelected: (m) => setState(() => _startMode = m),
               ),
               const SizedBox(height: AppSpacing.xl),
 

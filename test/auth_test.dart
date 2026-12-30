@@ -115,7 +115,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Opens on Login screen.
-      expect(find.text('Step 1 of 2'), findsOneWidget);
+      expect(find.text('Your journey starts here'), findsOneWidget);
 
       // Invalid short mobile shows inline validation error.
       await tester.tap(find.text('Send OTP'));
@@ -127,7 +127,7 @@ void main() {
       await tester.tap(find.text('Send OTP'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Step 2 of 2'), findsOneWidget);
+      expect(find.text('Verify your number'), findsOneWidget);
       expect(find.text('Resend OTP in 45s'), findsOneWidget);
 
       // Wrong OTP shows inline error without losing input.

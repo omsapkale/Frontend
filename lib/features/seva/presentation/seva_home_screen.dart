@@ -14,6 +14,7 @@ import '../../../core/utils/date_time_utils.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../core/utils/server_clock.dart';
 import '../../../shared/models/decision_request.dart';
+import '../../../shared/widgets/app_sliding_pill_tabs.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../domain/seva_models.dart';
 import 'seva_controller.dart';
@@ -112,24 +113,25 @@ class _SevaHomeScreenState extends ConsumerState<SevaHomeScreen> {
       onRefresh: controller.refresh,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-        child: ResponsiveConstrainedBox(
-          maxWidth: isWideLayout && activeSection == SevaSection.roster
-              ? 1080
-              : AppBreakpoints.readableContentMaxWidth,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadius.cardLg),
-                child: const SpiritualHeroBackdrop(
-                  slot: SpiritualArtworkSlot.sevaHeader,
-                  height: 145,
-                  alignment: Alignment(0, -0.35),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              if (isPreacher) ...[
+        padding: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Full-bleed edge-to-edge devotional header (no boxed rectangle)
+            const SpiritualHeroBackdrop(
+              slot: SpiritualArtworkSlot.sevaHeader,
+              height: 220,
+              alignment: Alignment(0, -0.35),
+            ),
+            ResponsiveConstrainedBox(
+              maxWidth: isWideLayout && activeSection == SevaSection.roster
+                  ? 1080
+                  : AppBreakpoints.readableContentMaxWidth,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: AppSpacing.xs),
+                  if (isPreacher) ...[
                 const SevaStatusBanner(
                   chipLabel: 'Roster Monitoring (Read-Only)',
                   tone: AppStatusTone.info,
@@ -272,6 +274,9 @@ class _SevaHomeScreenState extends ConsumerState<SevaHomeScreen> {
             ],
           ),
         ),
+            const SizedBox(height: AppSpacing.xl),
+          ],
+        ),
       ),
     );
   }
@@ -288,25 +293,11 @@ class _SectionTabs extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: AppSpacing.xs,
-      runSpacing: AppSpacing.xs,
-      children: [
-        for (final section in SevaSection.values)
-          ChoiceChip(
-            label: Text(section.label),
-            avatar: Icon(
-              switch (section) {
-                SevaSection.mySevas => Icons.volunteer_activism_outlined,
-                SevaSection.catalogue => Icons.list_alt_outlined,
-                SevaSection.roster => Icons.calendar_month_outlined,
-              },
-              size: 18,
-            ),
-            selected: selected == section,
-            onSelected: (_) => onSelected(section),
-          ),
-      ],
+    return AppSlidingPillTabs<SevaSection>(
+      values: SevaSection.values,
+      selected: selected,
+      labelBuilder: (s) => s.label,
+      onSelected: onSelected,
     );
   }
 }
@@ -379,6 +370,7 @@ class _MySevasSection extends ConsumerWidget {
                 });
               return ListView.separated(
                 shrinkWrap: true,
+                padding: EdgeInsets.zero,
                 physics: const NeverScrollableScrollPhysics(),
                 itemCount: sortedAssignments.length,
                 separatorBuilder: (_, _) =>
@@ -653,6 +645,7 @@ class _CatalogueSection extends StatelessWidget {
         const SizedBox(height: AppSpacing.xs),
         ListView.separated(
           shrinkWrap: true,
+                padding: EdgeInsets.zero,
           physics: const NeverScrollableScrollPhysics(),
           itemCount: catalogue.length,
           separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),

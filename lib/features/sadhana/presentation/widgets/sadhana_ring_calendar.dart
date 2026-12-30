@@ -180,17 +180,20 @@ class _SadhanaRingCalendarState extends State<SadhanaRingCalendar> {
                           color: colorScheme.onSurfaceVariant,
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        _captionForScore(displayPct),
-                        style: textTheme.bodySmall?.copyWith(
-                          color: gaugeColor,
-                        ),
-                      ),
                     ],
                   ),
                 ),
               ],
+            ),
+          ),
+          // Status caption placed cleanly BELOW the semicircle so it never overlaps the arc
+          const SizedBox(height: 6),
+          Text(
+            _captionForScore(displayPct),
+            textAlign: TextAlign.center,
+            style: textTheme.bodySmall?.copyWith(
+              color: gaugeColor,
+              fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: AppSpacing.sm),

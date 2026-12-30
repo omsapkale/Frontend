@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/constants/app_tokens.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/responsive.dart';
+import '../../../shared/widgets/app_sliding_pill_tabs.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../data/sadhana_analytics_repository.dart';
 import '../domain/sadhana_analytics_models.dart';
@@ -93,14 +94,12 @@ class _SadhanaReportScreenState extends ConsumerState<SadhanaReportScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SegmentedButton<bool>(
-                segments: const [
-                  ButtonSegment(value: false, label: Text('Weekly Report')),
-                  ButtonSegment(value: true, label: Text('Monthly Report')),
-                ],
-                selected: {_monthlyMode},
-                onSelectionChanged: (s) {
-                  setState(() => _monthlyMode = s.first);
+              AppSlidingPillTabs<bool>(
+                values: const [false, true],
+                selected: _monthlyMode,
+                labelBuilder: (m) => m ? 'Monthly Report' : 'Weekly Report',
+                onSelected: (v) {
+                  setState(() => _monthlyMode = v);
                   _load();
                 },
               ),
@@ -183,22 +182,243 @@ class _SadhanaReportScreenState extends ConsumerState<SadhanaReportScreen> {
                         style: textTheme.titleMedium,
                       ),
                       const SizedBox(height: AppSpacing.xs),
-                      if (_monthlyMode)
+                      if (_monthlyMode) ...[
+                        Row(
+                          children: [
+                            Expanded(
+                              flex: 3,
+                              child: Text(
+                                'Month',
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 2,
+                              child: Text(
+                                'Score',
+                                textAlign: TextAlign.right,
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 2,
+                              child: Text(
+                                'Consistent',
+                                textAlign: TextAlign.right,
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Divider(
+                          height: 1,
+                          thickness: 0.6,
+                          color: colorScheme.outlineVariant,
+                        ),
                         ...snapshot.monthlyPoints.reversed.map(
-                          (m) => _ReportMetricRow(
-                            label: '${m.monthLabel} (${m.eligibleLockedWeeks} wks)',
-                            value:
-                                '${m.overallPercent.toStringAsFixed(1)}% • Cons ${m.consistencyPercent.round()}%',
-                          ),
-                        )
-                      else
-                        ...snapshot.lockedWeeks.reversed.map(
-                          (w) => _ReportMetricRow(
-                            label: '${w.label} (Locked)',
-                            value:
-                                '${w.finalPercent.toStringAsFixed(1)}%  B:${w.bodyPercent.round()} S:${w.soulPercent.round()} St:${w.studiesPercent.round()}',
+                          (m) => Column(
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 10),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      flex: 3,
+                                      child: Text(
+                                        '${m.monthLabel} (${m.eligibleLockedWeeks}w)',
+                                        style: textTheme.bodyMedium?.copyWith(
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      flex: 2,
+                                      child: Text(
+                                        '${m.overallPercent.toStringAsFixed(1)}%',
+                                        textAlign: TextAlign.right,
+                                        style: textTheme.bodyMedium?.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      flex: 2,
+                                      child: Text(
+                                        '${m.consistencyPercent.round()}%',
+                                        textAlign: TextAlign.right,
+                                        style: textTheme.bodyMedium?.copyWith(
+                                          color: accents.green.foreground,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Divider(
+                                height: 1,
+                                thickness: 0.5,
+                                color: colorScheme.outlineVariant
+                                    .withValues(alpha: 0.45),
+                              ),
+                            ],
                           ),
                         ),
+                      ] else ...[
+                        Row(
+                          children: [
+                            Expanded(
+                              flex: 2,
+                              child: Text(
+                                'Week',
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              flex: 2,
+                              child: Text(
+                                'Score',
+                                textAlign: TextAlign.right,
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              child: Text(
+                                'Body',
+                                textAlign: TextAlign.right,
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: accents.green.foreground,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              child: Text(
+                                'Soul',
+                                textAlign: TextAlign.right,
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: accents.purple.foreground,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              child: Text(
+                                'Study',
+                                textAlign: TextAlign.right,
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: accents.blue.foreground,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Divider(
+                          height: 1,
+                          thickness: 0.6,
+                          color: colorScheme.outlineVariant,
+                        ),
+                        ...snapshot.lockedWeeks.reversed.map(
+                          (w) => Column(
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 10),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      flex: 2,
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.lock_outline_rounded,
+                                            size: 13,
+                                            color: colorScheme.onSurfaceVariant,
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Flexible(
+                                            child: Text(
+                                              w.label,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: textTheme.bodyMedium?.copyWith(
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    Expanded(
+                                      flex: 2,
+                                      child: Text(
+                                        '${w.finalPercent.toStringAsFixed(1)}%',
+                                        textAlign: TextAlign.right,
+                                        style: textTheme.bodyMedium?.copyWith(
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: Text(
+                                        '${w.bodyPercent.round()}',
+                                        textAlign: TextAlign.right,
+                                        style: textTheme.bodySmall?.copyWith(
+                                          color: accents.green.foreground,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: Text(
+                                        '${w.soulPercent.round()}',
+                                        textAlign: TextAlign.right,
+                                        style: textTheme.bodySmall?.copyWith(
+                                          color: accents.purple.foreground,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                    Expanded(
+                                      child: Text(
+                                        '${w.studiesPercent.round()}',
+                                        textAlign: TextAlign.right,
+                                        style: textTheme.bodySmall?.copyWith(
+                                          color: accents.blue.foreground,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Divider(
+                                height: 1,
+                                thickness: 0.5,
+                                color: colorScheme.outlineVariant
+                                    .withValues(alpha: 0.45),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),

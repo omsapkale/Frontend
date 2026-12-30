@@ -335,6 +335,7 @@ class _MonitoringSectionState extends ConsumerState<_MonitoringSection> {
         else
           ListView.separated(
             shrinkWrap: true,
+            padding: EdgeInsets.zero,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: list.length,
             separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),
@@ -823,6 +824,7 @@ class _RegistrationsSection extends ConsumerWidget {
         else
           ListView.separated(
             shrinkWrap: true,
+            padding: EdgeInsets.zero,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: state.pendingRegistrations.length,
             separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),
@@ -855,6 +857,7 @@ class _RegistrationsSection extends ConsumerWidget {
           else
             ListView.separated(
               shrinkWrap: true,
+            padding: EdgeInsets.zero,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: state.pendingOnboarding.length,
               separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),
@@ -1036,6 +1039,7 @@ class _RequestsSection extends ConsumerWidget {
         else
           ListView.separated(
             shrinkWrap: true,
+            padding: EdgeInsets.zero,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: state.pendingRequests.length,
             separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),
@@ -1141,6 +1145,7 @@ class _RequestsSection extends ConsumerWidget {
           else
             ListView.separated(
               shrinkWrap: true,
+            padding: EdgeInsets.zero,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: state.pendingResidenceRequests.length,
               separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),

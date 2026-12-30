@@ -278,6 +278,7 @@ class _ImCompletionsSection extends ConsumerWidget {
         const SizedBox(height: AppSpacing.sm),
         ListView.separated(
           shrinkWrap: true,
+          padding: EdgeInsets.zero,
           physics: const NeverScrollableScrollPhysics(),
           itemCount: state.completions.length,
           separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),
@@ -400,6 +401,7 @@ class _ImShortagesSection extends StatelessWidget {
         const SizedBox(height: AppSpacing.sm),
         ListView.separated(
           shrinkWrap: true,
+          padding: EdgeInsets.zero,
           physics: const NeverScrollableScrollPhysics(),
           itemCount: state.shortages.length,
           separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),
@@ -557,6 +559,7 @@ class _ImCatalogueSection extends ConsumerWidget {
         const SizedBox(height: AppSpacing.sm),
         ListView.separated(
           shrinkWrap: true,
+          padding: EdgeInsets.zero,
           physics: const NeverScrollableScrollPhysics(),
           itemCount: state.catalogue.length,
           separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),
@@ -943,6 +946,7 @@ class _ImAssignSectionState extends ConsumerState<_ImAssignSection> {
           const SizedBox(height: AppSpacing.xs),
           ListView.separated(
             shrinkWrap: true,
+          padding: EdgeInsets.zero,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: widget.state.assignments.length,
             separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),

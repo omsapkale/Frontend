@@ -595,9 +595,6 @@ class RawDistributionHistogram extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: buckets.map((b) {
               final factor = (b.count / math.max(1, maxCount)).clamp(0.08, 1.0);
-              final color = b.isTarget
-                  ? accentColor
-                  : colorScheme.surfaceContainerHighest;
               return Expanded(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -606,33 +603,71 @@ class RawDistributionHistogram extends StatelessWidget {
                     children: [
                       Text(
                         '${b.count}',
-                        style: textTheme.labelSmall?.copyWith(fontSize: 10),
+                        style: textTheme.labelSmall?.copyWith(
+                          fontSize: 10.5,
+                          fontWeight: b.isTarget ? FontWeight.w700 : FontWeight.w500,
+                          color: b.isTarget
+                              ? colorScheme.onSurface
+                              : colorScheme.onSurfaceVariant,
+                        ),
                       ),
-                      const SizedBox(height: 3),
+                      const SizedBox(height: 6),
                       Expanded(
                         child: Align(
                           alignment: Alignment.bottomCenter,
-                          child: FractionallySizedBox(
-                            heightFactor: factor,
-                            child: Container(
-                              width: double.infinity,
-                              decoration: BoxDecoration(
-                                color: color,
-                                borderRadius: const BorderRadius.vertical(
-                                  top: Radius.circular(6),
+                          child: Container(
+                            width: 16,
+                            height: double.infinity,
+                            decoration: BoxDecoration(
+                              color: colorScheme.surfaceContainerHighest
+                                  .withValues(alpha: 0.55),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Align(
+                              alignment: Alignment.bottomCenter,
+                              child: FractionallySizedBox(
+                                heightFactor: factor,
+                                child: Container(
+                                  width: 16,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(999),
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: b.isTarget
+                                          ? const [
+                                              Color(0xFF9AD4FF),
+                                              Color(0xFFE3F3FF),
+                                            ]
+                                          : [
+                                              const Color(0xFF72B8F2)
+                                                  .withValues(alpha: 0.90),
+                                              const Color(0xFFCDE9FF)
+                                                  .withValues(alpha: 0.85),
+                                            ],
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                      const SizedBox(height: 5),
+                      const SizedBox(height: 8),
+                      Divider(
+                        height: 1,
+                        thickness: 0.6,
+                        color: colorScheme.outlineVariant,
+                      ),
+                      const SizedBox(height: 6),
                       Text(
                         b.label,
                         style: textTheme.labelSmall?.copyWith(
-                          fontSize: 9.5,
+                          fontSize: 10.5,
+                          fontWeight:
+                              b.isTarget ? FontWeight.w700 : FontWeight.w500,
                           color: b.isTarget
-                              ? accentColor
+                              ? colorScheme.onSurface
                               : colorScheme.onSurfaceVariant,
                         ),
                         maxLines: 1,
@@ -645,9 +680,198 @@ class RawDistributionHistogram extends StatelessWidget {
             }).toList(),
           ),
         ),
+        if (buckets.length >= 2) ...[
+          const SizedBox(height: AppSpacing.md),
+          SliceTrendLineChart(
+            title: 'Trend over time',
+            values: buckets.map((b) => b.count.toDouble()).toList(),
+            labels: buckets.map((b) => b.label).toList(),
+            accentColor: const Color(0xFF8CCBFF),
+          ),
+        ],
       ],
     );
   }
+}
+
+/// Smooth curved line trend chart with soft area fill for individual categories.
+class SliceTrendLineChart extends StatelessWidget {
+  const SliceTrendLineChart({
+    super.key,
+    required this.title,
+    required this.values,
+    required this.labels,
+    required this.accentColor,
+  });
+
+  final String title;
+  final List<double> values;
+  final List<String> labels;
+  final Color accentColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = context.textTheme;
+    final colorScheme = context.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              title,
+              style: textTheme.labelMedium?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: accentColor,
+                  ),
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  'Progress',
+                  style: textTheme.labelSmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        SizedBox(
+          height: 92,
+          width: double.infinity,
+          child: CustomPaint(
+            painter: _SliceTrendPainter(
+              values: values,
+              lineColor: accentColor,
+              gridColor: colorScheme.outlineVariant.withValues(alpha: 0.45),
+            ),
+          ),
+        ),
+        const SizedBox(height: 4),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: labels
+              .map(
+                (l) => Text(
+                  l,
+                  style: textTheme.labelSmall?.copyWith(
+                    fontSize: 10,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              )
+              .toList(),
+        ),
+      ],
+    );
+  }
+}
+
+class _SliceTrendPainter extends CustomPainter {
+  _SliceTrendPainter({
+    required this.values,
+    required this.lineColor,
+    required this.gridColor,
+  });
+
+  final List<double> values;
+  final Color lineColor;
+  final Color gridColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (values.length < 2) return;
+    final minVal = values.reduce((a, b) => a < b ? a : b);
+    final maxVal = values.reduce((a, b) => a > b ? a : b);
+    final span = (maxVal - minVal) <= 0 ? 1.0 : (maxVal - minVal);
+    final padY = 10.0;
+    final usableH = size.height - padY * 2;
+    final stepX = size.width / (values.length - 1);
+
+    // Subtle horizontal grid lines
+    final gridPaint = Paint()
+      ..color = gridColor
+      ..strokeWidth = 0.6;
+    canvas.drawLine(
+      Offset(0, padY + usableH),
+      Offset(size.width, padY + usableH),
+      gridPaint,
+    );
+    canvas.drawLine(
+      Offset(0, padY + usableH / 2),
+      Offset(size.width, padY + usableH / 2),
+      gridPaint,
+    );
+
+    final pts = <Offset>[];
+    for (var i = 0; i < values.length; i++) {
+      final norm = (values[i] - minVal) / span;
+      pts.add(Offset(i * stepX, padY + usableH * (1 - norm * 0.85)));
+    }
+
+    final linePath = Path()..moveTo(pts.first.dx, pts.first.dy);
+    for (var i = 0; i < pts.length - 1; i++) {
+      final midX = (pts[i].dx + pts[i + 1].dx) / 2;
+      linePath.cubicTo(
+        midX,
+        pts[i].dy,
+        midX,
+        pts[i + 1].dy,
+        pts[i + 1].dx,
+        pts[i + 1].dy,
+      );
+    }
+
+    final areaPath = Path.from(linePath)
+      ..lineTo(pts.last.dx, padY + usableH)
+      ..lineTo(pts.first.dx, padY + usableH)
+      ..close();
+
+    final areaPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          lineColor.withValues(alpha: 0.28),
+          lineColor.withValues(alpha: 0.0),
+        ],
+      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height));
+    canvas.drawPath(areaPath, areaPaint);
+
+    final linePaint = Paint()
+      ..color = lineColor
+      ..strokeWidth = 2.4
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+    canvas.drawPath(linePath, linePaint);
+
+    final dotFill = Paint()..color = lineColor;
+    final dotRing = Paint()
+      ..color = Colors.white
+      ..strokeWidth = 1.6
+      ..style = PaintingStyle.stroke;
+    for (final p in pts) {
+      canvas.drawCircle(p, 3.6, dotFill);
+      canvas.drawCircle(p, 3.6, dotRing);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _SliceTrendPainter old) =>
+      old.values != values || old.lineColor != lineColor;
 }
 
 /// Compact GitHub-style submission consistency heatmap (late entries count!).

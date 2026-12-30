@@ -7,6 +7,7 @@ import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/spiritual_artwork.dart';
 import '../../../core/utils/responsive.dart';
+import '../../../shared/widgets/app_sliding_pill_tabs.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../comeback/data/comeback_repository.dart';
 import '../../comeback/presentation/comeback_journey_card.dart';
@@ -139,62 +140,148 @@ class _SadhanaAnalyticsScreenState
       onRefresh: _load,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-        child: ResponsiveConstrainedBox(
-            maxWidth: AppBreakpoints.readableContentMaxWidth,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (widget.devoteeId == null) ...[
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(AppRadius.cardLg),
-                    child: const SpiritualHeroBackdrop(
-                      slot: SpiritualArtworkSlot.homeHero,
-                      height: 150,
-                      alignment: Alignment(0, -0.35),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                ],
-                // Period selector row (+ compact History & Report shortcuts when embedded in Sadhana tab)
-                Row(
-                  children: [
-                    Expanded(
-                      child: SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          children: AnalyticsPeriod.values.map((p) {
-                            final active = p == _period;
-                            return Padding(
-                              padding: const EdgeInsets.only(right: AppSpacing.xs),
-                              child: ChoiceChip(
-                                label: Text(p.shortLabel),
-                                selected: active,
-                                onSelected: (_) => _changePeriod(p),
+        padding: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Full-bleed edge-to-edge devotional hero with overlaid Strava hero stat
+            if (widget.devoteeId == null)
+              SpiritualHeroBackdrop(
+                slot: SpiritualArtworkSlot.homeHero,
+                height: 230,
+                alignment: const Alignment(0, -0.35),
+                child: snapshot == null
+                    ? const SizedBox.shrink()
+                    : Padding(
+                        padding: const EdgeInsets.fromLTRB(
+                          AppSpacing.md,
+                          AppSpacing.xs,
+                          AppSpacing.md,
+                          AppSpacing.sm,
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '${snapshot.groupName} · ${_period.label}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.labelMedium?.copyWith(
+                                color: Colors.white.withValues(alpha: 0.85),
+                                letterSpacing: 0.6,
                               ),
-                            );
-                          }).toList(),
+                            ),
+                            const SizedBox(height: 2),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.baseline,
+                                textBaseline: TextBaseline.alphabetic,
+                                children: [
+                                  Text(
+                                    '${snapshot.kpis.overallSadhanaPercent.toStringAsFixed(1)}%',
+                                    style: textTheme.displaySmall?.copyWith(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: -1.0,
+                                    ),
+                                  ),
+                                  const SizedBox(width: AppSpacing.xs),
+                                  Text(
+                                    snapshot.kpis.improvementDeltaPercent >= 0
+                                        ? '▲ +${snapshot.kpis.improvementDeltaPercent.toStringAsFixed(1)}%'
+                                        : '▼ ${snapshot.kpis.improvementDeltaPercent.toStringAsFixed(1)}%',
+                                    style: textTheme.labelLarge?.copyWith(
+                                      color: snapshot.kpis.improvementDeltaPercent >= 0
+                                          ? const Color(0xFF6BE09D)
+                                          : const Color(0xFFFFB4AB),
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                       ),
+              ),
+            ResponsiveConstrainedBox(
+              maxWidth: AppBreakpoints.readableContentMaxWidth,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Strava-style hairline 3-stat summary strip (zero boxes!)
+                  if (widget.devoteeId == null && snapshot != null) ...[
+                    const SizedBox(height: AppSpacing.xs),
+                    IntrinsicHeight(
+                      child: Row(
+                        children: [
+                          _HeroInlineStat(
+                            label: 'Consistent',
+                            value:
+                                '${snapshot.kpis.consistencyPercent.toStringAsFixed(0)}%',
+                          ),
+                          VerticalDivider(
+                            width: 1,
+                            thickness: 0.6,
+                            color: colorScheme.outlineVariant,
+                          ),
+                          _HeroInlineStat(
+                            label: 'Streak',
+                            value: '${snapshot.kpis.currentStreakDays}d',
+                          ),
+                          VerticalDivider(
+                            width: 1,
+                            thickness: 0.6,
+                            color: colorScheme.outlineVariant,
+                          ),
+                          _HeroInlineStat(
+                            label: 'Best streak',
+                            value: '${snapshot.kpis.longestStreakDays}d',
+                          ),
+                        ],
+                      ),
                     ),
-                    if (widget.embedded && widget.devoteeId == null) ...[
-                      IconButton(
-                        tooltip: 'Entry History',
-                        icon: const Icon(Icons.history_outlined),
-                        onPressed: () =>
-                            context.push(AppRoutes.sadhanaHistoryPath),
-                      ),
-                      IconButton(
-                        tooltip: 'In-App Report',
-                        icon: const Icon(Icons.summarize_outlined),
-                        onPressed: snapshot == null
-                            ? null
-                            : () => context.push(_reportPath()),
-                      ),
-                    ],
+                    const SizedBox(height: AppSpacing.sm),
+                    Divider(
+                      height: 1,
+                      thickness: 0.6,
+                      color: colorScheme.outlineVariant,
+                    ),
                   ],
-                ),
-                const SizedBox(height: AppSpacing.md),
+                  // Sleek sliding-pill period bar (+ compact History/Report icons)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: AppSlidingPillTabs<AnalyticsPeriod>(
+                          values: AnalyticsPeriod.values,
+                          selected: _period,
+                          labelBuilder: (p) => p.shortLabel,
+                          onSelected: _changePeriod,
+                        ),
+                      ),
+                      if (widget.embedded && widget.devoteeId == null) ...[
+                        const SizedBox(width: AppSpacing.xs),
+                        IconButton(
+                          tooltip: 'Entry History',
+                          icon: const Icon(Icons.history_outlined, size: 20),
+                          onPressed: () =>
+                              context.push(AppRoutes.sadhanaHistoryPath),
+                        ),
+                        IconButton(
+                          tooltip: 'In-App Report',
+                          icon: const Icon(Icons.summarize_outlined, size: 20),
+                          onPressed: snapshot == null
+                              ? null
+                              : () => context.push(_reportPath()),
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.md),
                 if (_isLoading && snapshot == null) ...[
                   const AppLoadingSkeleton(height: 300, borderRadius: AppRadius.cardLg),
                   const SizedBox(height: AppSpacing.bentoGap),
@@ -246,19 +333,22 @@ class _SadhanaAnalyticsScreenState
                         );
                       },
                     ),
-                  // Centerpiece: Rotatable Haptic 9-Slice Balance Wheel
-                  AppBentoCard(
-                    radius: AppRadius.cardLg,
-                    child: SadhanaBalanceWheel(
-                      slices: snapshot.wheelSlices,
-                      overallPercent: snapshot.kpis.overallSadhanaPercent,
-                      selectedSliceId: _selectedSliceId,
-                      onSelectSlice: (id) {
-                        setState(() => _selectedSliceId = id);
-                      },
-                    ),
+                  // Centerpiece: Rotatable Haptic 9-Slice Balance Wheel (canvas-native, no boxed frame!)
+                  SadhanaBalanceWheel(
+                    slices: snapshot.wheelSlices,
+                    overallPercent: snapshot.kpis.overallSadhanaPercent,
+                    selectedSliceId: _selectedSliceId,
+                    onSelectSlice: (id) {
+                      setState(() => _selectedSliceId = id);
+                    },
                   ),
-                  const SizedBox(height: AppSpacing.bentoGap),
+                  const SizedBox(height: AppSpacing.md),
+                  Divider(
+                    height: 1,
+                    thickness: 0.6,
+                    color: colorScheme.outlineVariant,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
 
                   // Slice-specific detail panel OR full overview
                   if (_selectedSliceId != null)
@@ -277,23 +367,13 @@ class _SadhanaAnalyticsScreenState
                     const SizedBox(height: AppSpacing.md),
 
                     // Circular Progress Ring Calendar vs Heatmap toggle
-                    Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: AppSpacing.xs,
-                      runSpacing: AppSpacing.xxs,
-                      children: [
-                        Text('Daily Calendar', style: textTheme.titleMedium),
-                        SegmentedButton<bool>(
-                          segments: const [
-                            ButtonSegment(value: false, label: Text('Rings')),
-                            ButtonSegment(value: true, label: Text('Heatmap')),
-                          ],
-                          selected: {_showHeatmap},
-                          onSelectionChanged: (s) =>
-                              setState(() => _showHeatmap = s.first),
-                        ),
-                      ],
+                    Text('Daily Calendar', style: textTheme.titleMedium),
+                    const SizedBox(height: AppSpacing.xs),
+                    AppSlidingPillTabs<bool>(
+                      values: const [false, true],
+                      selected: _showHeatmap,
+                      labelBuilder: (isHeat) => isHeat ? 'Heatmap' : 'Rings',
+                      onSelected: (v) => setState(() => _showHeatmap = v),
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     if (!_showHeatmap)
@@ -476,35 +556,44 @@ class _SadhanaAnalyticsScreenState
                     ),
                     const SizedBox(height: AppSpacing.bentoGap),
 
-                    // Sortable Activity Performance Table
-                    AppBentoCard(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                    // Sortable Activity Performance Table (clean flat rows on canvas)
+                    Divider(
+                      height: 1,
+                      thickness: 0.6,
+                      color: colorScheme.outlineVariant,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    Text('Activity Performance', style: textTheme.titleMedium),
+                    const SizedBox(height: AppSpacing.xs),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
                         children: [
-                          Text('Activity Performance', style: textTheme.titleMedium),
-                          const SizedBox(height: AppSpacing.xs),
-                          SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              children: [
-                                _sortChip('Highest', _ActivitySort.highest),
-                                _sortChip('Lowest', _ActivitySort.lowest),
-                                _sortChip('Improved', _ActivitySort.improved),
-                                _sortChip(
-                                  'Least consistent',
-                                  _ActivitySort.leastConsistent,
-                                ),
-                              ],
+                          _sortChip('Highest', _ActivitySort.highest),
+                          _sortChip('Lowest', _ActivitySort.lowest),
+                          _sortChip('Improved', _ActivitySort.improved),
+                          _sortChip(
+                            'Least consistent',
+                            _ActivitySort.leastConsistent,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    ..._sortedActivities(snapshot.activities).map(
+                      (row) => Column(
+                        children: [
+                          _ActivityRowTile(
+                            row: row,
+                            onTap: () => setState(
+                              () => _selectedSliceId = row.sliceId,
                             ),
                           ),
-                          const SizedBox(height: AppSpacing.sm),
-                          ..._sortedActivities(snapshot.activities).map(
-                            (row) => _ActivityRowTile(
-                              row: row,
-                              onTap: () => setState(
-                                () => _selectedSliceId = row.sliceId,
-                              ),
-                            ),
+                          Divider(
+                            height: 1,
+                            thickness: 0.5,
+                            color: colorScheme.outlineVariant
+                                .withValues(alpha: 0.6),
                           ),
                         ],
                       ),
@@ -520,6 +609,9 @@ class _SadhanaAnalyticsScreenState
                 ],
               ],
             ),
+        ),
+            const SizedBox(height: AppSpacing.xl),
+          ],
         ),
       ),
     );
@@ -748,8 +840,8 @@ class _SliceDetailSection extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(
-                '${slice.summaryMetric} • ${slice.completedCount}/${slice.totalCount} days active',
-                style: textTheme.bodySmall?.copyWith(
+                'You stayed active ${slice.completedCount} out of ${slice.totalCount} days',
+                style: textTheme.bodyMedium?.copyWith(
                   color: context.colorScheme.onSurfaceVariant,
                 ),
               ),
@@ -761,10 +853,11 @@ class _SliceDetailSection extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Expanded(child: Text(a.name, style: textTheme.titleSmall)),
                           Text(
-                            '${a.actualLabel} / ${a.targetLabel}',
+                            '${a.actualLabel} of ${a.targetLabel}',
                             style: textTheme.labelSmall?.copyWith(
                               color: context.colorScheme.onSurfaceVariant,
                             ),
@@ -864,6 +957,47 @@ class _ActivityRowTile extends StatelessWidget {
               progress: (row.achievementPercent / 100).clamp(0.0, 1.0),
               color: color,
               semanticLabel: '${row.name} achievement',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _HeroInlineStat extends StatelessWidget {
+  const _HeroInlineStat({
+    required this.label,
+    required this.value,
+  });
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = context.textTheme;
+    final colorScheme = context.colorScheme;
+    return Expanded(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              value,
+              style: textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: textTheme.labelSmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+                letterSpacing: 0.7,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ],
         ),

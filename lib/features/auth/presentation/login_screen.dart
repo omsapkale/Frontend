@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +10,7 @@ import '../../../core/config/app_env.dart';
 import '../../../core/constants/app_tokens.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/spiritual_artwork.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../shared/widgets/widgets.dart';
 import 'login_controller.dart';
@@ -102,9 +105,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         }
       },
       child: Scaffold(
+        extendBodyBehindAppBar: true,
         resizeToAvoidBottomInset: true,
         appBar: AppBar(
-          title: Text(isOtpStep ? 'Verify OTP' : 'Sign In'),
+          backgroundColor: Colors.transparent,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          scrolledUnderElevation: 0,
           leading: isOtpStep
               ? IconButton(
                   tooltip: 'Change mobile number',
@@ -114,82 +121,145 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 )
               : null,
         ),
-        body: SafeArea(
-          child: SingleChildScrollView(
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: const EdgeInsets.symmetric(vertical: AppSpacing.lg),
-            child: ResponsiveConstrainedBox(
-              maxWidth: AppBreakpoints.readableFormMaxWidth,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _LoginStepHeader(step: state.step),
-                  const SizedBox(height: AppSpacing.md),
-                  if (state.generalError != null) ...[
-                    _FeedbackBanner(
-                      message: state.generalError!,
-                      tone: state.isOfflineError
-                          ? AppStatusTone.warning
-                          : AppStatusTone.error,
-                      icon: state.isOfflineError
-                          ? Icons.wifi_off_outlined
-                          : Icons.error_outline,
+        body: SpiritualAuthBackdrop(
+          child: SafeArea(
+            child: SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.md,
+                AppSpacing.lg,
+                AppSpacing.xl,
+              ),
+              child: ResponsiveConstrainedBox(
+                maxWidth: AppBreakpoints.readableFormMaxWidth,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Centered lotus emblem & serene tagline (matches reference layout)
+                    const Center(
+                      child: Icon(
+                        Icons.spa_rounded,
+                        size: 52,
+                        color: Color(0xFFFFE6B8),
+                        shadows: [
+                          Shadow(color: Color(0x66000000), blurRadius: 16),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: AppSpacing.md),
-                  ] else if (state.statusMessage != null) ...[
-                    _FeedbackBanner(
-                      message: state.statusMessage!,
-                      tone: AppStatusTone.success,
-                      icon: Icons.mark_email_read_outlined,
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      isOtpStep
+                          ? 'Verify your number'
+                          : 'Your journey starts here',
+                      textAlign: TextAlign.center,
+                      style: context.textTheme.headlineSmall?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                    const SizedBox(height: AppSpacing.md),
-                  ],
-                  AppBentoCard(
-                    padding: const EdgeInsets.all(AppSpacing.lg),
-                    child: isOtpStep
-                        ? _OtpVerificationStep(
-                            state: state,
-                            otpController: _otpController,
-                            otpFocusNode: _otpFocusNode,
-                            onOtpChanged: controller.updateOtpDigits,
-                            onVerify: controller.verifyAndSignIn,
-                            onResend: () =>
-                                controller.requestOtp(isResend: true),
-                            onChangeMobile: controller.changeMobileNumber,
-                          )
-                        : _MobileEntryStep(
-                            state: state,
-                            mobileController: _mobileController,
-                            mobileFocusNode: _mobileFocusNode,
-                            onMobileChanged: controller.updateMobileDigits,
-                            onSendOtp: controller.requestOtp,
+                    const SizedBox(height: 2),
+                    Text(
+                      isOtpStep
+                          ? 'Enter the 6-digit OTP sent to your phone'
+                          : 'Take the first step',
+                      textAlign: TextAlign.center,
+                      style: context.textTheme.bodyMedium?.copyWith(
+                        color: Colors.white.withValues(alpha: 0.85),
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.xl),
+                    if (state.generalError != null) ...[
+                      _FeedbackBanner(
+                        message: state.generalError!,
+                        tone: state.isOfflineError
+                            ? AppStatusTone.warning
+                            : AppStatusTone.error,
+                        icon: state.isOfflineError
+                            ? Icons.wifi_off_outlined
+                            : Icons.error_outline,
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                    ] else if (state.statusMessage != null) ...[
+                      _FeedbackBanner(
+                        message: state.statusMessage!,
+                        tone: AppStatusTone.success,
+                        icon: Icons.mark_email_read_outlined,
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                    ],
+                    // Frosted translucent glass card floating cleanly over the sunrise art
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(AppRadius.cardLg),
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+                        child: Container(
+                          padding: const EdgeInsets.all(AppSpacing.lg),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF1A0E06).withValues(alpha: 0.55),
+                            borderRadius:
+                                BorderRadius.circular(AppRadius.cardLg),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.18),
+                              width: 1,
+                            ),
                           ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Wrap(
-                    alignment: WrapAlignment.center,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: AppSpacing.xxs,
-                    children: [
-                      Text(
-                        'New to VOICE?',
-                        style: context.textTheme.bodyMedium?.copyWith(
-                          color: context.colorScheme.onSurfaceVariant,
+                          child: isOtpStep
+                              ? _OtpVerificationStep(
+                                  state: state,
+                                  otpController: _otpController,
+                                  otpFocusNode: _otpFocusNode,
+                                  onOtpChanged: controller.updateOtpDigits,
+                                  onVerify: controller.verifyAndSignIn,
+                                  onResend: () =>
+                                      controller.requestOtp(isResend: true),
+                                  onChangeMobile: controller.changeMobileNumber,
+                                )
+                              : _MobileEntryStep(
+                                  state: state,
+                                  mobileController: _mobileController,
+                                  mobileFocusNode: _mobileFocusNode,
+                                  onMobileChanged:
+                                      controller.updateMobileDigits,
+                                  onSendOtp: controller.requestOtp,
+                                ),
                         ),
                       ),
-                      TextButton(
-                        onPressed: state.isSubmitting
-                            ? null
-                            : () => context.pushNamed(AppRoutes.registerName),
-                        child: const Text('Register as Devotee'),
-                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.lg),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: AppSpacing.xxs,
+                      children: [
+                        Text(
+                          'New to VOICE?',
+                          style: context.textTheme.bodyMedium?.copyWith(
+                            color: Colors.white.withValues(alpha: 0.85),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: state.isSubmitting
+                              ? null
+                              : () => context.pushNamed(AppRoutes.registerName),
+                          child: const Text(
+                            'Register as Devotee',
+                            style: TextStyle(
+                              color: Color(0xFFFFD993),
+                              fontWeight: FontWeight.w700,
+                              decoration: TextDecoration.underline,
+                              decorationColor: Color(0xFFFFD993),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (kDebugMode && AppEnv.useMock) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      const _MockCredentialsCard(),
                     ],
-                  ),
-                  if (kDebugMode && AppEnv.useMock) ...[
-                    const SizedBox(height: AppSpacing.md),
-                    const _MockCredentialsCard(),
                   ],
-                ],
+                ),
               ),
             ),
           ),

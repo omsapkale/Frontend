@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:material_ui/material_ui.dart';
 
 /// Central registry for spiritual hero photos and animations.
@@ -113,6 +115,59 @@ class SpiritualHeroBackdrop extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// Full-screen blurred warm sunrise backdrop used on Login & Registration.
+/// Keeps the devotional Prabhupāda painting glowing gently behind frosted inputs.
+class SpiritualAuthBackdrop extends StatelessWidget {
+  const SpiritualAuthBackdrop({
+    super.key,
+    required this.child,
+  });
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Image.asset(
+          SpiritualArtworkSlot.splash.assetPath,
+          fit: BoxFit.cover,
+          alignment: const Alignment(0, 0.15),
+          errorBuilder: (_, _, _) => const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFFC96A22), Color(0xFF4F2309)],
+              ),
+            ),
+          ),
+        ),
+        // Subtle soft blur so foreground typography & inputs stay effortless to read
+        BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 2.5, sigmaY: 2.5),
+          child: const DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color(0x521F0E03),
+                  Color(0x6E1B0C02),
+                  Color(0xAD140902),
+                ],
+                stops: [0.0, 0.5, 1.0],
+              ),
+            ),
+          ),
+        ),
+        child,
+      ],
     );
   }
 }

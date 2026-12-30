@@ -10,6 +10,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_time_utils.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../shared/models/decision_request.dart';
+import '../../../shared/widgets/app_sliding_pill_tabs.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../groups/data/group_repository.dart';
 import '../../groups/domain/group_models.dart';
@@ -76,26 +77,11 @@ class _PreacherDevoteeProfileScreenState
               AppSpacing.md,
               AppSpacing.xs,
             ),
-            child: SegmentedButton<int>(
-              segments: const [
-                ButtonSegment(
-                  value: 0,
-                  icon: Icon(Icons.insights_outlined, size: 18),
-                  label: Text('Analytics'),
-                ),
-                ButtonSegment(
-                  value: 1,
-                  icon: Icon(Icons.volunteer_activism_outlined, size: 18),
-                  label: Text('Seva'),
-                ),
-                ButtonSegment(
-                  value: 2,
-                  icon: Icon(Icons.person_outline, size: 18),
-                  label: Text('Profile'),
-                ),
-              ],
-              selected: {_tabIndex},
-              onSelectionChanged: (s) => setState(() => _tabIndex = s.first),
+            child: AppSlidingPillTabs<int>(
+              values: const [0, 1, 2],
+              selected: _tabIndex,
+              labelBuilder: (i) => const ['Analytics', 'Seva', 'Profile'][i],
+              onSelected: (i) => setState(() => _tabIndex = i),
             ),
           ),
           Expanded(

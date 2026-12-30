@@ -7,6 +7,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/date_time_utils.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../core/utils/server_clock.dart';
+import '../../../shared/widgets/app_sliding_pill_tabs.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../groups/data/group_repository.dart';
 import '../../groups/domain/group_models.dart';
@@ -91,6 +92,7 @@ class LeaderboardsScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: AppSpacing.sm),
                 ListView.separated(
+                  padding: EdgeInsets.zero,
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   itemCount: state.entries.length,
@@ -263,36 +265,25 @@ class _LeaderboardFiltersCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Wrap(
-            spacing: AppSpacing.xs,
-            runSpacing: AppSpacing.xs,
-            children: [
-              for (final scope in LeaderboardScope.values)
-                ChoiceChip(
-                  label: Text(scope.label),
-                  selected: state.scope == scope,
-                  onSelected: (_) => onScopeChanged(scope),
-                ),
-              for (final period in LeaderboardPeriod.values)
-                ChoiceChip(
-                  label: Text(period.label),
-                  selected: state.period == period,
-                  onSelected: (_) => onPeriodChanged(period),
-                ),
-            ],
+          AppSlidingPillTabs<LeaderboardScope>(
+            values: LeaderboardScope.values,
+            selected: state.scope,
+            labelBuilder: (s) => s.label,
+            onSelected: onScopeChanged,
           ),
           const SizedBox(height: AppSpacing.xs),
-          Wrap(
-            spacing: AppSpacing.xs,
-            runSpacing: AppSpacing.xs,
-            children: [
-              for (final metric in LeaderboardMetricType.values)
-                ChoiceChip(
-                  label: Text(metric.label),
-                  selected: state.metricType == metric,
-                  onSelected: (_) => onMetricTypeChanged(metric),
-                ),
-            ],
+          AppSlidingPillTabs<LeaderboardPeriod>(
+            values: LeaderboardPeriod.values,
+            selected: state.period,
+            labelBuilder: (p) => p.label,
+            onSelected: onPeriodChanged,
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          AppSlidingPillTabs<LeaderboardMetricType>(
+            values: LeaderboardMetricType.values,
+            selected: state.metricType,
+            labelBuilder: (m) => m.label,
+            onSelected: onMetricTypeChanged,
           ),
           if (isPreacher && state.scope == LeaderboardScope.group) ...[
             const SizedBox(height: AppSpacing.sm),

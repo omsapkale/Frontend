@@ -95,11 +95,11 @@ void main() {
       expect(find.text('My Rankings'), findsOneWidget);
       expect(find.text('Top 5 & Ties'), findsOneWidget);
       expect(find.text('Show Full Rankings'), findsNothing);
-      expect(find.widgetWithText(ChoiceChip, 'Percentage'), findsOneWidget);
-      expect(find.widgetWithText(ChoiceChip, 'Consistency'), findsOneWidget);
+      expect(find.widgetWithText(InkWell, 'Percentage'), findsOneWidget);
+      expect(find.widgetWithText(InkWell, 'Consistency'), findsOneWidget);
       expect(find.textContaining(RegExp(r'^\d+\.\d{2}%$')), findsWidgets);
 
-      final consistencyChip = find.widgetWithText(ChoiceChip, 'Consistency');
+      final consistencyChip = find.widgetWithText(InkWell, 'Consistency');
       await tester.ensureVisible(consistencyChip);
       await tester.tap(consistencyChip);
       await tester.pumpAndSettle();

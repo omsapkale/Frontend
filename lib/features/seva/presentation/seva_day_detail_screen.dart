@@ -163,7 +163,7 @@ class SevaDayDetailPane extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
         ],
-        if (FeatureFlags.sevaWeekStatus)
+        if (FeatureFlags.sevaWeekStatus && !showTitleHeader)
           SevaWeekStatusBanner(weekStatus: state.weekStatus),
         if (isPreacher)
           const SevaStatusBanner(
@@ -227,6 +227,7 @@ class SevaDayDetailPane extends ConsumerWidget {
           )
         else
           ListView.separated(
+            padding: EdgeInsets.zero,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
             itemCount: dayCells.length,
@@ -236,7 +237,6 @@ class SevaDayDetailPane extends ConsumerWidget {
               final cell = dayCells[index];
               final avail = availBySevaId[cell.sevaId];
               final cat = state.catalogueItemById(cell.sevaId);
-              final vacantCount = avail?.vacantCount ?? cell.vacantCount;
               final assignedNames = (avail != null &&
                       avail.assignedDevoteeNames.isNotEmpty)
                   ? avail.assignedDevoteeNames
@@ -244,7 +244,25 @@ class SevaDayDetailPane extends ConsumerWidget {
                       .map((a) => a.devoteeName)
                       .where((n) => n.trim().isNotEmpty)
                       .toList(growable: false);
+              final occupiedCount =
+                  cell.assignments.length > assignedNames.length
+                      ? cell.assignments.length
+                      : assignedNames.length;
+              final derivedVacant =
+                  (cell.capacity - occupiedCount).clamp(0, cell.capacity);
+              final rawVacant = avail?.vacantCount ?? cell.vacantCount;
+              final vacantCount =
+                  derivedVacant < rawVacant ? derivedVacant : rawVacant;
+              final alreadyBookedByMe = (avail?.heldByMe ?? false) ||
+                  (user != null &&
+                      cell.assignments.any(
+                        (a) =>
+                            a.devoteeId == user.id ||
+                            (a.devoteeName.trim().toLowerCase() ==
+                                user.fullName.trim().toLowerCase()),
+                      ));
               final canBookThis = canAttemptBooking &&
+                  !alreadyBookedByMe &&
                   vacantCount > 0 &&
                   (avail == null || avail.bookable);
               final statusLabel = isClosedDay

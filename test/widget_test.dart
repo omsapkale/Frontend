@@ -162,11 +162,11 @@ void main() {
       expect(devotee.any((d) => d.branchIndex == AppRoutes.branchPreacher), isFalse);
       expect(devotee.any((d) => d.branchIndex == AppRoutes.branchIm), isFalse);
 
-      expect(preacher.length, 5);
+      expect(preacher.length, 4);
       expect(preacher.any((d) => d.branchIndex == AppRoutes.branchPreacher), isTrue);
       expect(preacher.any((d) => d.branchIndex == AppRoutes.branchIm), isFalse);
 
-      expect(im.length, 5);
+      expect(im.length, 4);
       expect(im.any((d) => d.branchIndex == AppRoutes.branchIm), isTrue);
       expect(im.any((d) => d.branchIndex == AppRoutes.branchPreacher), isFalse);
     });
@@ -295,10 +295,7 @@ void main() {
         of: find.byType(AppFloatingNavBar),
         matching: find.byTooltip('Seva roster and requests'),
       );
-      final profileTab = find.descendant(
-        of: find.byType(AppFloatingNavBar),
-        matching: find.byTooltip('Profile and settings'),
-      );
+      final profileTab = find.byTooltip('Profile and settings');
       await tester.tap(sevaTab);
       await tester.pumpAndSettle();
       final rosterTab = find.text('Roster');

@@ -204,57 +204,61 @@ class _SadhanaBalanceWheelState extends State<SadhanaBalanceWheel> {
                             ),
                           ],
                         ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              selectedSlice != null
-                                  ? '${selectedSlice.scorePercent.round()}%'
-                                  : '${widget.overallPercent.round()}%',
-                              style: textTheme.headlineMedium?.copyWith(
-                                color: colorScheme.onSurface,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Padding(
+                            padding: const EdgeInsets.all(6),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                            if (selectedSlice != null)
-                              Flexible(
-                                child: Icon(
-                                  _iconForSlice(selectedSlice.id),
-                                  size: 12,
-                                  color: centerColor,
-                                ),
-                              ),
-                            if (selectedSlice != null) const SizedBox(width: 3),
-                            Flexible(
-                              child: Text(
-                                selectedSlice != null ? selectedSlice.shortLabel : 'Overall',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: textTheme.labelSmall?.copyWith(
-                                  color: selectedSlice != null
-                                      ? centerColor
-                                      : colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ),
-                              ],
-                            ),
-                            if (selectedSlice != null)
-                              Padding(
-                                padding: const EdgeInsets.only(top: 2),
-                                child: Text(
-                                  'Tap for all',
-                                  style: textTheme.labelSmall?.copyWith(
-                                    fontSize: 9,
-                                    color: colorScheme.onSurfaceVariant,
+                                Text(
+                                  selectedSlice != null
+                                      ? '${selectedSlice.scorePercent.round()}%'
+                                      : '${widget.overallPercent.round()}%',
+                                  style: textTheme.headlineMedium?.copyWith(
+                                    color: colorScheme.onSurface,
+                                    fontWeight: FontWeight.w700,
                                   ),
                                 ),
-                              ),
-                          ],
+                                const SizedBox(height: 2),
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (selectedSlice != null)
+                                      Icon(
+                                        _iconForSlice(selectedSlice.id),
+                                        size: 12,
+                                        color: centerColor,
+                                      ),
+                                    if (selectedSlice != null)
+                                      const SizedBox(width: 3),
+                                    Text(
+                                      selectedSlice != null
+                                          ? selectedSlice.shortLabel
+                                          : 'Overall',
+                                      maxLines: 1,
+                                      style: textTheme.labelSmall?.copyWith(
+                                        color: selectedSlice != null
+                                            ? centerColor
+                                            : colorScheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                if (selectedSlice != null)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 2),
+                                    child: Text(
+                                      'Tap for all',
+                                      style: textTheme.labelSmall?.copyWith(
+                                        fontSize: 9,
+                                        color: colorScheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                       // Top pointer indicator
@@ -327,10 +331,14 @@ class _PillarLegendDot extends StatelessWidget {
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 5),
-        Text(
-          label,
-          style: context.textTheme.labelSmall?.copyWith(
-            color: context.colorScheme.onSurfaceVariant,
+        Flexible(
+          child: Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: context.textTheme.labelSmall?.copyWith(
+              color: context.colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
       ],

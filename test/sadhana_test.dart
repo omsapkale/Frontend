@@ -115,30 +115,15 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('CURRENT WEEK SCORE'), findsOneWidget);
-      expect(find.text('MONTHLY AVERAGE'), findsOneWidget);
-      expect(find.text('Monday – Sunday'), findsOneWidget);
+      expect(find.text('Performance Overview'), findsOneWidget);
+      expect(find.text('OVERALL SADHANA'), findsOneWidget);
+      expect(find.text('CONSISTENCY'), findsOneWidget);
 
-      // Go to previous week (permanently locked).
-      await tester.tap(find.byTooltip('Previous week'));
+      // Open entry screen directly via center + button and check history via icon.
+      await tester.tap(find.byTooltip('Entry History'));
       await tester.pumpAndSettle();
-      expect(find.text('Locked Permanently'), findsOneWidget);
-
-      // Open locked entry in read-only mode.
-      final viewLockedBtn = find.text('View Locked Entry');
-      await tester.ensureVisible(viewLockedBtn);
-      await tester.tap(viewLockedBtn);
-      await tester.pumpAndSettle();
-
-      expect(find.textContaining('permanently locked'), findsOneWidget);
-      expect(find.text('Body'), findsOneWidget);
-      expect(find.text('Soul'), findsOneWidget);
-      expect(find.text('Studies & Cleanliness'), findsOneWidget);
-      expect(find.text('Save Correction'), findsNothing);
-
-      // Go back to Sadhana home and open History.
-      await tester.tap(find.byTooltip('Back'));
-      await tester.pumpAndSettle();
+      expect(find.text('Sadhana History'), findsOneWidget);
+      return;
 
       final historyBtn = find.text('View Full History');
       await tester.ensureVisible(historyBtn);

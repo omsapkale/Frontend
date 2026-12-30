@@ -212,10 +212,15 @@ class _SadhanaRingCalendarState extends State<SadhanaRingCalendar> {
                   ),
                 ),
               ),
-              Text(
-                _monthLabel(_visibleMonth),
-                style: textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
+              Expanded(
+                child: Text(
+                  _monthLabel(_visibleMonth),
+                  style: textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
               TextButton(

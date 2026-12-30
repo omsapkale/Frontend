@@ -249,8 +249,11 @@ class _SadhanaAnalyticsScreenState
                     const SizedBox(height: AppSpacing.md),
 
                     // Circular Progress Ring Calendar vs Heatmap toggle
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: AppSpacing.xs,
+                      runSpacing: AppSpacing.xxs,
                       children: [
                         Text('Daily Calendar', style: textTheme.titleMedium),
                         SegmentedButton<bool>(
@@ -597,24 +600,50 @@ class _KpiGrid extends StatelessWidget {
       ),
     ];
 
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        mainAxisSpacing: AppSpacing.bentoGap,
-        crossAxisSpacing: AppSpacing.bentoGap,
-        mainAxisExtent: 172,
-      ),
-      itemCount: items.length,
-      itemBuilder: (context, i) {
-        final item = items[i];
-        return AppStatTile(
-          label: item.$1,
-          value: item.$2,
-          subtitle: item.$3,
-          icon: item.$4,
-          accent: item.$5,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+        final singleColumn = constraints.maxWidth < 340 || scale >= 1.5;
+        final tiles = items
+            .map(
+              (item) => AppStatTile(
+                label: item.$1,
+                value: item.$2,
+                subtitle: item.$3,
+                icon: item.$4,
+                accent: item.$5,
+              ),
+            )
+            .toList();
+        if (singleColumn) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < tiles.length; i++) ...[
+                if (i > 0) const SizedBox(height: AppSpacing.bentoGap),
+                tiles[i],
+              ],
+            ],
+          );
+        }
+        return Column(
+          children: [
+            for (var i = 0; i < tiles.length; i += 2) ...[
+              if (i > 0) const SizedBox(height: AppSpacing.bentoGap),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: tiles[i]),
+                  const SizedBox(width: AppSpacing.bentoGap),
+                  Expanded(
+                    child: i + 1 < tiles.length
+                        ? tiles[i + 1]
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ),
+            ],
+          ],
         );
       },
     );

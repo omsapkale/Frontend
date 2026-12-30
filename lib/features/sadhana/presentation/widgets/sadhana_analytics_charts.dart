@@ -189,9 +189,10 @@ class PillarContributionDonut extends StatelessWidget {
     final textTheme = context.textTheme;
     final finalPct = (bodyPercent + soulPercent + studiesPercent) / 3.0;
 
-    return Row(
-      children: [
-        SizedBox(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final stack = constraints.maxWidth < 290;
+        final donut = SizedBox(
           width: 118,
           height: 118,
           child: Stack(
@@ -213,52 +214,69 @@ class PillarContributionDonut extends StatelessWidget {
                   trackColor: context.colorScheme.surfaceContainerHighest,
                 ),
               ),
-              Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    '${finalPct.toStringAsFixed(1)}%',
-                    style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                  Text('Final', style: textTheme.labelSmall),
-                ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: AppSpacing.md),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _ContributionRow(
-                label: 'Body (⅓ weight)',
-                value: '${bodyPercent.toStringAsFixed(1)}%',
-                color: accents.green.foreground,
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              _ContributionRow(
-                label: 'Soul (⅓ weight)',
-                value: '${soulPercent.toStringAsFixed(1)}%',
-                color: accents.purple.foreground,
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              _ContributionRow(
-                label: 'Studies (⅓ weight)',
-                value: '${studiesPercent.toStringAsFixed(1)}%',
-                color: accents.blue.foreground,
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                'Each pillar contributes equally regardless of raw max marks.',
-                style: textTheme.bodySmall?.copyWith(
-                  color: context.colorScheme.onSurfaceVariant,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '${finalPct.toStringAsFixed(1)}%',
+                      style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    Text('Final', style: textTheme.labelSmall),
+                  ],
                 ),
               ),
             ],
           ),
-        ),
-      ],
+        );
+        final legend = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _ContributionRow(
+              label: 'Body (⅓ weight)',
+              value: '${bodyPercent.toStringAsFixed(1)}%',
+              color: accents.green.foreground,
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            _ContributionRow(
+              label: 'Soul (⅓ weight)',
+              value: '${soulPercent.toStringAsFixed(1)}%',
+              color: accents.purple.foreground,
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            _ContributionRow(
+              label: 'Studies (⅓ weight)',
+              value: '${studiesPercent.toStringAsFixed(1)}%',
+              color: accents.blue.foreground,
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              'Each pillar contributes equally regardless of raw max marks.',
+              style: textTheme.bodySmall?.copyWith(
+                color: context.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        );
+        if (stack) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(child: donut),
+              const SizedBox(height: AppSpacing.sm),
+              legend,
+            ],
+          );
+        }
+        return Row(
+          children: [
+            donut,
+            const SizedBox(width: AppSpacing.md),
+            Expanded(child: legend),
+          ],
+        );
+      },
     );
   }
 }
@@ -455,13 +473,13 @@ class PillarTrendLineChart extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.xs),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: AppSpacing.md,
+          runSpacing: AppSpacing.xxs,
           children: [
             _ChartDotLabel(color: accents.green.foreground, label: 'Body'),
-            const SizedBox(width: AppSpacing.md),
             _ChartDotLabel(color: accents.purple.foreground, label: 'Soul'),
-            const SizedBox(width: AppSpacing.md),
             _ChartDotLabel(color: accents.blue.foreground, label: 'Studies'),
           ],
         ),
@@ -726,34 +744,39 @@ class RankHistoryChart extends StatelessWidget {
         ),
         const SizedBox(height: AppSpacing.xs),
         SizedBox(
-          height: 86,
+          height: 108,
           width: double.infinity,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: points.map((p) {
-              final maxRank = points.map((e) => e.rank).reduce(math.max);
-              final factor = (1.0 - (p.rank - 1) / math.max(1, maxRank)).clamp(0.25, 1.0);
-              return Column(
-                mainAxisAlignment: MainAxisAlignment.end,
-                children: [
-                  Text('#${p.rank}', style: textTheme.labelSmall?.copyWith(fontSize: 10)),
-                  const SizedBox(height: 4),
-                  Container(
-                    width: 24,
-                    height: 48 * factor,
-                    decoration: BoxDecoration(
-                      color: accents.yellow.foreground.withValues(
-                        alpha: p == latest ? 0.95 : 0.45,
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: points.map((p) {
+                final maxRank = points.map((e) => e.rank).reduce(math.max);
+                final factor = (1.0 - (p.rank - 1) / math.max(1, maxRank)).clamp(0.25, 1.0);
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Text('#${p.rank}', style: textTheme.labelSmall?.copyWith(fontSize: 10)),
+                      const SizedBox(height: 4),
+                      Container(
+                        width: 24,
+                        height: 48 * factor,
+                        decoration: BoxDecoration(
+                          color: accents.yellow.foreground.withValues(
+                            alpha: p == latest ? 0.95 : 0.45,
+                          ),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
                       ),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
+                      const SizedBox(height: 4),
+                      Text(p.periodLabel, style: textTheme.labelSmall?.copyWith(fontSize: 10)),
+                    ],
                   ),
-                  const SizedBox(height: 4),
-                  Text(p.periodLabel, style: textTheme.labelSmall?.copyWith(fontSize: 10)),
-                ],
-              );
-            }).toList(),
+                );
+              }).toList(),
+            ),
           ),
         ),
       ],

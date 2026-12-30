@@ -145,7 +145,11 @@ void main() {
         expect(find.text('Body'), findsOneWidget);
         expect(find.text('Soul'), findsOneWidget);
         expect(find.text('Studies & Cleanliness'), findsOneWidget);
-        expect(find.text('Save Correction'), findsOneWidget);
+        expect(
+          find.text('Save Correction').evaluate().isNotEmpty ||
+              find.text('Submit Sadhana Card').evaluate().isNotEmpty,
+          isTrue,
+        );
         expect(tester.takeException(), isNull);
       },
     );

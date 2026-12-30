@@ -1,3 +1,4 @@
+import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -120,13 +121,34 @@ class AdaptiveAppShell extends ConsumerStatefulWidget {
 }
 
 class _AdaptiveAppShellState extends ConsumerState<AdaptiveAppShell> {
-  bool _isScrolled = false;
+  final ValueNotifier<bool> _isScrolled = ValueNotifier<bool>(false);
+  bool _pendingScrollValue = false;
+  bool _scrollUpdateScheduled = false;
+
+  @override
+  void dispose() {
+    _isScrolled.dispose();
+    super.dispose();
+  }
+
+  void _scheduleScrolledUpdate(bool next) {
+    _pendingScrollValue = next;
+    if (_scrollUpdateScheduled) return;
+    _scrollUpdateScheduled = true;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _scrollUpdateScheduled = false;
+      if (!mounted) return;
+      if (_isScrolled.value != _pendingScrollValue) {
+        _isScrolled.value = _pendingScrollValue;
+      }
+    });
+  }
 
   @override
   void didUpdateWidget(covariant AdaptiveAppShell oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.currentBranchIndex != widget.currentBranchIndex && _isScrolled) {
-      _isScrolled = false;
+    if (oldWidget.currentBranchIndex != widget.currentBranchIndex) {
+      _scheduleScrolledUpdate(false);
     }
   }
 
@@ -150,7 +172,6 @@ class _AdaptiveAppShellState extends ConsumerState<AdaptiveAppShell> {
     final hasFullBleedHero = !isOnProfile &&
         (currentBranchIndex == AppRoutes.branchSadhana ||
             currentBranchIndex == AppRoutes.branchSeva);
-    final useTransparentBar = hasFullBleedHero && !_isScrolled;
     final foundIndex = destinations
         .indexWhere((d) => d.branchIndex == currentBranchIndex);
     final selectedIndex = foundIndex >= 0 ? foundIndex : 0;
@@ -169,108 +190,116 @@ class _AdaptiveAppShellState extends ConsumerState<AdaptiveAppShell> {
       },
       child: Scaffold(
         extendBodyBehindAppBar: hasFullBleedHero,
-        appBar: AppBar(
-          title: Text(
-            currentTitle,
-            style: useTransparentBar
-                ? context.textTheme.headlineSmall?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w700,
-                    shadows: const [
-                      Shadow(color: Colors.black54, blurRadius: 12),
-                    ],
-                  )
-                : null,
-          ),
-          backgroundColor: useTransparentBar
-              ? Colors.transparent
-              : context.semanticColors.background,
-          foregroundColor: useTransparentBar
-              ? Colors.white
-              : context.colorScheme.onSurface,
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          bottom: hasFullBleedHero && _isScrolled
-              ? PreferredSize(
-                  preferredSize: const Size.fromHeight(0.6),
-                  child: Divider(
-                    height: 0.6,
-                    thickness: 0.6,
-                    color: context.colorScheme.outlineVariant,
-                  ),
-                )
-              : null,
-          flexibleSpace: useTransparentBar
-              ? const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [
-                        Color(0x9907111F),
-                        Color(0x0007111F),
-                      ],
-                    ),
-                  ),
-                )
-              : null,
-          actions: [
-            IconButton(
-              tooltip: 'Tour this screen',
-              icon: const Icon(Icons.help_outline_rounded),
-              onPressed: () => showScreenTour(
-                context: context,
-                screenTitle: currentTitle,
-                steps: tourStepsForBranch(
-                  isOnProfile ? AppRoutes.branchProfile : currentBranchIndex,
-                ),
-              ),
-            ),
-            _NotificationsActionButton(
-              unreadCount: unreadCount,
-              onPressed: onOpenNotifications,
-            ),
-            if (showTopRightProfile) ...[
-              const SizedBox(width: 4),
-              Padding(
-                padding: const EdgeInsets.only(right: AppSpacing.xs),
-                child: Tooltip(
-                  message: 'Profile and settings',
-                  child: InkWell(
-                    customBorder: const CircleBorder(),
-                    onTap: () => onSelectBranch(AppRoutes.branchProfile),
-                    child: CircleAvatar(
-                      radius: 17,
-                      backgroundColor: isOnProfile
-                          ? context.accentColors.blue.foreground
-                          : context.colorScheme.surfaceContainerHighest,
-                      child: Text(
-                        (user?.fullName.isNotEmpty ?? false)
-                            ? user!.fullName.trim()[0].toUpperCase()
-                            : 'P',
-                        style: context.textTheme.labelLarge?.copyWith(
-                          color: isOnProfile
-                              ? Colors.white
-                              : context.colorScheme.onSurface,
+        appBar: PreferredSize(
+          preferredSize: const Size.fromHeight(kToolbarHeight),
+          child: ValueListenableBuilder<bool>(
+            valueListenable: _isScrolled,
+            builder: (context, isScrolled, _) {
+              final useTransparentBar = hasFullBleedHero && !isScrolled;
+              return AppBar(
+                title: Text(
+                  currentTitle,
+                  style: useTransparentBar
+                      ? context.textTheme.headlineSmall?.copyWith(
+                          color: Colors.white,
                           fontWeight: FontWeight.w700,
+                          shadows: const [
+                            Shadow(color: Colors.black54, blurRadius: 12),
+                          ],
+                        )
+                      : null,
+                ),
+                backgroundColor: useTransparentBar
+                    ? Colors.transparent
+                    : context.semanticColors.background,
+                foregroundColor: useTransparentBar
+                    ? Colors.white
+                    : context.colorScheme.onSurface,
+                elevation: 0,
+                scrolledUnderElevation: 0,
+                bottom: hasFullBleedHero && isScrolled
+                    ? PreferredSize(
+                        preferredSize: const Size.fromHeight(0.6),
+                        child: Divider(
+                          height: 0.6,
+                          thickness: 0.6,
+                          color: context.colorScheme.outlineVariant,
                         ),
+                      )
+                    : null,
+                flexibleSpace: useTransparentBar
+                    ? const DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              Color(0x9907111F),
+                              Color(0x0007111F),
+                            ],
+                          ),
+                        ),
+                      )
+                    : null,
+                actions: [
+                  IconButton(
+                    tooltip: 'Tour this screen',
+                    icon: const Icon(Icons.help_outline_rounded),
+                    onPressed: () => showScreenTour(
+                      context: context,
+                      screenTitle: currentTitle,
+                      steps: tourStepsForBranch(
+                        isOnProfile
+                            ? AppRoutes.branchProfile
+                            : currentBranchIndex,
                       ),
                     ),
                   ),
-                ),
-              ),
-            ] else
-              const SizedBox(width: AppSpacing.xs),
-          ],
+                  _NotificationsActionButton(
+                    unreadCount: unreadCount,
+                    onPressed: onOpenNotifications,
+                  ),
+                  if (showTopRightProfile) ...[
+                    const SizedBox(width: 4),
+                    Padding(
+                      padding: const EdgeInsets.only(right: AppSpacing.xs),
+                      child: Tooltip(
+                        message: 'Profile and settings',
+                        child: InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () => onSelectBranch(AppRoutes.branchProfile),
+                          child: CircleAvatar(
+                            radius: 17,
+                            backgroundColor: isOnProfile
+                                ? context.accentColors.blue.foreground
+                                : context.colorScheme.surfaceContainerHighest,
+                            child: Text(
+                              (user?.fullName.isNotEmpty ?? false)
+                                  ? user!.fullName.trim()[0].toUpperCase()
+                                  : 'P',
+                              style: context.textTheme.labelLarge?.copyWith(
+                                color: isOnProfile
+                                    ? Colors.white
+                                    : context.colorScheme.onSurface,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ] else
+                    const SizedBox(width: AppSpacing.xs),
+                ],
+              );
+            },
+          ),
         ),
         body: NotificationListener<ScrollNotification>(
           onNotification: (notification) {
             if (notification.metrics.axis == Axis.vertical &&
                 notification is ScrollUpdateNotification) {
-              final next = notification.metrics.pixels > 40;
-              if (next != _isScrolled) {
-                setState(() => _isScrolled = next);
-              }
+              _scheduleScrolledUpdate(notification.metrics.pixels > 40);
             }
             return false;
           },

@@ -36,6 +36,61 @@ Future<void> main() async {
     return false;
   };
 
+  // Replace Flutter's harsh red screen with a calm, plain-English fallback.
+  ErrorWidget.builder = (FlutterErrorDetails details) {
+    return Material(
+      color: const Color(0xFF07111F),
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.error_outline_rounded,
+                size: 48,
+                color: Color(0xFFF2B84B),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Something went wrong on this screen',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Color(0xFFF3F6FA),
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Your data is safe. Please switch tabs or reopen the screen to try again.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Color(0xFFB5C4D6),
+                  fontSize: 14,
+                  height: 1.45,
+                ),
+              ),
+              if (kDebugMode) ...[
+                const SizedBox(height: 14),
+                Text(
+                  details.exceptionAsString(),
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Color(0xFF6B83A0),
+                    fontSize: 11,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  };
+
   runApp(
     const ProviderScope(child: SadhnaTrackerApp(showSplash: true)),
   );

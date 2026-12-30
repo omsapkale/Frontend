@@ -2,6 +2,7 @@
 
 | ID | Date | Area | Type | Contract impact | Flutter impact | Status |
 |---|---|---|---|---|---|---|
+| APP-015 | 2026-12-30 | Shell & Error Handling | fix | NONE | REQUIRED | Unreleased |
 | APP-014 | 2026-12-30 | UI Polish | feat | NONE | REQUIRED | Unreleased |
 | APP-013 | 2026-12-30 | Theme & Artwork | feat | NONE | REQUIRED | Unreleased |
 | APP-012 | 2026-12-30 | Theme & UX | feat | NONE | REQUIRED | Unreleased |
@@ -10,6 +11,14 @@
 | APP-003 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
 | APP-002 | 2026-12-28 | Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-001 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
+
+### APP-015 - Fix tab-switch red-screen crash and add friendly error fallback   (2026-12-30)
+- What changed: Replaced synchronous `setState` inside `AdaptiveAppShell`'s `NotificationListener<ScrollNotification>` with a `ValueNotifier<bool>` updated via `SchedulerBinding.instance.addPostFrameCallback`, scoping rebuilds strictly to the `AppBar` via `ValueListenableBuilder<bool>`. Added a calm, plain-English `ErrorWidget.builder` fallback in `main.dart` replacing Flutter's red assertion screen.
+- Why: Calling `setState` inside scroll notifications fired mid-layout during `StatefulShellRoute` tab switches, throwing `_dependents.isEmpty` and `_elements.contains(element)` assertions.
+- Endpoints used: None.
+- Screens affected: `AdaptiveAppShell` (all tabs), global `ErrorWidget.builder`.
+- Tests added or changed: Verified `widget_test.dart`, `seva_test.dart`, `leaderboards_test.dart`, and `profile_test.dart` (`34/34` passed with `--dart-define=USE_MOCK=true`).
+- Files changed: `lib/core/router/adaptive_shell.dart`, `lib/main.dart`, `docs/APP_CHANGES.md`.
 
 ### APP-014 - Strava-inspired cardless layout, sliding pill tabs, frosted auth, and polish fixes   (2026-12-30)
 - What changed: Rebuilt `SadhanaAnalyticsScreen` and `SevaHomeScreen` with full-bleed edge-to-edge hero artwork behind a scroll-aware `AdaptiveAppShell` top bar (transparent at top, solid with hairline once scrolled past `40 dp`). Added reusable `AppSlidingPillTabs` across Sadhana (`1W/1M/3M/6M` & `Rings/Heatmap`), Seva (`My Sevas/Catalogue/Roster`), Profile (`Overview/Requests/History`), Ranks (`My Group/Combined`, `Weekly/Monthly`, `Percentage/Consistency`), Welcome Back, Preacher Devotee Profile, and Sadhana Report. Restyled `LoginScreen` and `RegistrationScreen` with blurred `SpiritualAuthBackdrop`, centered lotus emblem, and frosted glass containers. Upgraded `AppProgressBar` (`heightFactor: 1.0` + soft dark glow), `RawDistributionHistogram` (rounded sky-blue capsule gradient bars), added `SliceTrendLineChart`, simplified slice copy, moved Daily Calendar caption cleanly below the semicircle arc, converted Locked Weeks / Monthly History in `SadhanaReportScreen` to aligned color-coded tables, fixed stale capacity-1 `Book` button in `SevaDayDetailPane`, removed duplicate `Ongoing` banner, and added `padding: EdgeInsets.zero` to all 17 `shrinkWrap: true` lists across all roles.

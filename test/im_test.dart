@@ -226,6 +226,18 @@ void main() {
       await openSection('Catalogue');
       expect(find.text('Seva Capacity (Future Dates)'), findsOneWidget);
 
+      await tester.ensureVisible(find.text('New Custom Seva'));
+      await tester.tap(find.text('New Custom Seva'));
+      await tester.pumpAndSettle();
+      expect(find.text('Create Custom Seva'), findsOneWidget);
+      await tester.enterText(
+        find.byType(TextFormField).first,
+        'Ekadashi Lamp Prep',
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Create'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ekadashi Lamp Prep'), findsOneWidget);
+
       expect(tester.takeException(), isNull);
     });
   });

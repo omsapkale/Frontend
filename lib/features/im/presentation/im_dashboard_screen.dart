@@ -847,15 +847,60 @@ class _CreateCustomSevaDialogState extends State<_CreateCustomSevaDialog> {
             const SizedBox(height: AppSpacing.sm),
             Text('Show on Roster', style: context.textTheme.labelMedium),
             const SizedBox(height: 6),
-            AppSlidingPillTabs<_CustomSevaScope>(
-              height: 36,
-              values: _CustomSevaScope.values,
-              selected: _scope,
-              labelBuilder: (s) => switch (s) {
-                _CustomSevaScope.restOfWeek => 'This Week',
-                _CustomSevaScope.tomorrow => 'Tomorrow',
-              },
-              onSelected: (s) => setState(() => _scope = s),
+            Container(
+              height: 38,
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                color: context.colorScheme.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: context.colorScheme.outlineVariant,
+                  width: 0.7,
+                ),
+              ),
+              child: Row(
+                children: [
+                  for (final option in _CustomSevaScope.values)
+                    Expanded(
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(999),
+                        onTap: () => setState(() => _scope = option),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          curve: Curves.easeOutCubic,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: _scope == option
+                                ? (Theme.of(context).brightness ==
+                                        Brightness.dark
+                                    ? context.colorScheme.onSurface
+                                    : context.colorScheme.primary)
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            switch (option) {
+                              _CustomSevaScope.restOfWeek => 'This Week',
+                              _CustomSevaScope.tomorrow => 'Tomorrow',
+                            },
+                            style: context.textTheme.labelMedium?.copyWith(
+                              fontWeight: _scope == option
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: _scope == option
+                                  ? (Theme.of(context).brightness ==
+                                          Brightness.dark
+                                      ? context.colorScheme
+                                          .surfaceContainerLowest
+                                      : context.colorScheme.onPrimary)
+                                  : context.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ],
         ),

@@ -2,6 +2,7 @@
 
 | ID | Date | Area | Type | Contract impact | Flutter impact | Status |
 |---|---|---|---|---|---|---|
+| APP-029 | 2026-12-31 | IM & Seva | fix | NONE | REQUIRED | Unreleased |
 | APP-028 | 2026-12-31 | Theme & Artwork | feat | NONE | REQUIRED | Unreleased |
 | APP-027 | 2026-12-31 | IM & Seva | fix | NONE | REQUIRED | Unreleased |
 | APP-026 | 2026-12-31 | Theme & UI | feat | NONE | REQUIRED | Unreleased |
@@ -24,6 +25,14 @@
 | APP-003 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
 | APP-002 | 2026-12-28 | Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-001 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
+
+### APP-029 - Fix Create Custom Seva dialog failing to lay out   (2026-12-31)
+- What changed: Replaced `AppSlidingPillTabs` (which uses `LayoutBuilder`, incompatible with `AlertDialog`'s `IntrinsicWidth`) inside `_CreateCustomSevaDialog` with an intrinsic-safe animated pill `Row` (`This Week | Tomorrow`). Added a widget test in `test/im_test.dart` that opens the dialog, enters a name, taps `Create`, and confirms the new custom Seva appears with zero exceptions.
+- Why: Fix the dimmed/stuck screen when tapping `New Custom Seva`.
+- Endpoints used: None.
+- Screens affected: `ImCatalogueSection` (`_CreateCustomSevaDialog`).
+- Tests added or changed: Extended `ImDashboardScreen` widget test in `test/im_test.dart` to exercise the full `New Custom Seva` dialog flow.
+- Files changed: `lib/features/im/presentation/im_dashboard_screen.dart`, `test/im_test.dart`, `docs/APP_CHANGES.md`.
 
 ### APP-028 - Add uncropped Ranks and Sadhana Filling devotional headers   (2026-12-31)
 - What changed: Added `SpiritualArtworkSlot.ranksHeader` (`assets/images/spiritual_ranks_header.jpg` — Krishna & Balarāma running with cowherd friends) and `SpiritualArtworkSlot.sadhanaEntryHeader` (`assets/images/spiritual_sadhana_entry_header.jpg` — Haridāsa Ṭhākura meditating in the cave). Added an optional subtle `topScrim` to `SpiritualHeroBackdrop` so bright-sky artwork keeps top white titles and icons legible. Applied `SpiritualHeroBackdrop` full-bleed on `LeaderboardsScreen` (`height: 225`, `Alignment(0, 0.65)`) and `SadhanaQuickEntryScreen` (`height: 200`, `Alignment(0.28, 0.0)`, transparent `extendBodyBehindAppBar: true` app bar) so all characters remain uncropped and blend cleanly into both Obsidian Black and Warm Parchment themes.

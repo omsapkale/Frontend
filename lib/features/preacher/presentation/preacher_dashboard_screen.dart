@@ -61,6 +61,7 @@ class PreacherDashboardScreen extends ConsumerWidget {
                   ],
               _PreacherSectionSelector(
                 selected: state.section,
+                dashboard: state.dashboard,
                 onSelected: controller.selectSection,
               ),
               const SizedBox(height: AppSpacing.md),
@@ -102,93 +103,75 @@ class _DashboardSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accents = context.accentColors;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Wrap(
-          spacing: AppSpacing.xs,
-          runSpacing: AppSpacing.xs,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(
-              'Preacher Overview',
-              style: context.textTheme.titleMedium,
-            ),
-            const AppStatusChip(
-              label: 'Read-Only Monitoring',
-              tone: AppStatusTone.info,
-              icon: Icons.visibility_outlined,
-            ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        LayoutBuilder(
-          builder: (context, constraints) {
-            final stack = constraints.maxWidth < 300;
-            final t1 = AppStatTile(
-              label: 'Counselees',
-              value: '${dashboard.counseleeCount}',
-              icon: Icons.supervisor_account_outlined,
-              accent: accents.blue,
-            );
-            final t2 = AppStatTile(
-              label: 'Residents',
-              value: '${dashboard.centreResidentCount}',
-              icon: Icons.home_outlined,
-              accent: accents.green,
-            );
-            final t3 = AppStatTile(
-              label: 'Registrations',
-              value: '${dashboard.pendingRegistrationsCount}',
-              icon: Icons.how_to_reg_outlined,
-              accent: accents.orange,
-            );
-            final t4 = AppStatTile(
-              label: 'Requests',
-              value: '${dashboard.pendingRequestsCount}',
-              icon: Icons.pending_actions_outlined,
-              accent: accents.purple,
-            );
+    final totalPending =
+        dashboard.pendingRegistrationsCount + dashboard.pendingRequestsCount;
+    final totalDevotees = dashboard.counseleeCount > dashboard.centreResidentCount
+        ? dashboard.counseleeCount
+        : dashboard.centreResidentCount;
 
-            if (stack) {
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  t1,
-                  const SizedBox(height: AppSpacing.bentoGap),
-                  t2,
-                  const SizedBox(height: AppSpacing.bentoGap),
-                  t3,
-                  const SizedBox(height: AppSpacing.bentoGap),
-                  t4,
-                ],
-              );
-            }
-            return Column(
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(child: t1),
-                    const SizedBox(width: AppSpacing.bentoGap),
-                    Expanded(child: t2),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.bentoGap),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(child: t3),
-                    const SizedBox(width: AppSpacing.bentoGap),
-                    Expanded(child: t4),
-                  ],
-                ),
-              ],
-            );
-          },
+    return Row(
+      children: [
+        Expanded(
+          child: _CompactOverviewTile(
+            title: '$totalDevotees+ Devotees',
+            subtitle:
+                '${dashboard.counseleeCount} Counselees · ${dashboard.centreResidentCount} Residents',
+          ),
+        ),
+        const SizedBox(width: AppSpacing.xs),
+        Expanded(
+          child: _CompactOverviewTile(
+            title: '$totalPending Pending',
+            subtitle:
+                '${dashboard.pendingRegistrationsCount} Reg · ${dashboard.pendingRequestsCount} Req',
+          ),
         ),
       ],
+    );
+  }
+}
+
+class _CompactOverviewTile extends StatelessWidget {
+  const _CompactOverviewTile({
+    required this.title,
+    required this.subtitle,
+  });
+
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final textTheme = context.textTheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: colorScheme.surface,
+        borderRadius: BorderRadius.circular(AppRadius.cardSm),
+        border: Border.all(color: colorScheme.outlineVariant, width: 0.7),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: textTheme.bodySmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+              fontSize: 11.5,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -196,25 +179,36 @@ class _DashboardSummaryCard extends StatelessWidget {
 class _PreacherSectionSelector extends StatelessWidget {
   const _PreacherSectionSelector({
     required this.selected,
+    required this.dashboard,
     required this.onSelected,
   });
 
   final PreacherSection selected;
+  final PreacherDashboardData? dashboard;
   final ValueChanged<PreacherSection> onSelected;
 
   @override
   Widget build(BuildContext context) {
+    final regCount = dashboard?.pendingRegistrationsCount ?? 0;
+    final reqCount = dashboard?.pendingRequestsCount ?? 0;
+
     return AppSlidingPillTabs<PreacherSection>(
       values: PreacherSection.values,
       selected: selected,
-      labelBuilder: (s) => s.label,
+      labelBuilder: (s) => switch (s) {
+        PreacherSection.monitoring => 'Devotees',
+        PreacherSection.registrations =>
+          regCount > 0 ? 'Approvals ($regCount)' : 'Approvals',
+        PreacherSection.requests =>
+          reqCount > 0 ? 'Requests ($reqCount)' : 'Requests',
+      },
       onSelected: onSelected,
     );
   }
 }
 
 // =============================================================================
-// 1. DEDUPLICATED MONITORING SCOPE (`GET /preacher/devotees`)
+// 1. CLEAN DEVOTEE LIST (`GET /preacher/devotees`)
 // =============================================================================
 
 class _MonitoringSection extends ConsumerStatefulWidget {
@@ -235,85 +229,170 @@ class _MonitoringSectionState extends ConsumerState<_MonitoringSection> {
     super.dispose();
   }
 
+  String _initials(String fullName) {
+    final parts = fullName
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return 'D';
+    if (parts.length == 1) return parts.first.substring(0, 1).toUpperCase();
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+  }
+
+  Future<void> _openFilterSheet(
+    BuildContext context,
+    PreacherState state,
+    PreacherController controller,
+  ) async {
+    final groups = ref.read(groupsListProvider).value ?? const [];
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (_) => _MonitoringFilterSheet(
+        initialFilter: state.monitoringFilter,
+        initialGroupId: state.selectedGroupId,
+        groups: groups,
+        onApply: (filter, groupId) {
+          controller.selectMonitoringFilter(filter);
+          controller.selectGroupFilter(groupId);
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final controller = ref.read(preacherControllerProvider.notifier);
-    final groupsAsync = ref.watch(groupsListProvider);
     final state = widget.state;
     final list = state.devotees;
     final textTheme = context.textTheme;
     final colorScheme = context.colorScheme;
+    final hasActiveFilter = state.monitoringFilter != MonitoringFilter.all ||
+        state.selectedGroupId != null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppSlidingPillTabs<MonitoringFilter>(
-          values: MonitoringFilter.values,
-          selected: state.monitoringFilter,
-          labelBuilder: (f) => switch (f) {
-            MonitoringFilter.all => 'All',
-            MonitoringFilter.counselees => 'Counselees',
-            MonitoringFilter.residents => 'Residents',
-            MonitoringFilter.both => 'Both',
-          },
-          onSelected: controller.selectMonitoringFilter,
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        TextField(
-          controller: _searchController,
-          decoration: InputDecoration(
-            hintText: 'Search by name or Member ID',
-            prefixIcon: const Icon(Icons.search),
-            suffixIcon: _searchController.text.isEmpty
-                ? null
-                : IconButton(
-                    tooltip: 'Clear search',
-                    icon: const Icon(Icons.close),
-                    onPressed: () {
-                      _searchController.clear();
-                      setState(() {});
-                      controller.setSearchQuery('');
-                    },
-                  ),
-            isDense: true,
-          ),
-          onChanged: (value) {
-            setState(() {});
-            controller.setSearchQuery(value);
-          },
-        ),
-        groupsAsync.when(
-          data: (groups) => groups.isEmpty
-              ? const SizedBox.shrink()
-              : Padding(
-                  padding: const EdgeInsets.only(top: AppSpacing.xs),
-                  child: AppSlidingPillTabs<String>(
-                    values: ['__all__', ...groups.map((g) => g.id)],
-                    selected: state.selectedGroupId ?? '__all__',
-                    labelBuilder: (id) => id == '__all__'
-                        ? 'All'
-                        : groups.firstWhere((g) => g.id == id).name,
-                    onSelected: (id) => controller
-                        .selectGroupFilter(id == '__all__' ? null : id),
+        // Single clean Search + Filter row
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _searchController,
+                decoration: InputDecoration(
+                  hintText: 'Search name or ID…',
+                  prefixIcon: const Icon(Icons.search, size: 20),
+                  suffixIcon: _searchController.text.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Clear search',
+                          icon: const Icon(Icons.close, size: 18),
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() {});
+                            controller.setSearchQuery('');
+                          },
+                        ),
+                  isDense: true,
+                ),
+                onChanged: (value) {
+                  setState(() {});
+                  controller.setSearchQuery(value);
+                },
+              ),
+            ),
+            const SizedBox(width: AppSpacing.xs),
+            Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Material(
+                  color: colorScheme.surface,
+                  borderRadius: BorderRadius.circular(12),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => _openFilterSheet(context, state, controller),
+                    child: Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: hasActiveFilter
+                              ? colorScheme.primary
+                              : colorScheme.outlineVariant,
+                          width: hasActiveFilter ? 1.2 : 0.8,
+                        ),
+                      ),
+                      child: Icon(
+                        Icons.tune_rounded,
+                        size: 20,
+                        color: hasActiveFilter
+                            ? colorScheme.primary
+                            : colorScheme.onSurface,
+                      ),
+                    ),
                   ),
                 ),
-          loading: () => const SizedBox.shrink(),
-          error: (_, _) => const SizedBox.shrink(),
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
-          'Showing ${list.length} unique devotee(s)'
-          '${state.overlapCount > 0 ? ' (${state.overlapCount} in both categories deduplicated)' : ''}. '
-          'Sadhana entries, scores, and IM Seva allocations are strictly read-only.',
-          style: textTheme.bodySmall?.copyWith(
-            color: colorScheme.onSurfaceVariant,
-          ),
+                if (hasActiveFilter)
+                  Positioned(
+                    top: -3,
+                    right: -3,
+                    child: Container(
+                      width: 10,
+                      height: 10,
+                      decoration: BoxDecoration(
+                        color: colorScheme.primary,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Theme.of(context).scaffoldBackgroundColor,
+                          width: 1.5,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
         ),
         const SizedBox(height: AppSpacing.sm),
+
+        // Single calm count line
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '${list.length} ${list.length == 1 ? 'devotee' : 'devotees'}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  'Read-only',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+
         if (state.isLoadingDevotees)
           const AppSkeletonList(
             itemCount: 3,
-            itemHeight: 84,
+            itemHeight: 68,
             semanticLabel: 'Loading devotees',
           )
         else if (list.isEmpty)
@@ -324,87 +403,231 @@ class _MonitoringSectionState extends ConsumerState<_MonitoringSection> {
                 'Assigned counselees and active centre residents will appear here.',
           )
         else
-          ListView.separated(
-            shrinkWrap: true,
-            padding: EdgeInsets.zero,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: list.length,
-            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),
-            itemBuilder: (context, index) {
-              final item = list[index];
-              final groupAccent = item.groupName != null
-                  ? context.accentColors.forGroup(item.groupName!)
-                  : null;
-              return AppBentoCard(
-                radius: AppRadius.cardSm,
-                padding: const EdgeInsets.all(AppSpacing.md),
-                onTap: () => context.push(
-                  '/preacher/devotees/${item.id}',
-                  extra: item,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+          Container(
+            decoration: BoxDecoration(
+              color: colorScheme.surface,
+              borderRadius: BorderRadius.circular(AppRadius.card),
+              border: Border.all(
+                color: colorScheme.outlineVariant,
+                width: 0.7,
+              ),
+            ),
+            child: ListView.separated(
+              shrinkWrap: true,
+              padding: EdgeInsets.zero,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: list.length,
+              separatorBuilder: (_, _) => Divider(
+                height: 1,
+                thickness: 0.6,
+                indent: 68,
+                color: colorScheme.outlineVariant,
+              ),
+              itemBuilder: (context, index) {
+                final item = list[index];
+                // Never show Member ID or "Both" here — keep rows scannable.
+                final roleLabel =
+                    item.isCounselee ? 'Counselee' : 'Resident';
+                final subtitle = item.groupName != null
+                    ? '${item.groupName!} · $roleLabel'
+                    : roleLabel;
+
+                return InkWell(
+                  borderRadius: index == 0
+                      ? const BorderRadius.vertical(
+                          top: Radius.circular(AppRadius.card),
+                        )
+                      : index == list.length - 1
+                          ? const BorderRadius.vertical(
+                              bottom: Radius.circular(AppRadius.card),
+                            )
+                          : BorderRadius.zero,
+                  onTap: () => context.push(
+                    '/preacher/devotees/${item.id}',
+                    extra: item,
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    child: Row(
                       children: [
+                        CircleAvatar(
+                          radius: 20,
+                          backgroundColor:
+                              colorScheme.surfaceContainerHigh,
+                          child: Text(
+                            _initials(item.fullName),
+                            style: textTheme.labelLarge?.copyWith(
+                              color: colorScheme.onSurface,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(item.fullName, style: textTheme.titleSmall),
-                              const SizedBox(height: 2),
                               Text(
-                                '${item.uniqueId} • ${item.centreName}',
+                                item.fullName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 1),
+                              Text(
+                                subtitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: textTheme.bodySmall?.copyWith(
-                                  color: colorScheme.onSurfaceVariant,
+                                  color: item.isSuspended
+                                      ? colorScheme.error
+                                      : colorScheme.onSurfaceVariant,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        const Icon(Icons.chevron_right),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Wrap(
-                      spacing: AppSpacing.xs,
-                      runSpacing: AppSpacing.xs,
-                      children: [
-                        if (item.groupName != null && groupAccent != null)
-                          AppBadge(label: item.groupName!, accent: groupAccent),
-                        if (item.isCounselee)
-                          const AppStatusChip(
-                            label: 'Counselee',
-                            tone: AppStatusTone.info,
-                            icon: Icons.supervisor_account_outlined,
-                          ),
-                        if (item.isCentreResident)
-                          const AppStatusChip(
-                            label: 'Centre Resident',
-                            tone: AppStatusTone.success,
-                            icon: Icons.home_outlined,
-                          ),
-                        AppStatusChip(
-                          label: item.residenceStatus.label,
-                          tone: item.residenceStatus ==
-                                  ResidenceStatus.temporarilyInactive
-                              ? AppStatusTone.warning
-                              : AppStatusTone.neutral,
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 20,
+                          color: colorScheme.onSurfaceVariant,
                         ),
-                        if (item.isSuspended)
-                          const AppStatusChip(
-                            label: 'Suspended',
-                            tone: AppStatusTone.error,
-                            icon: Icons.block_outlined,
-                          ),
                       ],
                     ),
-                  ],
-                ),
-              );
-            },
+                  ),
+                );
+              },
+            ),
           ),
       ],
+    );
+  }
+}
+
+class _MonitoringFilterSheet extends StatefulWidget {
+  const _MonitoringFilterSheet({
+    required this.initialFilter,
+    required this.initialGroupId,
+    required this.groups,
+    required this.onApply,
+  });
+
+  final MonitoringFilter initialFilter;
+  final String? initialGroupId;
+  final List<dynamic> groups;
+  final void Function(MonitoringFilter filter, String? groupId) onApply;
+
+  @override
+  State<_MonitoringFilterSheet> createState() => _MonitoringFilterSheetState();
+}
+
+class _MonitoringFilterSheetState extends State<_MonitoringFilterSheet> {
+  late MonitoringFilter _filter;
+  String? _groupId;
+
+  @override
+  void initState() {
+    super.initState();
+    _filter = widget.initialFilter;
+    _groupId = widget.initialGroupId;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = context.textTheme;
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          0,
+          AppSpacing.md,
+          AppSpacing.md,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Text(
+                  'Filter Devotees',
+                  style: textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const Spacer(),
+                TextButton(
+                  onPressed: () {
+                    setState(() {
+                      _filter = MonitoringFilter.all;
+                      _groupId = null;
+                    });
+                  },
+                  child: const Text('Clear'),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text('Relationship', style: textTheme.labelLarge),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final f in MonitoringFilter.values)
+                  ChoiceChip(
+                    label: Text(
+                      switch (f) {
+                        MonitoringFilter.all => 'All',
+                        MonitoringFilter.counselees => 'Counselees',
+                        MonitoringFilter.residents => 'Residents',
+                        MonitoringFilter.both => 'Both',
+                      },
+                    ),
+                    selected: _filter == f,
+                    onSelected: (_) => setState(() => _filter = f),
+                  ),
+              ],
+            ),
+            if (widget.groups.isNotEmpty) ...[
+              const SizedBox(height: AppSpacing.md),
+              Text('Sadhana Group', style: textTheme.labelLarge),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  ChoiceChip(
+                    label: const Text('All'),
+                    selected: _groupId == null,
+                    onSelected: (_) => setState(() => _groupId = null),
+                  ),
+                  for (final g in widget.groups)
+                    ChoiceChip(
+                      label: Text('${g.name}'),
+                      selected: _groupId == g.id,
+                      onSelected: (_) => setState(() => _groupId = g.id),
+                    ),
+                ],
+              ),
+            ],
+            const SizedBox(height: AppSpacing.md),
+            AppPrimaryButton(
+              label: 'Apply Filters',
+              icon: Icons.check_rounded,
+              onPressed: () {
+                widget.onApply(_filter, _groupId);
+                Navigator.of(context).pop();
+              },
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

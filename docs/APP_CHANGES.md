@@ -2,6 +2,7 @@
 
 | ID | Date | Area | Type | Contract impact | Flutter impact | Status |
 |---|---|---|---|---|---|---|
+| APP-034 | 2026-12-31 | Preacher | feat | NONE | REQUIRED | Unreleased |
 | APP-033 | 2026-12-31 | Preacher & Profile | feat | NONE | REQUIRED | Unreleased |
 | APP-032 | 2026-12-31 | Theme & Artwork | feat | NONE | REQUIRED | Unreleased |
 | APP-031 | 2026-12-31 | Theme & Artwork | feat | NONE | REQUIRED | Unreleased |
@@ -29,6 +30,14 @@
 | APP-003 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
 | APP-002 | 2026-12-28 | Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-001 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
+
+### APP-034 - Clean up Preacher Dashboard into compact, scannable layout   (2026-12-31)
+- What changed: Replaced the 4 large KPI tiles with 2 compact overview tiles (`Devotees` and `Pending`). Collapsed 3 stacked pill bars into 1 clean `AppSlidingPillTabs` (`Devotees | Approvals (N) | Requests (N)`) plus a single search row with a Filter icon button opening `_MonitoringFilterSheet` (Relationship & Sadhana Group filters with active gold dot). Replaced the 3-line technical deduplication note with a single `N devotees · Read-only` line. Replaced capsule-filled devotee cards with a single hairline-separated grouped card displaying initials avatar, full name, and clean subtitle `<Group> · Counselee` or `<Group> · Resident` (omitting Member ID and `"Both"` as requested).
+- Why: Make the Preacher Dashboard calm, uncluttered, and effortless to scan at a glance.
+- Endpoints used: None (reuses existing Preacher & Groups providers).
+- Screens affected: `PreacherDashboardScreen`.
+- Tests added or changed: Updated `test/preacher_test.dart` to verify the clean row labels, hidden Member ID/`Both`, and `Approvals (2)` / `Requests (2)` tabs.
+- Files changed: `lib/features/preacher/presentation/preacher_dashboard_screen.dart`, `test/preacher_test.dart`, `docs/APP_CHANGES.md`.
 
 ### APP-033 - Redesign Preacher devotee profile and add Role Appointment   (2026-12-31)
 - What changed: Redesigned `PreacherDevoteeProfileScreen` Profile tab into a clean, professional grouped layout (matching `ProfileScreen`): circular avatar + identity header, structured `Devotee Details` card (`Member ID`, `Mobile`, `Email`, `Centre`, `Sadhana Group`, `Relationship`, `Residence`, `Account Status`, `Appointed Role`, `Counsellor`, `Joined`), and grouped `Preacher Controls` rows (no noisy capsule wall or chunky stacked buttons). Added `DevoteeCentreRole` (`IM`, `OC (Overall Coordinator)`, `Morning Program Incharge`, `Kitchen Incharge`) and shared `devoteeCentreRolesProvider`. Added **`Role Appointment`** under `Preacher Controls` opening a multi-select sheet for those 4 roles. Updated `ProfileScreen → Account → Role` to reflect any appointed role(s) (opening `ImRoleScreen` for IM, or an `Appointed Roles` sheet noting upcoming dashboards for future roles). Added optional nullable fields (`profilePhotoUrl`, `mobileNumber`, `email`, `counsellorName`, `joinedAt`) to `MonitoredDevoteeItem` with fake dev mock values.

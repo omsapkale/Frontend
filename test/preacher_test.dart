@@ -156,15 +156,17 @@ void main() {
         await tester.pumpAndSettle();
 
         // Both lists contain Arjuna Das & Dhruv Pr (3 + 3 = 6 total, 4 unique).
-        expect(find.textContaining('4 unique devotee(s)'), findsOneWidget);
-        expect(find.textContaining('2 in both categories deduplicated'), findsOneWidget);
+        expect(find.text('4 devotees'), findsOneWidget);
         expect(find.text('Arjuna Das'), findsOneWidget);
         expect(find.text('Dhruv Pr'), findsOneWidget);
         expect(find.text('Govinda Das'), findsOneWidget);
         expect(find.text('Shravan Pr'), findsOneWidget);
+        // Member ID and "Both" should stay hidden on the clean list rows.
+        expect(find.textContaining('GGD-00012'), findsNothing);
+        expect(find.textContaining('Both'), findsNothing);
 
-        // Switch to Registrations tab and verify Proposed Preacher Onboarding.
-        final registrationsChip = find.widgetWithText(InkWell, 'Registrations');
+        // Switch to Approvals tab and verify Proposed Preacher Onboarding.
+        final registrationsChip = find.widgetWithText(InkWell, 'Approvals (2)');
         await tester.ensureVisible(registrationsChip);
         await tester.pumpAndSettle();
         await tester.tap(registrationsChip);
@@ -189,7 +191,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Switch to Requests tab.
-        final requestsChip = find.widgetWithText(InkWell, 'Requests');
+        final requestsChip = find.widgetWithText(InkWell, 'Requests (2)');
         await tester.ensureVisible(requestsChip);
         await tester.pumpAndSettle();
         await tester.tap(requestsChip);

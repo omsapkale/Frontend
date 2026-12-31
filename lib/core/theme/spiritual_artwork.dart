@@ -14,7 +14,8 @@ enum SpiritualArtworkSlot {
   sevaHeader('assets/images/spiritual_seva_header.jpg'),
   ranksHeader('assets/images/spiritual_ranks_header.jpg'),
   sadhanaEntryHeader('assets/images/spiritual_sadhana_entry_header.jpg'),
-  preacherHeader('assets/images/spiritual_preacher_header.jpg');
+  preacherHeader('assets/images/spiritual_preacher_header.jpg'),
+  morningProgramHeader('assets/images/spiritual_mp_header.jpg');
 
   const SpiritualArtworkSlot(this.assetPath);
   final String assetPath;

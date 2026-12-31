@@ -183,7 +183,8 @@ class _AdaptiveAppShellState extends ConsumerState<AdaptiveAppShell> {
         (currentBranchIndex == AppRoutes.branchSadhana ||
             currentBranchIndex == AppRoutes.branchSeva ||
             currentBranchIndex == AppRoutes.branchLeaderboards ||
-            currentBranchIndex == AppRoutes.branchPreacher);
+            currentBranchIndex == AppRoutes.branchPreacher ||
+            currentBranchIndex == AppRoutes.branchMpIncharge);
     final foundIndex = destinations
         .indexWhere((d) => d.branchIndex == currentBranchIndex);
     final selectedIndex = foundIndex >= 0 ? foundIndex : 0;

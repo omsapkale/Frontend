@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_tokens.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/spiritual_artwork.dart';
 import '../../../core/utils/date_time_utils.dart';
 import '../../../core/utils/server_clock.dart';
 import '../../../shared/widgets/app_sliding_pill_tabs.dart';
@@ -263,52 +264,66 @@ class _MpInchargeScreenState extends ConsumerState<MpInchargeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final content = Column(
+    final topInset = widget.embedded
+        ? MediaQuery.of(context).padding.top + kToolbarHeight
+        : 0.0;
+    final content = Stack(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(
-            AppSpacing.md,
-            AppSpacing.xs,
-            AppSpacing.md,
-            AppSpacing.xs,
-          ),
-          child: AppSlidingPillTabs<int>(
-            values: const [0, 1, 2],
-            selected: _tabIndex,
-            labelBuilder: (i) =>
-                const ['Attendance', 'Insights', 'Handover'][i],
-            onSelected: (i) => setState(() => _tabIndex = i),
-          ),
+        const SpiritualHeroBackdrop(
+          slot: SpiritualArtworkSlot.morningProgramHeader,
+          height: 275,
+          alignment: Alignment(0, -0.25),
+          topScrim: true,
         ),
-        Expanded(
-          child: _loading
-              ? const Center(child: CircularProgressIndicator())
-              : _error != null
-                  ? Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppSpacing.lg),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(_error!, textAlign: TextAlign.center),
-                            const SizedBox(height: AppSpacing.md),
-                            AppPrimaryButton(
-                              label: 'Retry',
-                              icon: Icons.refresh_rounded,
-                              onPressed: _loadWeekAndMeta,
+        Column(
+          children: [
+            SizedBox(height: widget.embedded ? topInset + 90 : 0),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.xs,
+                AppSpacing.md,
+                AppSpacing.xs,
+              ),
+              child: AppSlidingPillTabs<int>(
+                values: const [0, 1, 2],
+                selected: _tabIndex,
+                labelBuilder: (i) =>
+                    const ['Attendance', 'Insights', 'Handover'][i],
+                onSelected: (i) => setState(() => _tabIndex = i),
+              ),
+            ),
+            Expanded(
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _error != null
+                      ? Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(AppSpacing.lg),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(_error!, textAlign: TextAlign.center),
+                                const SizedBox(height: AppSpacing.md),
+                                AppPrimaryButton(
+                                  label: 'Retry',
+                                  icon: Icons.refresh_rounded,
+                                  onPressed: _loadWeekAndMeta,
+                                ),
+                              ],
                             ),
+                          ),
+                        )
+                      : IndexedStack(
+                          index: _tabIndex,
+                          children: [
+                            _buildAttendanceTab(context),
+                            _buildInsightsTab(context),
+                            _buildHandoverTab(context),
                           ],
                         ),
-                      ),
-                    )
-                  : IndexedStack(
-                      index: _tabIndex,
-                      children: [
-                        _buildAttendanceTab(context),
-                        _buildInsightsTab(context),
-                        _buildHandoverTab(context),
-                      ],
-                    ),
+            ),
+          ],
         ),
       ],
     );

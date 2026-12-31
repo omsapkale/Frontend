@@ -630,10 +630,14 @@ class ImCatalogueSection extends ConsumerWidget {
           shrinkWrap: true,
           padding: EdgeInsets.zero,
           physics: const NeverScrollableScrollPhysics(),
-          itemCount: state.catalogue.length,
+          itemCount: state.catalogue
+              .where((c) => !(c.isCustom && !c.active))
+              .length,
           separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),
           itemBuilder: (context, index) {
-            final item = state.catalogue[index];
+            final item = state.catalogue
+                .where((c) => !(c.isCustom && !c.active))
+                .elementAt(index);
             return AppBentoCard(
               radius: AppRadius.cardSm,
               child: Column(
@@ -750,11 +754,22 @@ class ImCatalogueSection extends ConsumerWidget {
       builder: (_) => _EditCustomSevaDialog(item: item),
     );
     if (result == null || !context.mounted) return;
+    if (result.removed) {
+      final confirmed = await showAppConfirmationDialog(
+        context: context,
+        title: 'Remove Custom Seva?',
+        message:
+            'This removes "${item.name}" from the Seva list, Shortages, and Roster. Past booking records stay preserved.',
+        confirmLabel: 'Remove',
+        isDestructive: true,
+      );
+      if (!confirmed || !context.mounted) return;
+    }
     final res = await ref.read(imControllerProvider.notifier).updateCustomSeva(
           item.id,
           CustomSevaUpdateRequestDto(
-            name: result.name.isEmpty ? null : result.name,
-            active: result.active,
+            name: result.removed || result.name.isEmpty ? null : result.name,
+            active: result.removed ? false : result.active,
           ),
         );
     if (res is ImSuccess<SevaCatalogueItem>) {
@@ -765,9 +780,11 @@ class ImCatalogueSection extends ConsumerWidget {
       SnackBar(
         content: Text(
           switch (res) {
-            ImSuccess() => result.active
-                ? 'Custom Seva updated.'
-                : 'Custom Seva closed.',
+            ImSuccess() => result.removed
+                ? 'Custom Seva "${item.name}" removed.'
+                : result.active
+                    ? 'Custom Seva updated.'
+                    : 'Custom Seva closed.',
             ImError(:final failure) => failure.message,
           },
         ),
@@ -1004,10 +1021,15 @@ class _EditCapacityDialogState extends State<_EditCapacityDialog> {
 }
 
 class _EditCustomSevaResult {
-  const _EditCustomSevaResult({required this.name, required this.active});
+  const _EditCustomSevaResult({
+    required this.name,
+    required this.active,
+    this.removed = false,
+  });
 
   final String name;
   final bool active;
+  final bool removed;
 }
 
 class _EditCustomSevaDialog extends StatefulWidget {
@@ -1054,6 +1076,20 @@ class _EditCustomSevaDialogState extends State<_EditCustomSevaDialog> {
         ],
       ),
       actions: [
+        TextButton.icon(
+          style: TextButton.styleFrom(
+            foregroundColor: Theme.of(context).colorScheme.error,
+          ),
+          onPressed: () => Navigator.of(context).pop(
+            _EditCustomSevaResult(
+              name: widget.item.name,
+              active: false,
+              removed: true,
+            ),
+          ),
+          icon: const Icon(Icons.delete_outline, size: 18),
+          label: const Text('Remove'),
+        ),
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cancel'),

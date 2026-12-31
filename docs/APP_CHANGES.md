@@ -2,6 +2,7 @@
 
 | ID | Date | Area | Type | Contract impact | Flutter impact | Status |
 |---|---|---|---|---|---|---|
+| APP-030 | 2026-12-31 | IM & Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-029 | 2026-12-31 | IM & Seva | fix | NONE | REQUIRED | Unreleased |
 | APP-028 | 2026-12-31 | Theme & Artwork | feat | NONE | REQUIRED | Unreleased |
 | APP-027 | 2026-12-31 | IM & Seva | fix | NONE | REQUIRED | Unreleased |
@@ -25,6 +26,14 @@
 | APP-003 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
 | APP-002 | 2026-12-28 | Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-001 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
+
+### APP-030 - Add soft-remove action for custom Sevas   (2026-12-31)
+- What changed: Added a destructive `Remove` button inside `_EditCustomSevaDialog` backed by `showAppConfirmationDialog` that calls the existing `PATCH /im/seva/custom/{id}` with `active: false`. Filtered inactive custom Sevas (`isCustom && !active`) out of `ImCatalogueSection` so removed custom Sevas immediately disappear from the IM list, Shortages, and Seva Roster while preserving past booking records.
+- Why: Provide a clean removal workflow without adding a non-contract `DELETE` endpoint.
+- Endpoints used: Existing `PATCH /im/seva/custom/{id}`.
+- Screens affected: `ImCatalogueSection`, `_EditCustomSevaDialog`.
+- Tests added or changed: Extended `test/im_test.dart` to test `Edit / Close` → `Remove` → confirm and assert the custom Seva disappears.
+- Files changed: `lib/features/im/presentation/im_dashboard_screen.dart`, `test/im_test.dart`, `docs/APP_CHANGES.md`.
 
 ### APP-029 - Fix Create Custom Seva dialog failing to lay out   (2026-12-31)
 - What changed: Replaced `AppSlidingPillTabs` (which uses `LayoutBuilder`, incompatible with `AlertDialog`'s `IntrinsicWidth`) inside `_CreateCustomSevaDialog` with an intrinsic-safe animated pill `Row` (`This Week | Tomorrow`). Added a widget test in `test/im_test.dart` that opens the dialog, enters a name, taps `Create`, and confirms the new custom Seva appears with zero exceptions.

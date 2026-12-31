@@ -238,6 +238,21 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Ekadashi Lamp Prep'), findsOneWidget);
 
+      // Dismiss the success SnackBar so it doesn't obscure the card button.
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Edit / Close'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Edit / Close'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Remove'));
+      await tester.pumpAndSettle();
+      expect(find.text('Remove Custom Seva?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Remove'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ekadashi Lamp Prep'), findsNothing);
+
       expect(tester.takeException(), isNull);
     });
   });

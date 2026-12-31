@@ -12,6 +12,7 @@ import '../../../shared/models/decision_request.dart';
 import '../../../shared/widgets/app_sliding_pill_tabs.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../seva/domain/seva_models.dart';
+import '../../seva/presentation/seva_controller.dart';
 import '../data/im_dtos.dart';
 import '../domain/im_models.dart';
 import 'im_assign_seva_sheet.dart';
@@ -439,12 +440,20 @@ class ImShortagesSection extends ConsumerWidget {
       );
     }
 
+    final nowUtc = ref.read(serverClockProvider).nowUtc();
+    final ist = AppDateTimeUtils.toIstWallClock(nowUtc);
+    final today = DateTime(ist.year, ist.month, ist.day);
+    final weekEnd =
+        AppDateTimeUtils.weekStartMonday(today).add(const Duration(days: 6));
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text('Unfilled Seva Shortages', style: context.textTheme.titleMedium),
         const SizedBox(height: 2),
         Text(
+          '${AppDateTimeUtils.formatDateFriendly(today)} – '
+          '${AppDateTimeUtils.formatDateFriendly(weekEnd)} · '
           'Tap any unfilled slot to assign a resident devotee.',
           style: context.textTheme.bodySmall?.copyWith(
             color: context.colorScheme.onSurfaceVariant,
@@ -560,67 +569,18 @@ class ImCatalogueSection extends ConsumerWidget {
     WidgetRef ref,
     SevaCatalogueItem item,
   ) async {
-    final controller =
-        TextEditingController(text: '${item.capacityPerDay}');
-    final formKey = GlobalKey<FormState>();
-
-    final confirmed = await showAdaptiveDialog<bool>(
+    final newCap = await showAdaptiveDialog<int>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text('Update Capacity • ${item.name}'),
-        content: Form(
-          key: formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Applies to future dates only. New capacity must be at least the number already assigned.',
-                style: dialogContext.textTheme.bodySmall,
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              AppTextField(
-                controller: controller,
-                label: 'Daily Capacity',
-                keyboardType: TextInputType.number,
-                inputFormatters: <TextInputFormatter>[
-                  FilteringTextInputFormatter.digitsOnly,
-                ],
-                validator: (val) {
-                  final parsed = int.tryParse(val?.trim() ?? '');
-                  if (parsed == null || parsed < 1) {
-                    return 'Enter a valid capacity (minimum 1).';
-                  }
-                  return null;
-                },
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (formKey.currentState?.validate() ?? false) {
-                Navigator.of(dialogContext).pop(true);
-              }
-            },
-            child: const Text('Save'),
-          ),
-        ],
-      ),
+      builder: (_) => _EditCapacityDialog(item: item),
     );
-
-    final newCap = int.tryParse(controller.text.trim());
-    controller.dispose();
-    if (confirmed != true || newCap == null || !context.mounted) return;
+    if (newCap == null || !context.mounted) return;
 
     final res = await ref
         .read(imControllerProvider.notifier)
         .updateCapacity(item.id, newCap);
+    if (res is ImSuccess<SevaCatalogueItem>) {
+      await ref.read(sevaControllerProvider.notifier).refresh();
+    }
     if (!context.mounted) return;
     switch (res) {
       case ImSuccess():
@@ -732,57 +692,47 @@ class ImCatalogueSection extends ConsumerWidget {
   }
 
   Future<void> _createCustomSeva(BuildContext context, WidgetRef ref) async {
-    final nameController = TextEditingController();
-    final capController = TextEditingController(text: '1');
-    final saved = await showDialog<bool>(
+    final result = await showDialog<_CreateCustomSevaResult>(
       context: context,
-      builder: (dialogCtx) => AlertDialog(
-        title: const Text('Create Custom Seva'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AppTextField(controller: nameController, label: 'Seva Name'),
-            const SizedBox(height: AppSpacing.xs),
-            AppTextField(
-              controller: capController,
-              label: 'Daily Capacity',
-              keyboardType: TextInputType.number,
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogCtx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogCtx).pop(true),
-            child: const Text('Create'),
-          ),
-        ],
-      ),
+      builder: (_) => const _CreateCustomSevaDialog(),
     );
-    final name = nameController.text.trim();
-    final cap = int.tryParse(capController.text.trim()) ?? 1;
-    nameController.dispose();
-    capController.dispose();
-    if (saved != true || name.isEmpty || !context.mounted) return;
+    if (result == null || !context.mounted) return;
+
     final nowUtc = ref.read(serverClockProvider).nowUtc();
     final ist = AppDateTimeUtils.toIstWallClock(nowUtc);
-    final tomorrow = DateTime(ist.year, ist.month, ist.day + 1);
+    final today = DateTime(ist.year, ist.month, ist.day);
+    final weekEnd =
+        AppDateTimeUtils.weekStartMonday(today).add(const Duration(days: 6));
+
+    final dates = switch (result.scope) {
+      _CustomSevaScope.tomorrow => <DateTime>[
+          today.add(const Duration(days: 1)),
+        ],
+      _CustomSevaScope.restOfWeek => <DateTime>[
+          for (var d = today;
+              !d.isAfter(weekEnd);
+              d = d.add(const Duration(days: 1)))
+            d,
+        ],
+    };
+
     final res = await ref.read(imControllerProvider.notifier).createCustomSeva(
           CustomSevaCreateRequestDto(
-            name: name,
-            dates: <DateTime>[tomorrow],
-            capacity: cap < 1 ? 1 : cap,
+            name: result.name,
+            dates: dates,
+            capacity: result.capacity < 1 ? 1 : result.capacity,
           ),
         );
+    if (res is ImSuccess<SevaCatalogueItem>) {
+      await ref.read(sevaControllerProvider.notifier).refresh();
+    }
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
           switch (res) {
-            ImSuccess() => 'Custom Seva "$name" created.',
+            ImSuccess() =>
+              'Custom Seva "${result.name}" added to Catalogue & Roster.',
             ImError(:final failure) => failure.message,
           },
         ),
@@ -795,61 +745,284 @@ class ImCatalogueSection extends ConsumerWidget {
     WidgetRef ref,
     SevaCatalogueItem item,
   ) async {
-    final nameController = TextEditingController(text: item.name);
-    var isActive = item.active;
-    final saved = await showDialog<bool>(
+    final result = await showDialog<_EditCustomSevaResult>(
       context: context,
-      builder: (dialogCtx) => StatefulBuilder(
-        builder: (ctx, setStateDialog) => AlertDialog(
-          title: const Text('Edit Custom Seva'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AppTextField(controller: nameController, label: 'Seva Name'),
-              const SizedBox(height: AppSpacing.xs),
-              SwitchListTile.adaptive(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Active'),
-                value: isActive,
-                onChanged: (v) => setStateDialog(() => isActive = v),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogCtx).pop(false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(dialogCtx).pop(true),
-              child: const Text('Save'),
-            ),
-          ],
-        ),
-      ),
+      builder: (_) => _EditCustomSevaDialog(item: item),
     );
-    final name = nameController.text.trim();
-    nameController.dispose();
-    if (saved != true || !context.mounted) return;
+    if (result == null || !context.mounted) return;
     final res = await ref.read(imControllerProvider.notifier).updateCustomSeva(
           item.id,
           CustomSevaUpdateRequestDto(
-            name: name.isEmpty ? null : name,
-            active: isActive,
+            name: result.name.isEmpty ? null : result.name,
+            active: result.active,
           ),
         );
+    if (res is ImSuccess<SevaCatalogueItem>) {
+      await ref.read(sevaControllerProvider.notifier).refresh();
+    }
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
           switch (res) {
-            ImSuccess() => isActive
+            ImSuccess() => result.active
                 ? 'Custom Seva updated.'
                 : 'Custom Seva closed.',
             ImError(:final failure) => failure.message,
           },
         ),
       ),
+    );
+  }
+}
+
+enum _CustomSevaScope { restOfWeek, tomorrow }
+
+class _CreateCustomSevaResult {
+  const _CreateCustomSevaResult({
+    required this.name,
+    required this.capacity,
+    required this.scope,
+  });
+
+  final String name;
+  final int capacity;
+  final _CustomSevaScope scope;
+}
+
+class _CreateCustomSevaDialog extends StatefulWidget {
+  const _CreateCustomSevaDialog();
+
+  @override
+  State<_CreateCustomSevaDialog> createState() =>
+      _CreateCustomSevaDialogState();
+}
+
+class _CreateCustomSevaDialogState extends State<_CreateCustomSevaDialog> {
+  final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _capController = TextEditingController(text: '1');
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+  _CustomSevaScope _scope = _CustomSevaScope.restOfWeek;
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _capController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Create Custom Seva'),
+      content: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            AppTextField(
+              controller: _nameController,
+              label: 'Seva Name',
+              validator: (val) => (val == null || val.trim().isEmpty)
+                  ? 'Enter a Seva name.'
+                  : null,
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            AppTextField(
+              controller: _capController,
+              label: 'Daily Capacity',
+              keyboardType: TextInputType.number,
+              inputFormatters: <TextInputFormatter>[
+                FilteringTextInputFormatter.digitsOnly,
+              ],
+              validator: (val) {
+                final parsed = int.tryParse(val?.trim() ?? '');
+                if (parsed == null || parsed < 1) {
+                  return 'Minimum capacity is 1.';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Text('Show on Roster', style: context.textTheme.labelMedium),
+            const SizedBox(height: 6),
+            AppSlidingPillTabs<_CustomSevaScope>(
+              height: 36,
+              values: _CustomSevaScope.values,
+              selected: _scope,
+              labelBuilder: (s) => switch (s) {
+                _CustomSevaScope.restOfWeek => 'This Week',
+                _CustomSevaScope.tomorrow => 'Tomorrow',
+              },
+              onSelected: (s) => setState(() => _scope = s),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () {
+            if (!(_formKey.currentState?.validate() ?? false)) return;
+            Navigator.of(context).pop(
+              _CreateCustomSevaResult(
+                name: _nameController.text.trim(),
+                capacity: int.tryParse(_capController.text.trim()) ?? 1,
+                scope: _scope,
+              ),
+            );
+          },
+          child: const Text('Create'),
+        ),
+      ],
+    );
+  }
+}
+
+class _EditCapacityDialog extends StatefulWidget {
+  const _EditCapacityDialog({required this.item});
+
+  final SevaCatalogueItem item;
+
+  @override
+  State<_EditCapacityDialog> createState() => _EditCapacityDialogState();
+}
+
+class _EditCapacityDialogState extends State<_EditCapacityDialog> {
+  late final TextEditingController _controller;
+  final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: '${widget.item.capacityPerDay}');
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('Update Capacity • ${widget.item.name}'),
+      content: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Applies to future dates only. New capacity must be at least the number already assigned.',
+              style: context.textTheme.bodySmall,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            AppTextField(
+              controller: _controller,
+              label: 'Daily Capacity',
+              keyboardType: TextInputType.number,
+              inputFormatters: <TextInputFormatter>[
+                FilteringTextInputFormatter.digitsOnly,
+              ],
+              validator: (val) {
+                final parsed = int.tryParse(val?.trim() ?? '');
+                if (parsed == null || parsed < 1) {
+                  return 'Enter a valid capacity (minimum 1).';
+                }
+                return null;
+              },
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () {
+            if (!(_formKey.currentState?.validate() ?? false)) return;
+            Navigator.of(context).pop(int.tryParse(_controller.text.trim()));
+          },
+          child: const Text('Save'),
+        ),
+      ],
+    );
+  }
+}
+
+class _EditCustomSevaResult {
+  const _EditCustomSevaResult({required this.name, required this.active});
+
+  final String name;
+  final bool active;
+}
+
+class _EditCustomSevaDialog extends StatefulWidget {
+  const _EditCustomSevaDialog({required this.item});
+
+  final SevaCatalogueItem item;
+
+  @override
+  State<_EditCustomSevaDialog> createState() => _EditCustomSevaDialogState();
+}
+
+class _EditCustomSevaDialogState extends State<_EditCustomSevaDialog> {
+  late final TextEditingController _nameController;
+  late bool _isActive;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(text: widget.item.name);
+    _isActive = widget.item.active;
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Edit Custom Seva'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AppTextField(controller: _nameController, label: 'Seva Name'),
+          const SizedBox(height: AppSpacing.xs),
+          SwitchListTile.adaptive(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Active'),
+            value: _isActive,
+            onChanged: (v) => setState(() => _isActive = v),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(
+            _EditCustomSevaResult(
+              name: _nameController.text.trim(),
+              active: _isActive,
+            ),
+          ),
+          child: const Text('Save'),
+        ),
+      ],
     );
   }
 }

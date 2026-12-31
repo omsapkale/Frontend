@@ -47,7 +47,7 @@ class MockImRepository implements ImRepository {
 
   void _seed() {
     final today = _todayIst();
-    _catalogue.addAll(MockSevaRepository.catalogueSeed);
+    _catalogue.addAll(MockSevaRepository.sharedCatalogue);
 
     _assignments.addAll(<SevaAssignmentData>[
       SevaAssignmentData(
@@ -264,6 +264,7 @@ class MockImRepository implements ImRepository {
       active: existing.active,
     );
     _catalogue[idx] = updated;
+    MockSevaRepository.upsertSharedCatalogueItem(updated);
     return ImSuccess<SevaCatalogueItem>(updated);
   }
 
@@ -414,21 +415,36 @@ class MockImRepository implements ImRepository {
     int size = 50,
   }) async {
     await _delay();
-    final targetDate = fromDate ?? _todayIst().add(const Duration(days: 1));
+    final today = _todayIst();
+    final weekStart = AppDateTimeUtils.weekStartMonday(today);
+    final weekEnd = weekStart.add(const Duration(days: 6));
+
+    final startDate = fromDate != null
+        ? DateTime(fromDate.year, fromDate.month, fromDate.day)
+        : today;
+    final endDate = toDate != null
+        ? DateTime(toDate.year, toDate.month, toDate.day)
+        : weekEnd;
+
     final shortages = <SevaShortageItem>[];
-    for (final cat in _catalogue) {
-      final assigned = _assignedCountOn(cat.id, targetDate);
-      if (assigned < cat.capacityPerDay) {
-        shortages.add(
-          SevaShortageItem(
-            sevaId: cat.id,
-            sevaName: cat.name,
-            date: targetDate,
-            requiredCount: cat.capacityPerDay,
-            assignedCount: assigned,
-            shortageCount: cat.capacityPerDay - assigned,
-          ),
-        );
+    for (var day = startDate;
+        !day.isAfter(endDate);
+        day = day.add(const Duration(days: 1))) {
+      for (final cat in _catalogue) {
+        if (!MockSevaRepository.appliesOnDate(cat, day)) continue;
+        final assigned = _assignedCountOn(cat.id, day);
+        if (assigned < cat.capacityPerDay) {
+          shortages.add(
+            SevaShortageItem(
+              sevaId: cat.id,
+              sevaName: cat.name,
+              date: day,
+              requiredCount: cat.capacityPerDay,
+              assignedCount: assigned,
+              shortageCount: cat.capacityPerDay - assigned,
+            ),
+          );
+        }
       }
     }
     return ImSuccess<List<SevaShortageItem>>(shortages);
@@ -560,6 +576,7 @@ class MockImRepository implements ImRepository {
       active: true,
     );
     _catalogue.add(item);
+    MockSevaRepository.upsertSharedCatalogueItem(item);
     return ImSuccess<SevaCatalogueItem>(item);
   }
 
@@ -587,6 +604,7 @@ class MockImRepository implements ImRepository {
       active: request.active ?? existing.active,
     );
     _catalogue[idx] = updated;
+    MockSevaRepository.upsertSharedCatalogueItem(updated);
     return ImSuccess<SevaCatalogueItem>(updated);
   }
 

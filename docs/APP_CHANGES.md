@@ -2,6 +2,7 @@
 
 | ID | Date | Area | Type | Contract impact | Flutter impact | Status |
 |---|---|---|---|---|---|---|
+| APP-027 | 2026-12-31 | IM & Seva | fix | NONE | REQUIRED | Unreleased |
 | APP-026 | 2026-12-31 | Theme & UI | feat | NONE | REQUIRED | Unreleased |
 | APP-025 | 2026-12-31 | IM & Navigation | feat | NONE | REQUIRED | Unreleased |
 | APP-024 | 2026-12-31 | IM & Profile | feat | NONE | REQUIRED | Unreleased |
@@ -22,6 +23,14 @@
 | APP-003 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
 | APP-002 | 2026-12-28 | Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-001 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
+
+### APP-027 - Fix custom Seva dialog crash, roster sync, and weekly shortages   (2026-12-31)
+- What changed: Replaced immediate `TextEditingController.dispose()` calls after `showDialog` in `ImCatalogueSection` (`_createCustomSeva`, `_editCapacity`, `_editCustomSeva`) with dedicated `StatefulWidget` dialog classes that dispose controllers safely in `State.dispose()`. Added a `This Week | Tomorrow` scope selector inside Create Custom Seva and a `sharedCatalogue` store on `MockSevaRepository` so IM-created custom Sevas and capacity edits immediately appear in the Seva Roster, Catalogue, and availability (and trigger `sevaControllerProvider.notifier.refresh()`). Updated `MockImRepository.fetchShortages` and `ImController.loadAll` to query unfilled shortages across the remaining current week (today through Sunday) instead of only tomorrow, and displayed the active date range subtitle in `ImShortagesSection`.
+- Why: Fix the `_dependents.isEmpty` assertion crash when creating a custom Seva, make newly added custom Sevas bookable in the Roster, and show the full week's unfilled shortages.
+- Endpoints used: Existing `POST /im/seva/custom`, `PATCH /im/seva/custom/{id}`, `PATCH /im/seva/catalogue/{id}`, `GET /im/seva/shortages`.
+- Screens affected: `ImCatalogueSection`, `ImShortagesSection`, `SevaHomeScreen` (Roster).
+- Tests added or changed: Added tests in `test/im_test.dart` for multi-day weekly shortages and custom Seva visibility in the Seva Roster.
+- Files changed: `lib/features/im/presentation/im_dashboard_screen.dart`, `lib/features/im/presentation/im_controller.dart`, `lib/features/im/data/mock_im_repository.dart`, `lib/features/seva/data/mock_seva_repository.dart`, `test/im_test.dart`, `docs/APP_CHANGES.md`.
 
 ### APP-026 - Apply Obsidian Black dark mode and Warm Parchment light mode   (2026-12-31)
 - What changed: Replaced the peacock-blue dark palette with neutral Obsidian Black (`#09090B` background, `#141417`–`#25252B` charcoal surfaces, `#27272E` borders, keeping warm gold `#F2B84B`). Replaced the cold pale blue-gray light palette with Warm Parchment (`#F5EDE0` beige background, `#FFF9F0` ivory cream cards, `#EDE1CE` sand pills, `#DCCBB4` sandstone borders, `#8B5A2B` sandalwood brown primary buttons/active tabs, `#2C1D14` espresso text). Updated the center floating `+` FAB to a golden gradient in dark mode (with dark espresso icon) and a warm terracotta-gold gradient in light mode. Tightened the hero backdrop fade gradient so devotional photos stay clear and vivid across the top 72% before blending smoothly into the active background. Removed hardcoded blue/slate hex values in `AppSlidingPillTabs` and updated the `ErrorWidget` fallback color to `#09090B`.

@@ -8,6 +8,7 @@ import 'package:sadhna_tracker/features/im/data/im_repository.dart';
 import 'package:sadhna_tracker/features/im/data/mock_im_repository.dart';
 import 'package:sadhna_tracker/features/im/domain/im_models.dart';
 import 'package:sadhna_tracker/features/im/presentation/im_dashboard_screen.dart';
+import 'package:sadhna_tracker/features/seva/data/mock_seva_repository.dart';
 import 'package:sadhna_tracker/features/seva/domain/seva_models.dart';
 import 'package:sadhna_tracker/shared/models/decision_request.dart';
 
@@ -16,9 +17,53 @@ void main() {
     late MockImRepository repo;
 
     setUp(() {
+      MockSevaRepository.resetSharedCatalogue();
       repo = MockImRepository(
         simulatedDelay: Duration.zero,
         clock: () => DateTime.utc(2026, 12, 25, 6, 0),
+      );
+    });
+
+    test('fetchShortages returns unfilled slots across remaining days of week',
+        () async {
+      // Clock is Friday 2026-12-25 -> remaining week is Fri 25, Sat 26, Sun 27.
+      final res = await repo.fetchShortages();
+      expect(res, isA<ImSuccess<List<SevaShortageItem>>>());
+      final items = (res as ImSuccess<List<SevaShortageItem>>).value;
+      final distinctDays =
+          items.map((i) => DateTime(i.date.year, i.date.month, i.date.day)).toSet();
+      expect(distinctDays.length, 3);
+      expect(distinctDays, contains(DateTime(2026, 12, 25)));
+      expect(distinctDays, contains(DateTime(2026, 12, 26)));
+      expect(distinctDays, contains(DateTime(2026, 12, 27)));
+    });
+
+    test('custom seva created by IM appears in Seva roster and availability',
+        () async {
+      final sevaRepo = MockSevaRepository(
+        simulatedDelay: Duration.zero,
+        clock: () => DateTime.utc(2026, 12, 25, 6, 0),
+      );
+      final created = await repo.createCustomSeva(
+        CustomSevaCreateRequestDto(
+          name: 'Festival Garland Prep',
+          dates: <DateTime>[DateTime(2026, 12, 26)],
+          capacity: 2,
+        ),
+      );
+      expect(created, isA<ImSuccess<SevaCatalogueItem>>());
+
+      final rosterRes = await sevaRepo.fetchWeeklyRoster(DateTime(2026, 12, 21));
+      final cells = (rosterRes as SevaSuccess<WeeklySevaRosterData>).value.cells;
+      expect(
+        cells.any((c) => c.sevaName == 'Festival Garland Prep'),
+        isTrue,
+      );
+      expect(
+        cells
+            .where((c) => c.sevaName == 'Festival Garland Prep')
+            .every((c) => c.date == DateTime(2026, 12, 26)),
+        isTrue,
       );
     });
 

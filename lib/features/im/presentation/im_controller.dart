@@ -117,12 +117,14 @@ class ImController extends Notifier<ImState> {
     final nowUtc = ref.read(serverClockProvider).nowUtc();
     final ist = AppDateTimeUtils.toIstWallClock(nowUtc);
     final today = DateTime(ist.year, ist.month, ist.day);
+    final weekEndSunday =
+        AppDateTimeUtils.weekStartMonday(today).add(const Duration(days: 6));
 
     final results = await Future.wait<Object>([
       _repo.fetchDashboard(),
       _repo.fetchCatalogue(),
       _repo.fetchPendingCompletions(),
-      _repo.fetchShortages(),
+      _repo.fetchShortages(fromDate: today, toDate: weekEndSunday),
       if (FeatureFlags.imDayTable) _repo.fetchDayTable(today),
       if (FeatureFlags.imDevoteeLookup) _repo.fetchDevotees(),
       if (FeatureFlags.imAppointments) _repo.fetchCurrentAppointment(),

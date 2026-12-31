@@ -123,6 +123,41 @@ class MockSevaRepository implements SevaRepository {
     ),
   ];
 
+  static final List<SevaCatalogueItem> _sharedCatalogue =
+      List<SevaCatalogueItem>.of(catalogueSeed);
+
+  /// Shared mutable catalogue used by mock Seva and mock IM repositories so
+  /// custom Sevas and capacity updates appear immediately in the Roster.
+  static List<SevaCatalogueItem> get sharedCatalogue =>
+      List<SevaCatalogueItem>.unmodifiable(_sharedCatalogue);
+
+  static void upsertSharedCatalogueItem(SevaCatalogueItem item) {
+    final idx = _sharedCatalogue.indexWhere((c) => c.id == item.id);
+    if (idx == -1) {
+      _sharedCatalogue.add(item);
+    } else {
+      _sharedCatalogue[idx] = item;
+    }
+  }
+
+  static void resetSharedCatalogue() {
+    _sharedCatalogue
+      ..clear()
+      ..addAll(catalogueSeed);
+  }
+
+  static bool appliesOnDate(SevaCatalogueItem item, DateTime date) {
+    if (!item.active) return false;
+    final dates = item.activeDates;
+    if (item.isCustom && dates != null && dates.isNotEmpty) {
+      return dates.any(
+        (d) =>
+            d.year == date.year && d.month == date.month && d.day == date.day,
+      );
+    }
+    return true;
+  }
+
   final List<SevaAssignmentData> _assignments = <SevaAssignmentData>[];
   final List<SevaCompletion> _completions = <SevaCompletion>[];
   final List<SevaReplacementRequestData> _replacements =
@@ -312,7 +347,9 @@ class MockSevaRepository implements SevaRepository {
     int size = 50,
   }) async {
     await _delay();
-    return const SevaSuccess<List<SevaCatalogueItem>>(catalogueSeed);
+    return SevaSuccess<List<SevaCatalogueItem>>(
+      _sharedCatalogue.where((c) => c.active).toList(growable: false),
+    );
   }
 
   @override
@@ -326,7 +363,8 @@ class MockSevaRepository implements SevaRepository {
 
     for (var dayIndex = 0; dayIndex < 7; dayIndex++) {
       final date = monday.add(Duration(days: dayIndex));
-      for (final item in catalogueSeed) {
+      for (final item in _sharedCatalogue) {
+        if (!appliesOnDate(item, date)) continue;
         final dayAssignments = _assignments
             .where(
               (a) =>
@@ -511,7 +549,8 @@ class MockSevaRepository implements SevaRepository {
     final today = _todayIst();
     final items = <SevaAvailabilityItem>[];
 
-    for (final cat in catalogueSeed) {
+    for (final cat in _sharedCatalogue) {
+      if (!appliesOnDate(cat, normalized)) continue;
       final activeAssignments = _assignments
           .where(
             (a) =>
@@ -564,7 +603,7 @@ class MockSevaRepository implements SevaRepository {
       return _featureDisabled<SevaAssignmentData>('Direct Seva booking');
     }
     await _delay();
-    final cat = catalogueSeed.where((c) => c.id == request.sevaId).firstOrNull;
+    final cat = _sharedCatalogue.where((c) => c.id == request.sevaId).firstOrNull;
     if (cat == null) {
       return SevaError<SevaAssignmentData>(
         AppFailure.fromProblemDetail(

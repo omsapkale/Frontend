@@ -11,25 +11,34 @@ import '../data/mp_repository.dart';
 import '../domain/mp_models.dart';
 
 /// MP Incharge Dashboard:
-/// 1. Attendance (date-wise marking, Combined/Group-wise toggle, filter chips,
-///    daily completion summary bar, Mark all Present, Quick Cascade, optional
-///    reasons, locked ON_BREAK rows, Tuesday 00:00:00 IST lock)
-/// 2. Insights (attendance %, consecutive-absence alerts, reason breakdown)
-/// 3. Handover (temporary delegation request / Take Back Seva / history)
+/// 1. Attendance — Seva-style weekly strip (`M–S`) + smooth `PageView`
+///    left/right swipe between dates, daily completion summary bar,
+///    Mark All Present, Combined/Group-wise toggle, filter chips, locked
+///    `ON_BREAK` rows, Quick Cascade (`Apply to All 4`), optional reasons,
+///    and Tuesday 00:00:00 IST permanent lock.
+/// 2. Insights — 7-day attendance %, consecutive-absence alerts, reason breakdown.
+/// 3. Handover — temporary delegation request, Take Back Seva, history.
 class MpInchargeScreen extends ConsumerStatefulWidget {
-  const MpInchargeScreen({super.key});
+  const MpInchargeScreen({super.key, this.embedded = false});
+
+  /// True when hosted inside the bottom-nav `MP` tab (hides duplicate AppBar).
+  final bool embedded;
 
   @override
   ConsumerState<MpInchargeScreen> createState() => _MpInchargeScreenState();
 }
 
 class _MpInchargeScreenState extends ConsumerState<MpInchargeScreen> {
+  static const List<String> _weekdayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+
   int _tabIndex = 0;
   late DateTime _selectedDate;
+  late PageController _dayPageController;
   bool _groupWise = false;
   MpAttendanceFilter _filter = MpAttendanceFilter.all;
 
-  MpAttendanceSheet? _sheet;
+  // Cached per-date sheets so swiping left/right feels instant and smooth.
+  final Map<String, MpAttendanceSheet> _sheetCache = {};
   MpInsights? _insights;
   MpCurrentAppointments? _appointments;
   List<MpHandover> _handovers = const [];
@@ -44,39 +53,72 @@ class _MpInchargeScreenState extends ConsumerState<MpInchargeScreen> {
     return DateTime(w.year, w.month, w.day);
   }
 
+  DateTime get _weekStart => AppDateTimeUtils.weekStartMonday(_selectedDate);
+
+  bool _isSameDay(DateTime a, DateTime b) =>
+      a.year == b.year && a.month == b.month && a.day == b.day;
+
+  int _dayIndexInWeek(DateTime date) =>
+      date.difference(AppDateTimeUtils.weekStartMonday(date)).inDays.clamp(0, 6);
+
+  /// Max swipeable day index inside the active week (blocks future dates).
+  int get _maxPageIndex {
+    final today = _todayIst();
+    final ws = _weekStart;
+    final currentWeekStart = AppDateTimeUtils.weekStartMonday(today);
+    if (ws.isBefore(currentWeekStart)) return 6;
+    return _dayIndexInWeek(today);
+  }
+
   @override
   void initState() {
     super.initState();
     _selectedDate = _todayIst();
-    _loadAll();
+    _dayPageController = PageController(
+      initialPage: _dayIndexInWeek(_selectedDate),
+    );
+    _loadWeekAndMeta();
   }
 
-  Future<void> _loadAll() async {
+  @override
+  void dispose() {
+    _dayPageController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadWeekAndMeta() async {
     setState(() {
       _loading = true;
       _error = null;
     });
     final repo = ref.read(morningProgramRepositoryProvider);
+    final ws = _weekStart;
+    final maxIdx = _maxPageIndex;
+
+    // Preload every eligible day of the active week for zero-jank swiping.
+    for (int i = 0; i <= maxIdx; i++) {
+      final d = ws.add(Duration(days: i));
+      final res = await repo.fetchAttendanceSheet(date: d);
+      if (!mounted) return;
+      if (res is MpSuccess<MpAttendanceSheet>) {
+        _sheetCache[AppDateTimeUtils.formatDateForApi(d)] = res.data;
+      } else if (res is MpError<MpAttendanceSheet> && _isSameDay(d, _selectedDate)) {
+        setState(() {
+          _error = res.failure.message;
+          _loading = false;
+        });
+        return;
+      }
+    }
+
     final end = _selectedDate;
     final start = DateTime(end.year, end.month, end.day - 6);
-
-    final sheetRes = await repo.fetchAttendanceSheet(date: _selectedDate);
-    final insightsRes =
-        await repo.fetchInsights(startDate: start, endDate: end);
+    final insightsRes = await repo.fetchInsights(startDate: start, endDate: end);
     final apptRes = await repo.fetchCurrentAppointments();
     final handoverRes = await repo.fetchHandovers();
 
     if (!mounted) return;
-    if (sheetRes is MpError<MpAttendanceSheet>) {
-      setState(() {
-        _error = sheetRes.failure.message;
-        _loading = false;
-      });
-      return;
-    }
-
     setState(() {
-      _sheet = (sheetRes as MpSuccess<MpAttendanceSheet>).data;
       if (insightsRes is MpSuccess<MpInsights>) _insights = insightsRes.data;
       if (apptRes is MpSuccess<MpCurrentAppointments>) {
         _appointments = apptRes.data;
@@ -88,33 +130,52 @@ class _MpInchargeScreenState extends ConsumerState<MpInchargeScreen> {
     });
   }
 
-  Future<void> _changeDate(int deltaDays) async {
+  void _selectDate(DateTime date) {
     final today = _todayIst();
-    final next = DateTime(
-      _selectedDate.year,
-      _selectedDate.month,
-      _selectedDate.day + deltaDays,
-    );
-    if (isMpFutureDate(next, today)) {
-      _showSnack('Future dates cannot be marked.');
-      return;
+    if (isMpFutureDate(date, today)) return;
+    final oldWeek = _weekStart;
+    final newWeek = AppDateTimeUtils.weekStartMonday(date);
+    setState(() => _selectedDate = date);
+
+    final targetIndex = _dayIndexInWeek(date);
+    if (!_isSameDay(oldWeek, newWeek)) {
+      if (_dayPageController.hasClients) {
+        _dayPageController.jumpToPage(targetIndex);
+      }
+      _loadWeekAndMeta();
+    } else if (_dayPageController.hasClients) {
+      _dayPageController.animateToPage(
+        targetIndex,
+        duration: const Duration(milliseconds: 260),
+        curve: Curves.easeOutCubic,
+      );
     }
-    setState(() => _selectedDate = next);
-    await _loadAll();
   }
 
-  Future<void> _saveEntries(List<MpBulkEntryInput> entries) async {
+  void _changeWeek(DateTime targetWeekStart) {
+    final today = _todayIst();
+    final currentWeekStart = AppDateTimeUtils.weekStartMonday(today);
+    if (targetWeekStart.isAfter(currentWeekStart)) return;
+    final nextDate = _isSameDay(targetWeekStart, currentWeekStart)
+        ? today
+        : targetWeekStart.add(const Duration(days: 6));
+    _selectDate(nextDate);
+  }
+
+  Future<void> _saveEntries(DateTime date, List<MpBulkEntryInput> entries) async {
     if (entries.isEmpty) return;
     setState(() => _saving = true);
     final res = await ref.read(morningProgramRepositoryProvider).saveAttendanceBulk(
-          date: _selectedDate,
+          date: date,
           entries: entries,
         );
     if (!mounted) return;
     setState(() => _saving = false);
     switch (res) {
       case MpSuccess<MpAttendanceSheet>(:final data, :final notifications):
-        setState(() => _sheet = data);
+        setState(() {
+          _sheetCache[AppDateTimeUtils.formatDateForApi(date)] = data;
+        });
         if (notifications.isNotEmpty) {
           _showSnack(
             'Saved. ${notifications.length} combined notification'
@@ -128,9 +189,8 @@ class _MpInchargeScreenState extends ConsumerState<MpInchargeScreen> {
     }
   }
 
-  Future<void> _markAllPresent() async {
-    final sheet = _sheet;
-    if (sheet == null || sheet.isLocked) return;
+  Future<void> _markAllPresent(MpAttendanceSheet sheet) async {
+    if (sheet.isLocked) return;
     final inputs = <MpBulkEntryInput>[];
     for (final row in sheet.rows) {
       if (row.onBreakSnapshot) continue;
@@ -144,14 +204,15 @@ class _MpInchargeScreenState extends ConsumerState<MpInchargeScreen> {
         );
       }
     }
-    await _saveEntries(inputs);
+    await _saveEntries(sheet.date, inputs);
   }
 
   Future<void> _openEntrySheet(
+    MpAttendanceSheet sheet,
     MpDevoteeDayRow row,
     MpActivityEntry entry,
   ) async {
-    if (_sheet?.isLocked == true || row.onBreakSnapshot) return;
+    if (sheet.isLocked || row.onBreakSnapshot) return;
     final result = await showModalBottomSheet<_EntryPickerResult>(
       context: context,
       isScrollControlled: true,
@@ -180,9 +241,9 @@ class _MpInchargeScreenState extends ConsumerState<MpInchargeScreen> {
             ),
           )
           .toList(growable: false);
-      await _saveEntries(inputs);
+      await _saveEntries(sheet.date, inputs);
     } else {
-      await _saveEntries([
+      await _saveEntries(sheet.date, [
         MpBulkEntryInput(
           devoteeId: row.devoteeId,
           activityId: entry.activityId,
@@ -202,142 +263,332 @@ class _MpInchargeScreenState extends ConsumerState<MpInchargeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final content = Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.xs,
+            AppSpacing.md,
+            AppSpacing.xs,
+          ),
+          child: AppSlidingPillTabs<int>(
+            values: const [0, 1, 2],
+            selected: _tabIndex,
+            labelBuilder: (i) =>
+                const ['Attendance', 'Insights', 'Handover'][i],
+            onSelected: (i) => setState(() => _tabIndex = i),
+          ),
+        ),
+        Expanded(
+          child: _loading
+              ? const Center(child: CircularProgressIndicator())
+              : _error != null
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(AppSpacing.lg),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(_error!, textAlign: TextAlign.center),
+                            const SizedBox(height: AppSpacing.md),
+                            AppPrimaryButton(
+                              label: 'Retry',
+                              icon: Icons.refresh_rounded,
+                              onPressed: _loadWeekAndMeta,
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : IndexedStack(
+                      index: _tabIndex,
+                      children: [
+                        _buildAttendanceTab(context),
+                        _buildInsightsTab(context),
+                        _buildHandoverTab(context),
+                      ],
+                    ),
+        ),
+      ],
+    );
+
+    if (widget.embedded) return content;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Morning Program'),
         actions: [
           IconButton(
             tooltip: 'Refresh',
-            onPressed: _loadAll,
+            onPressed: _loadWeekAndMeta,
             icon: const Icon(Icons.refresh_rounded),
           ),
         ],
       ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              AppSpacing.md,
-              AppSpacing.xs,
-              AppSpacing.md,
-              AppSpacing.xs,
-            ),
-            child: AppSlidingPillTabs<int>(
-              values: const [0, 1, 2],
-              selected: _tabIndex,
-              labelBuilder: (i) =>
-                  const ['Attendance', 'Insights', 'Handover'][i],
-              onSelected: (i) => setState(() => _tabIndex = i),
-            ),
-          ),
-          Expanded(
-            child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : _error != null
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(AppSpacing.lg),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(_error!, textAlign: TextAlign.center),
-                              const SizedBox(height: AppSpacing.md),
-                              AppPrimaryButton(
-                                label: 'Retry',
-                                icon: Icons.refresh_rounded,
-                                onPressed: _loadAll,
-                              ),
-                            ],
-                          ),
-                        ),
-                      )
-                    : IndexedStack(
-                        index: _tabIndex,
-                        children: [
-                          _buildAttendanceTab(context),
-                          _buildInsightsTab(context),
-                          _buildHandoverTab(context),
-                        ],
-                      ),
-          ),
-        ],
-      ),
+      body: content,
     );
   }
 
   Widget _buildAttendanceTab(BuildContext context) {
-    final sheet = _sheet;
-    if (sheet == null) return const SizedBox.shrink();
+    final weekStart = _weekStart;
     final today = _todayIst();
-    final isToday = _selectedDate.year == today.year &&
-        _selectedDate.month == today.month &&
-        _selectedDate.day == today.day;
+    final currentWeekStart = AppDateTimeUtils.weekStartMonday(today);
+    final isCurrentWeek = _isSameDay(weekStart, currentWeekStart);
+    final lockUtc = mpWeekLockAtUtc(_selectedDate);
+    final isLocked = isMpDateLocked(
+      _selectedDate,
+      ref.read(serverClockProvider).nowUtc(),
+    );
+    final lockIst = AppDateTimeUtils.toIstWallClock(lockUtc);
+    final accent = context.accentColors.blue.foreground;
+    final statusColor = isLocked ? context.colorScheme.error : accent;
 
+    final weekCard = Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.xs,
+        AppSpacing.md,
+        AppSpacing.xs,
+      ),
+      child: AppBentoCard(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Exact Seva-style week status banner
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.sm),
+              decoration: BoxDecoration(
+                color: statusColor.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(AppRadius.cardSm),
+                border: Border.all(
+                  color: statusColor.withValues(alpha: 0.45),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: statusColor.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(AppRadius.full),
+                      border: Border.all(color: statusColor),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          isLocked
+                              ? Icons.lock_outline_rounded
+                              : Icons.calendar_today_outlined,
+                          size: 13,
+                          color: statusColor,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          isLocked ? 'Locked' : 'Ongoing',
+                          style: context.textTheme.labelSmall?.copyWith(
+                            color: statusColor,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    isLocked
+                        ? 'Week locked permanently. Read-only.'
+                        : 'Week in progress. Locks '
+                            '${AppDateTimeUtils.formatDayAndShortDate(lockIst)}, '
+                            '12:00 AM IST.',
+                    style: context.textTheme.bodySmall?.copyWith(
+                      color: context.colorScheme.onSurface,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            // Week arrows + range
+            Row(
+              children: [
+                IconButton(
+                  tooltip: 'Previous week',
+                  onPressed: () =>
+                      _changeWeek(weekStart.subtract(const Duration(days: 7))),
+                  icon: const Icon(Icons.chevron_left),
+                ),
+                Expanded(
+                  child: Text(
+                    AppDateTimeUtils.formatWeekRange(weekStart),
+                    style: context.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Next week',
+                  onPressed: isCurrentWeek
+                      ? null
+                      : () => _changeWeek(weekStart.add(const Duration(days: 7))),
+                  icon: const Icon(Icons.chevron_right),
+                ),
+              ],
+            ),
+            if (!isCurrentWeek) ...[
+              const SizedBox(height: AppSpacing.xxs),
+              Align(
+                alignment: Alignment.center,
+                child: ActionChip(
+                  avatar: Icon(Icons.today, size: 16, color: accent),
+                  label: Text(
+                    'This week',
+                    style: context.textTheme.labelMedium?.copyWith(
+                      color: accent,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  side: BorderSide(color: accent.withValues(alpha: 0.6)),
+                  onPressed: () => _selectDate(today),
+                ),
+              ),
+            ],
+            const SizedBox(height: AppSpacing.xs),
+            // M-S 7-day strip
+            Row(
+              children: List<Widget>.generate(7, (index) {
+                final day = weekStart.add(Duration(days: index));
+                final isSelected = _isSameDay(day, _selectedDate);
+                final isToday = _isSameDay(day, today);
+                final isFuture = isMpFutureDate(day, today);
+                return Expanded(
+                  child: InkWell(
+                    onTap: isFuture ? null : () => _selectDate(day),
+                    borderRadius: BorderRadius.circular(AppRadius.cardSm),
+                    child: Container(
+                      constraints: const BoxConstraints(
+                        minHeight: AppTouchTargets.minSize,
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? accent.withValues(alpha: 0.2)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(AppRadius.cardSm),
+                        border: isSelected
+                            ? Border.all(color: accent, width: 1.5)
+                            : (isToday
+                                ? Border.all(
+                                    color: context.colorScheme.outline,
+                                    width: 1,
+                                  )
+                                : null),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            _weekdayLabels[index],
+                            style: context.textTheme.labelSmall?.copyWith(
+                              color: isFuture
+                                  ? context.colorScheme.outline
+                                  : isSelected
+                                      ? accent
+                                      : context.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${day.day}',
+                            style: context.textTheme.titleSmall?.copyWith(
+                              color: isFuture
+                                  ? context.colorScheme.outline
+                                  : isSelected
+                                      ? accent
+                                      : context.colorScheme.onSurface,
+                              fontWeight: isSelected || isToday
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              'Swipe left or right below to switch days',
+              style: context.textTheme.bodySmall?.copyWith(
+                color: context.colorScheme.onSurfaceVariant,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+
+    return Column(
+      children: [
+        weekCard,
+        Expanded(
+          child: PageView.builder(
+            controller: _dayPageController,
+            physics: const BouncingScrollPhysics(),
+            itemCount: _maxPageIndex + 1,
+            onPageChanged: (index) {
+              final nextDate = weekStart.add(Duration(days: index));
+              if (!_isSameDay(nextDate, _selectedDate)) {
+                setState(() => _selectedDate = nextDate);
+              }
+            },
+            itemBuilder: (context, index) {
+              final day = weekStart.add(Duration(days: index));
+              final sheet = _sheetCache[AppDateTimeUtils.formatDateForApi(day)];
+              if (sheet == null) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              return _buildDayRosterList(context, sheet);
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDayRosterList(BuildContext context, MpAttendanceSheet sheet) {
     final filteredRows = sheet.rows
         .where((r) => r.matchesFilter(_filter))
         .toList(growable: false);
 
     return ListView(
-      padding: const EdgeInsets.all(AppSpacing.md),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.xs,
+        AppSpacing.md,
+        AppSpacing.xl * 2,
+      ),
       children: [
-        // Date bar
-        AppBentoCard(
-          radius: AppRadius.card,
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.sm,
-            vertical: AppSpacing.xs,
-          ),
-          child: Row(
-            children: [
-              IconButton(
-                onPressed: () => _changeDate(-1),
-                icon: const Icon(Icons.chevron_left_rounded),
-              ),
-              Expanded(
-                child: Column(
-                  children: [
-                    Text(
-                      AppDateTimeUtils.formatDateForApi(_selectedDate),
-                      style: context.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Text(
-                      sheet.isLocked
-                          ? 'Locked (Read-only)'
-                          : isToday
-                              ? 'Today • Locks Tue 12:00 AM IST'
-                              : 'Editable until Tue 12:00 AM IST',
-                      style: context.textTheme.labelSmall?.copyWith(
-                        color: sheet.isLocked
-                            ? context.colorScheme.error
-                            : context.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              IconButton(
-                onPressed: isToday ? null : () => _changeDate(1),
-                icon: const Icon(Icons.chevron_right_rounded),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-
-        // Daily completion summary bar
         _SummaryBar(summary: sheet.summary),
         const SizedBox(height: AppSpacing.sm),
-
-        // Actions row: Mark all Present + Combined / Group-wise toggle
         Wrap(
           spacing: AppSpacing.sm,
           runSpacing: AppSpacing.xs,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             FilledButton.tonalIcon(
-              onPressed: (sheet.isLocked || _saving) ? null : _markAllPresent,
+              onPressed: (sheet.isLocked || _saving)
+                  ? null
+                  : () => _markAllPresent(sheet),
               icon: const Icon(Icons.done_all_rounded, size: 18),
               label: const Text('Mark All Present'),
             ),
@@ -354,8 +605,6 @@ class _MpInchargeScreenState extends ConsumerState<MpInchargeScreen> {
           ],
         ),
         const SizedBox(height: AppSpacing.sm),
-
-        // Filter chips
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
@@ -372,7 +621,6 @@ class _MpInchargeScreenState extends ConsumerState<MpInchargeScreen> {
           ),
         ),
         const SizedBox(height: AppSpacing.md),
-
         if (filteredRows.isEmpty)
           AppBentoCard(
             radius: AppRadius.card,
@@ -386,18 +634,24 @@ class _MpInchargeScreenState extends ConsumerState<MpInchargeScreen> {
             ),
           )
         else if (!_groupWise)
-          ...filteredRows.map((row) => _ResidentAttendanceCard(
-                row: row,
-                locked: sheet.isLocked || _saving,
-                onTapEntry: (entry) => _openEntrySheet(row, entry),
-              ))
+          ...filteredRows.map(
+            (row) => _ResidentAttendanceCard(
+              row: row,
+              locked: sheet.isLocked || _saving,
+              onTapEntry: (entry) => _openEntrySheet(sheet, row, entry),
+            ),
+          )
         else
-          ..._buildGroupedRows(filteredRows, sheet.isLocked || _saving),
+          ..._buildGroupedRows(sheet, filteredRows, sheet.isLocked || _saving),
       ],
     );
   }
 
-  List<Widget> _buildGroupedRows(List<MpDevoteeDayRow> rows, bool locked) {
+  List<Widget> _buildGroupedRows(
+    MpAttendanceSheet sheet,
+    List<MpDevoteeDayRow> rows,
+    bool locked,
+  ) {
     final grouped = <String, List<MpDevoteeDayRow>>{};
     for (final r in rows) {
       grouped.putIfAbsent(r.groupName, () => []).add(r);
@@ -421,7 +675,7 @@ class _MpInchargeScreenState extends ConsumerState<MpInchargeScreen> {
           (row) => _ResidentAttendanceCard(
             row: row,
             locked: locked,
-            onTapEntry: (e) => _openEntrySheet(row, e),
+            onTapEntry: (e) => _openEntrySheet(sheet, row, e),
           ),
         ),
       );
@@ -535,7 +789,8 @@ class _MpInchargeScreenState extends ConsumerState<MpInchargeScreen> {
 
   Widget _buildHandoverTab(BuildContext context) {
     final activeHandover = _appointments?.activeHandover;
-    final sheet = _sheet;
+    final sheet =
+        _sheetCache[AppDateTimeUtils.formatDateForApi(_selectedDate)];
     final eligibleTargets = (sheet?.rows ?? const <MpDevoteeDayRow>[])
         .where((r) => !r.isSelfRow && !r.onBreakSnapshot)
         .toList(growable: false);
@@ -574,7 +829,7 @@ class _MpInchargeScreenState extends ConsumerState<MpInchargeScreen> {
                     if (!mounted) return;
                     if (res is MpSuccess<MpHandover>) {
                       _showSnack('MP Incharge seva reclaimed.');
-                      await _loadAll();
+                      await _loadWeekAndMeta();
                     } else if (res is MpError<MpHandover>) {
                       _showSnack(res.failure.message);
                     }
@@ -632,8 +887,8 @@ class _MpInchargeScreenState extends ConsumerState<MpInchargeScreen> {
                                   for (final r in eligibleTargets)
                                     ListTile(
                                       title: Text(r.devoteeName),
-                                      subtitle:
-                                          Text('${r.groupName} • ${r.uniqueId}'),
+                                      subtitle: Text(
+                                          '${r.groupName} • ${r.uniqueId}'),
                                       onTap: () => Navigator.of(ctx).pop(r),
                                     ),
                                 ],
@@ -649,7 +904,7 @@ class _MpInchargeScreenState extends ConsumerState<MpInchargeScreen> {
                             _showSnack(
                               'Handover active with ${picked.devoteeName}.',
                             );
-                            await _loadAll();
+                            await _loadWeekAndMeta();
                           } else if (res is MpError<MpHandover>) {
                             _showSnack(res.failure.message);
                           }

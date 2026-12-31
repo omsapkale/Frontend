@@ -551,7 +551,13 @@ class _OverviewSection extends ConsumerWidget {
                     AppSecondaryButton(
                       label: 'Devotee',
                       expand: false,
-                      onPressed: sessionController.useMockDevotee,
+                      onPressed: () {
+                        sessionController.useMockDevotee();
+                        ref.read(devoteeCentreRolesProvider.notifier).clearRole(
+                              '00000000-0000-4000-8000-000000000001',
+                              uniqueId: 'GGD-00012',
+                            );
+                      },
                     ),
                     AppSecondaryButton(
                       label: 'Preacher',
@@ -561,7 +567,25 @@ class _OverviewSection extends ConsumerWidget {
                     AppSecondaryButton(
                       label: 'IM',
                       expand: false,
-                      onPressed: sessionController.useMockIm,
+                      onPressed: () {
+                        sessionController.useMockIm();
+                        ref.read(devoteeCentreRolesProvider.notifier).clearRole(
+                              '00000000-0000-4000-8000-000000000001',
+                              uniqueId: 'GGD-00012',
+                            );
+                      },
+                    ),
+                    AppSecondaryButton(
+                      label: 'MP',
+                      expand: false,
+                      onPressed: () {
+                        sessionController.useMockDevotee();
+                        ref.read(devoteeCentreRolesProvider.notifier).setRole(
+                              '00000000-0000-4000-8000-000000000001',
+                              DevoteeCentreRole.morningProgramIncharge,
+                              uniqueId: 'GGD-00012',
+                            );
+                      },
                     ),
                     AppSecondaryButton(
                       label: 'Pending',
@@ -589,6 +613,11 @@ class _OverviewSection extends ConsumerWidget {
                       label: 'Test /im guard',
                       expand: false,
                       onPressed: () => context.go(AppRoutes.imPath),
+                    ),
+                    AppSecondaryButton(
+                      label: 'Test /mp-incharge guard',
+                      expand: false,
+                      onPressed: () => context.push(AppRoutes.mpInchargePath),
                     ),
                   ],
                 ),

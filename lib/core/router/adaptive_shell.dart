@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/widgets/screen_tour_overlay.dart';
+import '../../features/preacher/domain/devotee_centre_role.dart';
 import '../constants/app_tokens.dart';
 import '../session/session_controller.dart';
 import '../session/session_models.dart';
@@ -29,10 +30,12 @@ class ShellDestination {
   final String tooltip;
 }
 
-/// Returns the visible primary destinations for [role] and [isIm] (strictly <= 5).
+/// Returns the visible primary destinations for [role], [isIm], and
+/// [isMpIncharge] (strictly <= 5).
 List<ShellDestination> destinationsForRole(
   UserRole role, {
   bool isIm = false,
+  bool isMpIncharge = false,
 }) {
   final base = <ShellDestination>[
     const ShellDestination(
@@ -66,6 +69,16 @@ List<ShellDestination> destinationsForRole(
         icon: Icons.groups_outlined,
         selectedIcon: Icons.groups,
         tooltip: 'Preacher monitoring and approvals',
+      ),
+    );
+  } else if (isMpIncharge) {
+    base.add(
+      const ShellDestination(
+        branchIndex: AppRoutes.branchMpIncharge,
+        label: 'MP',
+        icon: Icons.wb_twilight_outlined,
+        selectedIcon: Icons.wb_twilight,
+        tooltip: 'Morning Program attendance',
       ),
     );
   } else {
@@ -151,12 +164,20 @@ class _AdaptiveAppShellState extends ConsumerState<AdaptiveAppShell> {
 
     final user = ref.watch(currentUserProvider);
     final unreadCount = ref.watch(unreadNotificationsCountProvider);
+    final rolesMap = ref.watch(devoteeCentreRolesProvider);
+    final assignedRole = user == null
+        ? null
+        : (rolesMap[user.id] ?? rolesMap[user.uniqueId]);
+    final isMpIncharge =
+        assignedRole == DevoteeCentreRole.morningProgramIncharge;
     final destinations = destinationsForRole(
       user?.role ?? UserRole.devotee,
       isIm: user?.isIm ?? false,
+      isMpIncharge: isMpIncharge,
     );
 
-    final showTopRightProfile = user?.role == UserRole.preacher;
+    final showTopRightProfile =
+        user?.role == UserRole.preacher || isMpIncharge;
     final isOnProfile = currentBranchIndex == AppRoutes.branchProfile;
     final hasFullBleedHero = !isOnProfile &&
         (currentBranchIndex == AppRoutes.branchSadhana ||

@@ -93,4 +93,5 @@ abstract final class AppRoutes {
   static const int branchPreacher = 3;
   static const int branchIm = 4;
   static const int branchProfile = 5;
+  static const int branchMpIncharge = 6;
 }

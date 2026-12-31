@@ -452,6 +452,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/mp-tab',
+                pageBuilder: (context, state) => const NoTransitionPage(
+                  child: MpInchargeScreen(embedded: true),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     ],

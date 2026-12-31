@@ -76,6 +76,28 @@ class MockNotificationRepository implements NotificationRepository {
     ]);
   }
 
+  static const Set<String> _ephemeralDailyTypes = <String>{
+    'SADHANA_DEADLINE',
+    'OFFERING_ALERT',
+    'SEVA_REMINDER',
+  };
+
+  static const Duration dailyRetention = Duration(hours: 48);
+  static const Duration decisionRetention = Duration(days: 30);
+
+  void _pruneExpired() {
+    final now = _clock().toUtc();
+    final dailyCutoff = now.subtract(dailyRetention);
+    final decisionCutoff = now.subtract(decisionRetention);
+    _items.removeWhere((item) {
+      final created = item.createdAt.toUtc();
+      if (_ephemeralDailyTypes.contains(item.type)) {
+        return created.isBefore(dailyCutoff);
+      }
+      return created.isBefore(decisionCutoff);
+    });
+  }
+
   Future<void> _delay() async {
     if (simulatedDelay > Duration.zero) {
       await Future<void>.delayed(simulatedDelay);
@@ -88,6 +110,7 @@ class MockNotificationRepository implements NotificationRepository {
     int size = 20,
   }) async {
     await _delay();
+    _pruneExpired();
     final safeSize = size.clamp(1, 100);
     final total = _items.length;
     final totalPages = total == 0 ? 1 : ((total + safeSize - 1) ~/ safeSize);
@@ -111,6 +134,7 @@ class MockNotificationRepository implements NotificationRepository {
   @override
   Future<NotificationResult<int>> fetchUnreadCount() async {
     await _delay();
+    _pruneExpired();
     final count = _items.where((n) => !n.read).length;
     return NotificationSuccess<int>(count);
   }

@@ -50,6 +50,47 @@ void main() {
       );
       expect(del, isA<NotificationSuccess<void>>());
     });
+
+    test('prunes daily alerts older than 48h while keeping decisions up to 30d',
+        () async {
+      final baseTime = DateTime.utc(2026, 12, 31, 12, 0);
+      var currentTime = baseTime;
+      final timedRepo = MockNotificationRepository(
+        simulatedDelay: Duration.zero,
+        clock: () => currentTime,
+      );
+
+      // Initially notif-5 (6-day-old SADHANA_DEADLINE) is pruned immediately.
+      final initial = await timedRepo.fetchNotifications(page: 0, size: 20);
+      final initialIds = (initial as NotificationSuccess<NotificationPage>)
+          .value
+          .items
+          .map((n) => n.id)
+          .toList();
+      expect(initialIds, isNot(contains('notif-5')));
+      expect(initialIds, contains('notif-3'));
+
+      // Advance 50 hours -> daily alerts (notif-1, notif-2, notif-4) expire,
+      // while SEVA_COMPLETION (notif-3) is retained for 30 days.
+      currentTime = baseTime.add(const Duration(hours: 50));
+      final later = await timedRepo.fetchNotifications(page: 0, size: 20);
+      final laterIds = (later as NotificationSuccess<NotificationPage>)
+          .value
+          .items
+          .map((n) => n.id)
+          .toList();
+      expect(laterIds, <String>['notif-3']);
+      final unread = await timedRepo.fetchUnreadCount();
+      expect((unread as NotificationSuccess<int>).value, 1);
+
+      // Advance past 30 days -> notif-3 expires too.
+      currentTime = baseTime.add(const Duration(days: 31));
+      final expired = await timedRepo.fetchNotifications(page: 0, size: 20);
+      expect(
+        (expired as NotificationSuccess<NotificationPage>).value.items,
+        isEmpty,
+      );
+    });
   });
 
   group('NotificationsScreen widget checks', () {

@@ -2,6 +2,7 @@
 
 | ID | Date | Area | Type | Contract impact | Flutter impact | Status |
 |---|---|---|---|---|---|---|
+| APP-040 | 2026-12-31 | Notifications | feat | NONE | REQUIRED | Unreleased |
 | APP-039 | 2026-12-31 | Notifications | feat | NONE | REQUIRED | Unreleased |
 | APP-038 | 2026-12-31 | Analytics | feat | NONE | REQUIRED | Unreleased |
 | APP-037 | 2026-12-31 | Profile & Notifications | feat | NONE | REQUIRED | Unreleased |
@@ -35,6 +36,14 @@
 | APP-003 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
 | APP-002 | 2026-12-28 | Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-001 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
+
+### APP-040 - Mirror 48h/30d notification retention in mock repository   (2026-12-31)
+- What changed: Added `_pruneExpired()` to `MockNotificationRepository` (called on `fetchNotifications` and `fetchUnreadCount`) so ephemeral daily alerts (`SADHANA_DEADLINE`, `OFFERING_ALERT`, `SEVA_REMINDER`) expire automatically after 48 hours while decision/completion updates (`SEVA_COMPLETION`, etc.) remain visible for 30 days.
+- Why: Match the backend retention policy during mock testing and keep the unread count accurate.
+- Endpoints used: None.
+- Screens affected: `NotificationsScreen` (mock mode).
+- Tests added or changed: Added `prunes daily alerts older than 48h while keeping decisions up to 30d` in `test/notifications_test.dart`.
+- Files changed: `lib/features/notifications/data/mock_notification_repository.dart`, `test/notifications_test.dart`, `docs/APP_CHANGES.md`.
 
 ### APP-039 - Redesign Notifications into clean Unread/Read/All inbox   (2026-12-31)
 - What changed: Added `AppSlidingPillTabs` (`Unread (N) | Read | All`, defaulting to `Unread`) to `NotificationsScreen`. Replaced thick blue-bordered boxes and 3 stacked badges per notification with one hairline-separated inbox card featuring a tiny warm-gold unread dot, soft tinted icon circle, bold title, compact relative timestamp (`2h`, `3h`, `7h`), and 2-line preview. Tapping any row marks it read and opens a clean detail bottom sheet. Also compacted `Spiritual Encouragement` below to match the same hairline-row style.

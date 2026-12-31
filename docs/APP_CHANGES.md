@@ -2,6 +2,7 @@
 
 | ID | Date | Area | Type | Contract impact | Flutter impact | Status |
 |---|---|---|---|---|---|---|
+| APP-032 | 2026-12-31 | Theme & Artwork | feat | NONE | REQUIRED | Unreleased |
 | APP-031 | 2026-12-31 | Theme & Artwork | feat | NONE | REQUIRED | Unreleased |
 | APP-030 | 2026-12-31 | IM & Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-029 | 2026-12-31 | IM & Seva | fix | NONE | REQUIRED | Unreleased |
@@ -27,6 +28,14 @@
 | APP-003 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
 | APP-002 | 2026-12-28 | Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-001 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
+
+### APP-032 - Add full-bleed devotional header to Preacher screen   (2026-12-31)
+- What changed: Added `SpiritualArtworkSlot.preacherHeader` (`assets/images/spiritual_preacher_header.jpg` — Nārada Muni blessing young Dhruva Mahārāja) and added `AppRoutes.branchPreacher` to `hasFullBleedHero` in `AdaptiveAppShell` so the artwork flows edge-to-edge behind the status bar, `"Preacher"` title, `?`, bell, and avatar icons. Framed at `height: 275`, `Alignment(0.05, 0.05)`, and `topScrim: true` to match **Seva** and **Ranks** cleanly without cropping either character.
+- Why: Give the Preacher monitoring section the same cohesive devotional hero design as the other main tabs.
+- Endpoints used: None.
+- Screens affected: `PreacherDashboardScreen`, `AdaptiveAppShell`.
+- Tests added or changed: Verified `test/preacher_test.dart` and `test/widget_test.dart`.
+- Files changed: `assets/images/spiritual_preacher_header.jpg`, `lib/core/theme/spiritual_artwork.dart`, `lib/core/router/adaptive_shell.dart`, `lib/features/preacher/presentation/preacher_dashboard_screen.dart`, `docs/APP_CHANGES.md`.
 
 ### APP-031 - Extend Ranks hero behind top bar and increase banner visibility   (2026-12-31)
 - What changed: Added `AppRoutes.branchLeaderboards` to `hasFullBleedHero` in `AdaptiveAppShell` so the Ranks hero painting flows seamlessly behind the status bar and `"Ranks"` header just like Sadhana and Seva. Slightly increased hero banner heights (`Sadhana` `230→280`, `Ranks` `225→275`, `Seva` `220→275`, `Sadhana Filling` `200→245`, `Welcome Back` `190→230`) and moved the bottom fade start from `0.72` to `0.80` (`[0.0, 0.80, 0.92, 1.0]`).

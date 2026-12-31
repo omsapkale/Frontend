@@ -7,6 +7,7 @@ import '../../../core/constants/app_tokens.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/session/session_models.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/spiritual_artwork.dart';
 import '../../../core/utils/date_time_utils.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../shared/models/decision_request.dart';
@@ -37,16 +38,27 @@ class PreacherDashboardScreen extends ConsumerWidget {
       onRefresh: controller.refresh,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-        child: ResponsiveConstrainedBox(
-          maxWidth: AppBreakpoints.readableContentMaxWidth,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (state.dashboard != null) ...[
-                _DashboardSummaryCard(dashboard: state.dashboard!),
-                const SizedBox(height: AppSpacing.md),
-              ],
+        padding: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Full-bleed devotional header framing Narada Muni & Dhruva Maharaja uncropped
+            const SpiritualHeroBackdrop(
+              slot: SpiritualArtworkSlot.preacherHeader,
+              height: 275,
+              alignment: Alignment(0.05, 0.05),
+              topScrim: true,
+            ),
+            ResponsiveConstrainedBox(
+              maxWidth: AppBreakpoints.readableContentMaxWidth,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: AppSpacing.xs),
+                  if (state.dashboard != null) ...[
+                    _DashboardSummaryCard(dashboard: state.dashboard!),
+                    const SizedBox(height: AppSpacing.md),
+                  ],
               _PreacherSectionSelector(
                 selected: state.section,
                 onSelected: controller.selectSection,
@@ -72,8 +84,11 @@ class PreacherDashboardScreen extends ConsumerWidget {
                     _RegistrationsSection(state: state),
                   PreacherSection.requests => _RequestsSection(state: state),
                 },
-            ],
-          ),
+                  const SizedBox(height: AppSpacing.xl),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

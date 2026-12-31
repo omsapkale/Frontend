@@ -87,14 +87,21 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('3 unread notifications'), findsOneWidget);
+        expect(find.text('Unread (3)'), findsOneWidget);
         expect(container.read(unreadNotificationsCountProvider), 3);
 
-        // Tap first unread notification -> badge drops to 2
+        // Tap first unread notification -> badge drops to 2 and detail sheet opens
         await tester.tap(find.text('Sadhana Week Lock Reminder'));
         await tester.pumpAndSettle();
-        expect(find.text('2 unread notifications'), findsOneWidget);
+        await tester.tap(find.text('Close'));
+        await tester.pumpAndSettle();
+        expect(find.text('Unread (2)'), findsOneWidget);
         expect(container.read(unreadNotificationsCountProvider), 2);
+
+        // Switch to Read tab -> shows the notification we just opened
+        await tester.tap(find.widgetWithText(InkWell, 'Read'));
+        await tester.pumpAndSettle();
+        expect(find.text('Sadhana Week Lock Reminder'), findsOneWidget);
 
         // Tap Mark all -> badge drops to 0
         await tester.tap(find.text('Mark all'));

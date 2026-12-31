@@ -91,7 +91,7 @@ class _WelcomeBackScreenState extends ConsumerState<WelcomeBackScreen> {
                 borderRadius: BorderRadius.circular(AppRadius.cardLg),
                 child: const SpiritualHeroBackdrop(
                   slot: SpiritualArtworkSlot.welcomeBack,
-                  height: 190,
+                  height: 230,
                   alignment: Alignment(0, -0.15),
                 ),
               ),

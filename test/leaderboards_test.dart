@@ -100,7 +100,8 @@ void main() {
       expect(find.textContaining(RegExp(r'^\d+\.\d{2}%$')), findsWidgets);
 
       final consistencyChip = find.widgetWithText(InkWell, 'Consistency');
-      await tester.ensureVisible(consistencyChip);
+      await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -400));
+      await tester.pumpAndSettle();
       await tester.tap(consistencyChip);
       await tester.pumpAndSettle();
       expect(find.text('85.71%'), findsWidgets);

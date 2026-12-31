@@ -134,7 +134,7 @@ class _SevaHomeScreenState extends ConsumerState<SevaHomeScreen> {
             // Full-bleed edge-to-edge devotional header (no boxed rectangle)
             const SpiritualHeroBackdrop(
               slot: SpiritualArtworkSlot.sevaHeader,
-              height: 220,
+              height: 275,
               alignment: Alignment(0, -0.35),
             ),
             ResponsiveConstrainedBox(

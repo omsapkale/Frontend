@@ -47,7 +47,7 @@ class LeaderboardsScreen extends ConsumerWidget {
             // Full-bleed devotional header framing Krishna, Balarama & friends uncropped
             const SpiritualHeroBackdrop(
               slot: SpiritualArtworkSlot.ranksHeader,
-              height: 225,
+              height: 275,
               alignment: Alignment(0, 0.65),
               topScrim: true,
             ),

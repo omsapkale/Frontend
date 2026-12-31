@@ -2,6 +2,7 @@
 
 | ID | Date | Area | Type | Contract impact | Flutter impact | Status |
 |---|---|---|---|---|---|---|
+| APP-031 | 2026-12-31 | Theme & Artwork | feat | NONE | REQUIRED | Unreleased |
 | APP-030 | 2026-12-31 | IM & Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-029 | 2026-12-31 | IM & Seva | fix | NONE | REQUIRED | Unreleased |
 | APP-028 | 2026-12-31 | Theme & Artwork | feat | NONE | REQUIRED | Unreleased |
@@ -26,6 +27,14 @@
 | APP-003 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
 | APP-002 | 2026-12-28 | Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-001 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
+
+### APP-031 - Extend Ranks hero behind top bar and increase banner visibility   (2026-12-31)
+- What changed: Added `AppRoutes.branchLeaderboards` to `hasFullBleedHero` in `AdaptiveAppShell` so the Ranks hero painting flows seamlessly behind the status bar and `"Ranks"` header just like Sadhana and Seva. Slightly increased hero banner heights (`Sadhana` `230→280`, `Ranks` `225→275`, `Seva` `220→275`, `Sadhana Filling` `200→245`, `Welcome Back` `190→230`) and moved the bottom fade start from `0.72` to `0.80` (`[0.0, 0.80, 0.92, 1.0]`).
+- Why: Fix the solid top bar covering the Ranks banner and give all devotional hero images slightly more breathing room and visibility without turning them into full-screen images.
+- Endpoints used: None.
+- Screens affected: `AdaptiveAppShell`, `LeaderboardsScreen`, `SadhanaAnalyticsScreen`, `SevaHomeScreen`, `SadhanaQuickEntryScreen`, `WelcomeBackScreen`.
+- Tests added or changed: Verified `test/leaderboards_test.dart`, `test/sadhana_test.dart`, `test/seva_test.dart`, and `test/widget_test.dart`.
+- Files changed: `lib/core/router/adaptive_shell.dart`, `lib/core/theme/spiritual_artwork.dart`, `lib/features/sadhana/presentation/sadhana_analytics_screen.dart`, `lib/features/leaderboards/presentation/leaderboards_screen.dart`, `lib/features/seva/presentation/seva_home_screen.dart`, `lib/features/sadhana/presentation/sadhana_quick_entry_screen.dart`, `lib/features/comeback/presentation/welcome_back_screen.dart`, `docs/APP_CHANGES.md`.
 
 ### APP-030 - Add soft-remove action for custom Sevas   (2026-12-31)
 - What changed: Added a destructive `Remove` button inside `_EditCustomSevaDialog` backed by `showAppConfirmationDialog` that calls the existing `PATCH /im/seva/custom/{id}` with `active: false`. Filtered inactive custom Sevas (`isCustom && !active`) out of `ImCatalogueSection` so removed custom Sevas immediately disappear from the IM list, Shortages, and Seva Roster while preserving past booking records.

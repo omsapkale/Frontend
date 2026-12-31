@@ -160,7 +160,8 @@ class _AdaptiveAppShellState extends ConsumerState<AdaptiveAppShell> {
     final isOnProfile = currentBranchIndex == AppRoutes.branchProfile;
     final hasFullBleedHero = !isOnProfile &&
         (currentBranchIndex == AppRoutes.branchSadhana ||
-            currentBranchIndex == AppRoutes.branchSeva);
+            currentBranchIndex == AppRoutes.branchSeva ||
+            currentBranchIndex == AppRoutes.branchLeaderboards);
     final foundIndex = destinations
         .indexWhere((d) => d.branchIndex == currentBranchIndex);
     final selectedIndex = foundIndex >= 0 ? foundIndex : 0;

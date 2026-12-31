@@ -126,7 +126,7 @@ class SpiritualHeroBackdrop extends StatelessWidget {
                   bg.withValues(alpha: isDark ? 0.55 : 0.42),
                   bg,
                 ],
-                stops: const [0.0, 0.72, 0.89, 1.0],
+                stops: const [0.0, 0.80, 0.92, 1.0],
               ),
             ),
           ),

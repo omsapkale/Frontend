@@ -176,7 +176,7 @@ class _SadhanaAnalyticsScreenState
             if (widget.devoteeId == null)
               SpiritualHeroBackdrop(
                 slot: SpiritualArtworkSlot.homeHero,
-                height: 230,
+                height: 280,
                 alignment: const Alignment(0, -0.35),
                 child: snapshot == null
                     ? const SizedBox.shrink()

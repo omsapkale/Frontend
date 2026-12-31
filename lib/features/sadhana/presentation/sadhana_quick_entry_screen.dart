@@ -170,7 +170,7 @@ class _SadhanaQuickEntryScreenState
           // Full-bleed devotional banner framing Haridasa Thakura uncropped
           const SpiritualHeroBackdrop(
             slot: SpiritualArtworkSlot.sadhanaEntryHeader,
-            height: 200,
+            height: 245,
             alignment: Alignment(0.28, 0.0),
             topScrim: true,
           ),

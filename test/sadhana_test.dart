@@ -116,8 +116,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Performance Overview'), findsOneWidget);
-      expect(find.text('OVERALL SADHANA'), findsOneWidget);
-      expect(find.text('CONSISTENCY'), findsOneWidget);
+      expect(find.text('Overall Sadhana'), findsOneWidget);
+      expect(find.text('Consistency'), findsOneWidget);
 
       // Open entry screen directly via center + button and check history via icon.
       await tester.tap(find.byTooltip('Entry History'));

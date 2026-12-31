@@ -2,6 +2,7 @@
 
 | ID | Date | Area | Type | Contract impact | Flutter impact | Status |
 |---|---|---|---|---|---|---|
+| APP-038 | 2026-12-31 | Analytics | feat | NONE | REQUIRED | Unreleased |
 | APP-037 | 2026-12-31 | Profile & Notifications | feat | NONE | REQUIRED | Unreleased |
 | APP-036 | 2026-12-31 | Profile | feat | NONE | REQUIRED | Unreleased |
 | APP-035 | 2026-12-31 | Preacher | feat | NONE | REQUIRED | Unreleased |
@@ -33,6 +34,14 @@
 | APP-003 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
 | APP-002 | 2026-12-28 | Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-001 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
+
+### APP-038 - Compact Performance Overview into unified Option A card   (2026-12-31)
+- What changed: Replaced the 8 separate glowing KPI boxes in `SadhanaAnalyticsScreen` (`_KpiGrid`) with a single unified `Performance Overview` card keeping all 8 metrics visible in ~60% less vertical height: 2 hero metrics (`Overall Sadhana` with trend pill + `Consistency`), a 4-column mini stats row (`Streak`, `Best`, `Weekly`, `Monthly`), and a compact `Best Category` footer strip. Added a `Details >` button on the header opening `_showKpiDetailsSheet` with every metric's full explanation note.
+- Why: Remove visual crowding while preserving every metric and explanation.
+- Endpoints used: None.
+- Screens affected: `SadhanaAnalyticsScreen`.
+- Tests added or changed: Verified `test/sadhana_analytics_test.dart` and `test/sadhana_test.dart`.
+- Files changed: `lib/features/sadhana/presentation/sadhana_analytics_screen.dart`, `docs/APP_CHANGES.md`.
 
 ### APP-037 - Move Daily 9 PM reminder to Notifications and inline Residence Status   (2026-12-31)
 - What changed: Moved the `Daily 9 PM IST Sadhana Reminder` toggle out of `Profile → Preferences` and into the `Notifications` settings screen (`SpiritualNotificationSettingsScreen`), titled cleanly as `Notifications`. Moved `Residence Status` directly into the main Profile info card alongside Mobile, Email, Centre, Sadhana Group, Counsellor, and Joined, and removed the standalone `Residence Status (Read-Only)` card.

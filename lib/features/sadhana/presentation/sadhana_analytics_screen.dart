@@ -388,8 +388,47 @@ class _SadhanaAnalyticsScreenState
                     ),
 
                   if (_selectedSliceId == null) ...[
-                    // 8 KPI Overview Cards (2-column bento grid)
-                    Text('Performance Overview', style: textTheme.titleMedium),
+                    // Compact unified Performance Overview card (Option A)
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            'Performance Overview',
+                            style: textTheme.titleMedium,
+                          ),
+                        ),
+                        InkWell(
+                          borderRadius: BorderRadius.circular(999),
+                          onTap: () => _showKpiDetailsSheet(
+                            context,
+                            snapshot.kpis,
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 4,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  'Details',
+                                  style: textTheme.labelMedium?.copyWith(
+                                    color: colorScheme.onSurfaceVariant,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                Icon(
+                                  Icons.chevron_right_rounded,
+                                  size: 16,
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: AppSpacing.xs),
                     _KpiGrid(kpis: snapshot.kpis),
                     const SizedBox(height: AppSpacing.md),
@@ -683,6 +722,127 @@ class _SadhanaAnalyticsScreenState
   }
 }
 
+void _showKpiDetailsSheet(BuildContext context, AnalyticsKpiData kpis) {
+  final textTheme = context.textTheme;
+  final colorScheme = context.colorScheme;
+  final deltaText =
+      '${kpis.improvementDeltaPercent >= 0 ? '+' : ''}${kpis.improvementDeltaPercent.toStringAsFixed(1)}%';
+  final rows = <(String, String, String)>[
+    (
+      'Overall Sadhana',
+      '${kpis.overallSadhanaPercent.toStringAsFixed(1)}%',
+      'Final score average',
+    ),
+    (
+      'Consistency',
+      '${kpis.consistencyPercent.toStringAsFixed(1)}%',
+      'Late entries count',
+    ),
+    (
+      'Current Streak',
+      '${kpis.currentStreakDays}d',
+      'Consecutive days filled',
+    ),
+    (
+      'Longest Streak',
+      '${kpis.longestStreakDays}d',
+      'Personal record',
+    ),
+    (
+      'Weekly Avg',
+      '${kpis.weeklyAveragePercent.toStringAsFixed(1)}%',
+      '${kpis.completedLockedWeeks} locked weeks',
+    ),
+    (
+      'Monthly Avg',
+      '${kpis.monthlyAveragePercent.toStringAsFixed(1)}%',
+      'Missing weeks excluded',
+    ),
+    (
+      'Best Category',
+      kpis.bestCategoryLabel,
+      '${kpis.bestCategoryPercent.toStringAsFixed(1)}%',
+    ),
+    (
+      'Improvement',
+      deltaText,
+      'vs previous period',
+    ),
+  ];
+
+  showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (sheetCtx) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          0,
+          AppSpacing.md,
+          AppSpacing.md,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Performance Details',
+                style: textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              for (var i = 0; i < rows.length; i++) ...[
+                if (i > 0)
+                  Divider(
+                    height: 1,
+                    thickness: 0.6,
+                    color: colorScheme.outlineVariant,
+                  ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              rows[i].$1,
+                              style: textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Text(
+                              rows[i].$3,
+                              style: textTheme.bodySmall?.copyWith(
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Text(
+                        rows[i].$2,
+                        style: textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
 class _KpiGrid extends StatelessWidget {
   const _KpiGrid({required this.kpis});
 
@@ -690,112 +850,252 @@ class _KpiGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final textTheme = context.textTheme;
+    final colorScheme = context.colorScheme;
     final accents = context.accentColors;
-    final items = [
-      (
-        'Overall Sadhana',
-        '${kpis.overallSadhanaPercent.toStringAsFixed(1)}%',
-        'Final score average',
-        Icons.donut_large_outlined,
-        accents.blue,
-      ),
-      (
-        'Consistency',
-        '${kpis.consistencyPercent.toStringAsFixed(1)}%',
-        'Late entries count',
-        Icons.verified_outlined,
-        accents.green,
-      ),
-      (
-        'Current Streak',
-        '${kpis.currentStreakDays}d',
-        'Consecutive filled',
-        Icons.local_fire_department_outlined,
-        accents.orange,
-      ),
-      (
-        'Longest Streak',
-        '${kpis.longestStreakDays}d',
-        'Personal record',
-        Icons.workspace_premium_outlined,
-        accents.yellow,
-      ),
-      (
-        'Weekly Avg',
-        '${kpis.weeklyAveragePercent.toStringAsFixed(1)}%',
-        '${kpis.completedLockedWeeks} locked weeks',
-        Icons.calendar_view_week_outlined,
-        accents.purple,
-      ),
-      (
-        'Monthly Avg',
-        '${kpis.monthlyAveragePercent.toStringAsFixed(1)}%',
-        'Missing weeks excluded',
-        Icons.calendar_month_outlined,
-        accents.blue,
-      ),
-      (
-        'Best Category',
-        kpis.bestCategoryLabel,
-        '${kpis.bestCategoryPercent.toStringAsFixed(1)}%',
-        Icons.star_outline_rounded,
-        accents.purple,
-      ),
-      (
-        'Improvement',
-        '${kpis.improvementDeltaPercent >= 0 ? '+' : ''}${kpis.improvementDeltaPercent.toStringAsFixed(1)}%',
-        'vs previous period',
-        Icons.trending_up_rounded,
-        accents.green,
-      ),
-    ];
+    final isPositive = kpis.improvementDeltaPercent >= 0;
+    final deltaText =
+        '${isPositive ? '+' : ''}${kpis.improvementDeltaPercent.toStringAsFixed(1)}%';
+    final deltaColor = isPositive
+        ? context.semanticColors.success
+        : context.semanticColors.warning;
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-        final singleColumn = constraints.maxWidth < 340 || scale >= 1.5;
-        final tiles = items
-            .map(
-              (item) => AppStatTile(
-                label: item.$1,
-                value: item.$2,
-                subtitle: item.$3,
-                icon: item.$4,
-                accent: item.$5,
-              ),
-            )
-            .toList();
-        if (singleColumn) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var i = 0; i < tiles.length; i++) ...[
-                if (i > 0) const SizedBox(height: AppSpacing.bentoGap),
-                tiles[i],
-              ],
-            ],
-          );
-        }
-        return Column(
-          children: [
-            for (var i = 0; i < tiles.length; i += 2) ...[
-              if (i > 0) const SizedBox(height: AppSpacing.bentoGap),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(child: tiles[i]),
-                  const SizedBox(width: AppSpacing.bentoGap),
-                  Expanded(
-                    child: i + 1 < tiles.length
-                        ? tiles[i + 1]
-                        : const SizedBox.shrink(),
+    return Container(
+      decoration: BoxDecoration(
+        color: colorScheme.surface,
+        borderRadius: BorderRadius.circular(AppRadius.card),
+        border: Border.all(
+          color: colorScheme.outlineVariant,
+          width: 0.7,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Row 1: 2 primary hero metrics separated by a thin vertical divider
+          IntrinsicHeight(
+            child: Row(
+              children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 14,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 6,
+                          runSpacing: 4,
+                          children: [
+                            Text(
+                              '${kpis.overallSadhanaPercent.toStringAsFixed(1)}%',
+                              style: textTheme.headlineSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: deltaColor.withValues(alpha: 0.16),
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                deltaText,
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: deltaColor,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Overall Sadhana',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ],
+                ),
+                VerticalDivider(
+                  width: 1,
+                  thickness: 0.6,
+                  indent: 12,
+                  endIndent: 12,
+                  color: colorScheme.outlineVariant,
+                ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 14,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${kpis.consistencyPercent.toStringAsFixed(1)}%',
+                          style: textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            color: accents.green.foreground,
+                            fontFeatures: const [
+                              FontFeature.tabularFigures(),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Consistency',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Divider(
+            height: 1,
+            thickness: 0.6,
+            color: colorScheme.outlineVariant,
+          ),
+
+          // Row 2: 4 compact equal columns (Streak, Best, Weekly, Monthly)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+            child: Row(
+              children: [
+                _CompactKpiCell(
+                  value: '${kpis.currentStreakDays}d',
+                  label: 'Streak',
+                  color: accents.orange.foreground,
+                ),
+                _CompactKpiCell(
+                  value: '${kpis.longestStreakDays}d',
+                  label: 'Best',
+                  color: accents.yellow.foreground,
+                ),
+                _CompactKpiCell(
+                  value: '${kpis.weeklyAveragePercent.toStringAsFixed(1)}%',
+                  label: 'Weekly',
+                  color: accents.purple.foreground,
+                ),
+                _CompactKpiCell(
+                  value: '${kpis.monthlyAveragePercent.toStringAsFixed(1)}%',
+                  label: 'Monthly',
+                  color: accents.blue.foreground,
+                ),
+              ],
+            ),
+          ),
+          Divider(
+            height: 1,
+            thickness: 0.6,
+            color: colorScheme.outlineVariant,
+          ),
+
+          // Row 3: Best Category footer strip
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.star_outline_rounded,
+                  size: 16,
+                  color: accents.purple.foreground,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    'Best Category',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    '${kpis.bestCategoryLabel} · ${kpis.bestCategoryPercent.toStringAsFixed(1)}%',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.end,
+                    style: textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CompactKpiCell extends StatelessWidget {
+  const _CompactKpiCell({
+    required this.value,
+    required this.label,
+    required this.color,
+  });
+
+  final String value;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = context.textTheme;
+    final colorScheme = context.colorScheme;
+    return Expanded(
+      child: Column(
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: color,
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
-            ],
-          ],
-        );
-      },
+            ),
+          ),
+          const SizedBox(height: 1),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: textTheme.labelSmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

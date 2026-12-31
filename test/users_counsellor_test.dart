@@ -10,9 +10,9 @@ import 'package:sadhna_tracker/core/session/session_controller.dart';
 import 'package:sadhna_tracker/core/theme/app_theme.dart';
 import 'package:sadhna_tracker/features/counsellor/data/counsellor_repository.dart';
 import 'package:sadhna_tracker/features/counsellor/domain/counsellor_models.dart';
+import 'package:sadhna_tracker/features/notifications/presentation/spiritual_notification_settings_screen.dart';
 import 'package:sadhna_tracker/features/profile/data/mock_profile_repository.dart';
 import 'package:sadhna_tracker/features/profile/data/profile_repository.dart';
-import 'package:sadhna_tracker/features/profile/presentation/profile_screen.dart';
 import 'package:sadhna_tracker/features/users/data/user_repository.dart';
 import 'package:sadhna_tracker/features/users/domain/user_models.dart';
 import 'package:sadhna_tracker/shared/models/decision_request.dart';
@@ -182,7 +182,7 @@ void main() {
     });
   });
 
-  group('ProfileScreen Daily 9 PM reminder toggle', () {
+  group('NotificationsScreen Daily 9 PM reminder toggle', () {
     testWidgets('toggles Daily 9 PM IST Sadhana Reminder on 320 dp',
         (tester) async {
       tester.view.physicalSize = const Size(320, 800);
@@ -204,7 +204,7 @@ void main() {
           container: container,
           child: MaterialApp(
             theme: AppTheme.dark,
-            home: const Scaffold(body: ProfileScreen()),
+            home: const SpiritualNotificationSettingsScreen(),
           ),
         ),
       );

@@ -208,7 +208,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Member ID: GGD-00012'), findsOneWidget);
-        expect(find.text('Residence Status (Read-Only)'), findsOneWidget);
+        expect(find.text('Residence Status:'), findsOneWidget);
         expect(find.text('Edit Profile'), findsOneWidget);
 
         await tester.tap(find.text('Requests'));

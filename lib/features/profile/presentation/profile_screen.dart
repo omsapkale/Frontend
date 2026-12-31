@@ -294,6 +294,12 @@ class _OverviewSection extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpacing.xs),
               _ProfileInfoRow(
+                icon: Icons.home_outlined,
+                label: 'Residence Status',
+                value: profile.residenceStatus.label,
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              _ProfileInfoRow(
                 icon: Icons.event_outlined,
                 label: 'Joined',
                 value: AppDateTimeUtils.formatDateFriendly(
@@ -478,23 +484,6 @@ class _OverviewSection extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SwitchListTile.adaptive(
-                title: Text(
-                  'Daily 9 PM IST Sadhana Reminder',
-                  style: textTheme.titleSmall,
-                ),
-                subtitle: Text(
-                  'Remind me to fill my daily Sadhana card',
-                  style: textTheme.bodySmall,
-                ),
-                value: profile.dailySadhanaReminderEnabled,
-                onChanged: state.isMutating
-                    ? null
-                    : (val) => ref
-                        .read(profileControllerProvider.notifier)
-                        .updateNotificationSettings(val),
-              ),
-              Divider(height: 1, thickness: 0.6, color: colorScheme.outlineVariant),
               Padding(
                 padding: const EdgeInsets.all(AppSpacing.md),
                 child: Column(
@@ -538,38 +527,6 @@ class _OverviewSection extends ConsumerWidget {
                         ThemeMode.dark => 'Dark',
                       },
                       onSelected: themeController.setMode,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpacing.bentoGap),
-        AppBentoCard(
-          radius: AppRadius.cardSm,
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Row(
-            children: [
-              Icon(
-                Icons.lock_outline,
-                size: 18,
-                color: colorScheme.onSurfaceVariant,
-              ),
-              const SizedBox(width: AppSpacing.xs),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Residence Status (Read-Only)',
-                      style: textTheme.titleSmall,
-                    ),
-                    Text(
-                      profile.residenceStatus.label,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
                     ),
                   ],
                 ),

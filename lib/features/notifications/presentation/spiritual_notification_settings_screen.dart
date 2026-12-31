@@ -6,6 +6,7 @@ import '../../../core/constants/app_tokens.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../../profile/presentation/profile_controller.dart';
 import '../data/spiritual_notification_engine.dart';
 import '../domain/spiritual_notification_models.dart';
 
@@ -41,9 +42,12 @@ class SpiritualNotificationSettingsScreen extends ConsumerWidget {
     final colorScheme = context.colorScheme;
     final accents = context.accentColors;
 
+    final profileState = ref.watch(profileControllerProvider);
+    final profile = profileState.profile;
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Spiritual Notifications'),
+        title: const Text('Notifications'),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
@@ -52,6 +56,32 @@ class SpiritualNotificationSettingsScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              // Daily 9 PM IST Sadhana Reminder (moved from Profile → Preferences)
+              if (profile != null) ...[
+                AppBentoCard(
+                  radius: AppRadius.cardLg,
+                  child: SwitchListTile.adaptive(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      'Daily 9 PM IST Sadhana Reminder',
+                      style: textTheme.titleMedium,
+                    ),
+                    subtitle: Text(
+                      'Remind me to fill my daily Sadhana card',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    value: profile.dailySadhanaReminderEnabled,
+                    onChanged: profileState.isMutating
+                        ? null
+                        : (val) => ref
+                            .read(profileControllerProvider.notifier)
+                            .updateNotificationSettings(val),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
+              ],
               // 1. Single primary toggle
               AppBentoCard(
                 radius: AppRadius.cardLg,
@@ -101,11 +131,22 @@ class SpiritualNotificationSettingsScreen extends ConsumerWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Quiet hours', style: textTheme.bodyMedium),
-                        Text(
-                          prefs.quietHoursLabel,
-                          style: textTheme.labelLarge?.copyWith(
-                            color: accents.blue.foreground,
+                        Flexible(
+                          child: Text(
+                            'Quiet hours',
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.bodyMedium,
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.xs),
+                        Flexible(
+                          child: Text(
+                            prefs.quietHoursLabel,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.end,
+                            style: textTheme.labelLarge?.copyWith(
+                              color: accents.blue.foreground,
+                            ),
                           ),
                         ),
                       ],

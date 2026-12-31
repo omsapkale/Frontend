@@ -2,6 +2,7 @@
 
 | ID | Date | Area | Type | Contract impact | Flutter impact | Status |
 |---|---|---|---|---|---|---|
+| APP-037 | 2026-12-31 | Profile & Notifications | feat | NONE | REQUIRED | Unreleased |
 | APP-036 | 2026-12-31 | Profile | feat | NONE | REQUIRED | Unreleased |
 | APP-035 | 2026-12-31 | Preacher | feat | NONE | REQUIRED | Unreleased |
 | APP-034 | 2026-12-31 | Preacher | feat | NONE | REQUIRED | Unreleased |
@@ -32,6 +33,14 @@
 | APP-003 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
 | APP-002 | 2026-12-28 | Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-001 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
+
+### APP-037 - Move Daily 9 PM reminder to Notifications and inline Residence Status   (2026-12-31)
+- What changed: Moved the `Daily 9 PM IST Sadhana Reminder` toggle out of `Profile → Preferences` and into the `Notifications` settings screen (`SpiritualNotificationSettingsScreen`), titled cleanly as `Notifications`. Moved `Residence Status` directly into the main Profile info card alongside Mobile, Email, Centre, Sadhana Group, Counsellor, and Joined, and removed the standalone `Residence Status (Read-Only)` card.
+- Why: Keep `Profile → Overview` cleaner and group all notification settings in one place.
+- Endpoints used: Existing `PATCH /users/me/notification-settings`.
+- Screens affected: `ProfileScreen`, `SpiritualNotificationSettingsScreen`.
+- Tests added or changed: Updated `test/profile_test.dart` and `test/users_counsellor_test.dart`.
+- Files changed: `lib/features/notifications/presentation/spiritual_notification_settings_screen.dart`, `lib/features/profile/presentation/profile_screen.dart`, `test/profile_test.dart`, `test/users_counsellor_test.dart`, `docs/APP_CHANGES.md`.
 
 ### APP-036 - Clean up Profile Requests tab across all user roles   (2026-12-31)
 - What changed: Redesigned `_RequestsSection` in `ProfileScreen` into a calm, grouped layout matching `Profile → Overview` and `Preacher`: a compact `Pause Seva (On Break)` toggle card (hidden for IM), a single `New Request` card with 3 tappable rows (`Residence Status`, `Counsellor Change`, `Centre Transfer`), and a unified `Active Requests · N` list with subtle status dots and tap-to-review sheets (including Withdraw for pending requests). Removed 3 giant empty-state blocks, verbose technical paragraphs, and `[Proposed]` labels. Replaced inline `TextEditingController.dispose()` in the new Residence Status sheet with a safe `StatefulWidget`.

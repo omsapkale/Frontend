@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/config/app_env.dart';
+import '../../../core/config/feature_flags.dart';
 import '../../../core/constants/app_tokens.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/session/session_controller.dart';
@@ -23,6 +24,9 @@ import '../../centres/presentation/centre_detail_sheet.dart';
 import '../../counsellor/data/counsellor_repository.dart';
 import '../../counsellor/domain/counsellor_models.dart';
 import '../../preacher/domain/devotee_centre_role.dart';
+import '../../preacher/domain/preacher_models.dart';
+import '../../users/data/user_repository.dart';
+import '../../users/domain/user_models.dart';
 import '../data/profile_dtos.dart';
 import '../data/profile_repository.dart';
 import '../domain/profile_models.dart';
@@ -704,293 +708,856 @@ class _OverviewSection extends ConsumerWidget {
 }
 
 // =============================================================================
-// 2. COUNSELLOR CHANGE & CENTRE TRANSFER REQUESTS
+// 2. CLEAN SELF-SERVICE REQUESTS (ALL ROLES)
 // =============================================================================
 
-class _RequestsSection extends ConsumerWidget {
+String _shortReqDate(DateTime utc) {
+  final ist = AppDateTimeUtils.toIstWallClock(utc);
+  return AppDateTimeUtils.formatDateFriendly(
+    DateTime(ist.year, ist.month, ist.day),
+  ).replaceAll(RegExp(r'\s\d{4}$'), '');
+}
+
+class _RequestsSection extends ConsumerStatefulWidget {
   const _RequestsSection({required this.state});
 
   final ProfileState state;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final profile = state.profile!;
+  ConsumerState<_RequestsSection> createState() => _RequestsSectionState();
+}
+
+class _RequestsSectionState extends ConsumerState<_RequestsSection> {
+  List<ResidenceStatusChangeItem> _residenceRequests =
+      const <ResidenceStatusChangeItem>[];
+  bool _onBreak = false;
+  bool _mutatingLocal = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _onBreak = ref.read(currentUserProvider)?.onBreak ?? false;
+    Future<void>.microtask(_loadResidenceRequests);
+  }
+
+  Future<void> _loadResidenceRequests() async {
+    if (!FeatureFlags.residenceStatusRequests) return;
+    final res = await ref
+        .read(userRepositoryProvider)
+        .fetchMyResidenceStatusRequests();
+    if (!mounted) return;
+    if (res is UserSuccess<List<ResidenceStatusChangeItem>>) {
+      setState(() => _residenceRequests = res.value);
+    }
+  }
+
+  Future<void> _toggleBreak(bool nextValue) async {
+    if (_mutatingLocal) return;
+    setState(() => _mutatingLocal = true);
+    final res = await ref
+        .read(userRepositoryProvider)
+        .toggleOnBreak(onBreak: nextValue);
+    if (!mounted) return;
+    setState(() => _mutatingLocal = false);
+    switch (res) {
+      case UserSuccess(:final value):
+        setState(() => _onBreak = value.onBreak);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              value.onBreak
+                  ? 'On Break enabled for Seva. Sadhana continues normally.'
+                  : 'On Break turned off. You are active for Seva again.',
+            ),
+          ),
+        );
+      case UserError(:final failure):
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(failure.message)),
+        );
+    }
+  }
+
+  Future<void> _openCreateResidenceSheet() async {
+    final profile = widget.state.profile!;
+    var selected = profile.residenceStatus == ResidenceStatus.activeResident
+        ? ResidenceStatus.nonResident
+        : ResidenceStatus.activeResident;
+
+    final created = await showModalBottomSheet<(ResidenceStatus, String?)>(
+      context: context,
+      useSafeArea: true,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _CreateResidenceRequestSheet(initialStatus: selected),
+    );
+    if (created == null || !mounted) return;
+
+    setState(() => _mutatingLocal = true);
+    final res = await ref
+        .read(userRepositoryProvider)
+        .createResidenceStatusRequest(
+          requestedStatus: created.$1,
+          reason: created.$2,
+        );
+    if (!mounted) return;
+    setState(() => _mutatingLocal = false);
+    switch (res) {
+      case UserSuccess():
+        await _loadResidenceRequests();
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Residence status request sent to your current counsellor.',
+            ),
+          ),
+        );
+      case UserError(:final failure):
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(failure.message)),
+        );
+    }
+  }
+
+  Future<void> _showActiveRequestDetail({
+    required String title,
+    required String subtitle,
+    required String statusLabel,
+    required Color statusColor,
+    required DateTime submittedAt,
+    String? reason,
+    String? decisionNote,
+    VoidCallback? onWithdraw,
+  }) async {
     final textTheme = context.textTheme;
     final colorScheme = context.colorScheme;
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetCtx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            0,
+            AppSpacing.md,
+            AppSpacing.md,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                title,
+                style: textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                statusLabel,
+                style: textTheme.bodySmall?.copyWith(
+                  color: statusColor,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              _RequestDetailLine(label: 'Details', value: subtitle),
+              _RequestDetailLine(
+                label: 'Submitted',
+                value: AppDateTimeUtils.formatDateTimeIst(submittedAt),
+              ),
+              if (reason != null && reason.isNotEmpty)
+                _RequestDetailLine(label: 'Reason', value: reason),
+              if (decisionNote != null && decisionNote.isNotEmpty)
+                _RequestDetailLine(
+                  label: 'Decision',
+                  value: decisionNote,
+                  valueColor: colorScheme.error,
+                ),
+              if (onWithdraw != null) ...[
+                const SizedBox(height: AppSpacing.md),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: colorScheme.error,
+                    side: BorderSide(color: colorScheme.error),
+                    minimumSize: const Size.fromHeight(46),
+                  ),
+                  icon: const Icon(Icons.delete_outline, size: 18),
+                  label: const Text('Withdraw Request'),
+                  onPressed: () {
+                    Navigator.of(sheetCtx).pop();
+                    onWithdraw();
+                  },
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _withdrawResidence(ResidenceStatusChangeItem req) async {
+    final confirmed = await showAppConfirmationDialog(
+      context: context,
+      title: 'Withdraw Request?',
+      message:
+          'Withdraw your pending request to switch to ${req.requestedStatus.label}?',
+      confirmLabel: 'Withdraw',
+      isDestructive: true,
+    );
+    if (!confirmed || !mounted) return;
+    setState(() => _mutatingLocal = true);
+    final res = await ref
+        .read(userRepositoryProvider)
+        .withdrawResidenceStatusRequest(req.id);
+    if (!mounted) return;
+    setState(() => _mutatingLocal = false);
+    if (res is UserSuccess<void>) {
+      await _loadResidenceRequests();
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          switch (res) {
+            UserSuccess() => 'Residence status request withdrawn.',
+            UserError(:final failure) => failure.message,
+          },
+        ),
+      ),
+    );
+  }
+
+  Future<void> _withdrawCounsellor(CounsellorChangeRequest req) async {
+    final confirmed = await showAppConfirmationDialog(
+      context: context,
+      title: 'Withdraw Request?',
+      message: 'Withdraw this pending counsellor-change request?',
+      confirmLabel: 'Withdraw',
+      isDestructive: true,
+    );
+    if (!confirmed || !mounted) return;
+    final res = await ref
+        .read(counsellorRepositoryProvider)
+        .withdrawChangeRequest(req.id);
+    if (!mounted) return;
+    if (res is CounsellorSuccess<void>) {
+      await ref.read(profileControllerProvider.notifier).refresh();
+    }
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          switch (res) {
+            CounsellorSuccess() => 'Counsellor-change request withdrawn.',
+            CounsellorError(:final failure) => failure.message,
+          },
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = widget.state;
+    final profile = state.profile!;
+    final isIm = ref.watch(currentUserProvider)?.isIm ?? false;
+    final busy = state.isMutating || _mutatingLocal;
+    final textTheme = context.textTheme;
+    final colorScheme = context.colorScheme;
+    final semantic = context.semanticColors;
+
+    final activeRows = <Widget>[];
+
+    // Residence Status Requests
+    for (final req in _residenceRequests) {
+      final isPending = req.status == 'PENDING';
+      final color = isPending
+          ? semantic.warning
+          : req.status == 'APPROVED'
+              ? semantic.success
+              : colorScheme.error;
+      final label = isPending
+          ? 'Pending'
+          : req.status == 'APPROVED'
+              ? 'Approved'
+              : req.status == 'REJECTED'
+                  ? 'Rejected'
+                  : req.status;
+      activeRows.add(
+        _ActiveRequestRow(
+          icon: Icons.home_outlined,
+          title: 'Residence Status',
+          subtitle:
+              '${req.requestedStatus.label} · ${_shortReqDate(req.createdAt)}',
+          statusLabel: label,
+          statusColor: color,
+          onTap: () => _showActiveRequestDetail(
+            title: 'Residence Status',
+            subtitle: req.requestedStatus.label,
+            statusLabel: label,
+            statusColor: color,
+            submittedAt: req.createdAt,
+            reason: req.reason,
+            decisionNote: req.decisionReason,
+            onWithdraw: isPending ? () => _withdrawResidence(req) : null,
+          ),
+        ),
+      );
+    }
+
+    // Counsellor Change Requests
+    for (final req in state.counsellorRequests) {
+      final targetName = req.requestedCounsellorName ??
+          state.counsellorNameById(req.requestedCounsellorId);
+      final (label, color) = switch (req.status) {
+        CounsellorChangeStatus.pending => ('Pending', semantic.warning),
+        CounsellorChangeStatus.approved => ('Approved', semantic.success),
+        CounsellorChangeStatus.rejected => ('Rejected', colorScheme.error),
+        CounsellorChangeStatus.withdrawn =>
+          ('Withdrawn', colorScheme.onSurfaceVariant),
+      };
+      activeRows.add(
+        _ActiveRequestRow(
+          icon: Icons.supervisor_account_outlined,
+          title: 'Counsellor Change',
+          subtitle: '$targetName · ${_shortReqDate(req.createdAt)}',
+          statusLabel: label,
+          statusColor: color,
+          onTap: () => _showActiveRequestDetail(
+            title: 'Counsellor Change',
+            subtitle: targetName,
+            statusLabel: label,
+            statusColor: color,
+            submittedAt: req.createdAt,
+            reason: req.reason,
+            decisionNote: req.decisionReason,
+            onWithdraw: req.status == CounsellorChangeStatus.pending
+                ? () => _withdrawCounsellor(req)
+                : null,
+          ),
+        ),
+      );
+    }
+
+    // Centre Transfer Requests
+    for (final req in state.transferRequests) {
+      final route =
+          '${state.centreNameById(req.sourceCentreId)} → ${state.centreNameById(req.destinationCentreId)}';
+      final (label, color) = switch (req.status) {
+        CentreTransferStatus.pendingCurrentCounsellor ||
+        CentreTransferStatus.pendingDestinationPreacher =>
+          ('Pending', semantic.warning),
+        CentreTransferStatus.approved => ('Approved', semantic.success),
+        CentreTransferStatus.rejected => ('Rejected', colorScheme.error),
+      };
+      activeRows.add(
+        _ActiveRequestRow(
+          icon: Icons.swap_horiz_rounded,
+          title: 'Centre Transfer',
+          subtitle: '$route · ${_shortReqDate(req.createdAt)}',
+          statusLabel: label,
+          statusColor: color,
+          onTap: () => _showActiveRequestDetail(
+            title: 'Centre Transfer',
+            subtitle: route,
+            statusLabel: req.status.label,
+            statusColor: color,
+            submittedAt: req.createdAt,
+            reason: req.reason,
+          ),
+        ),
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const DevoteeRequestsCard(),
-        // Counsellor Change
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.xs,
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text('Counsellor Change', style: textTheme.titleMedium),
-            AppPrimaryButton(
-              label: 'Request Change',
-              icon: Icons.supervisor_account_outlined,
-              expand: false,
-              onPressed: state.isMutating
-                  ? null
-                  : () => _showCounsellorChangeSheet(
-                        context: context,
-                        currentCounsellorId: profile.counsellor?.id,
-                        counsellors: state.counsellors,
-                      ),
+        // Card 1: Compact Pause Seva (On Break) toggle
+        if (FeatureFlags.userOnBreak && !isIm) ...[
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: colorScheme.surface,
+              borderRadius: BorderRadius.circular(AppRadius.card),
+              border: Border.all(
+                color: colorScheme.outlineVariant,
+                width: 0.7,
+              ),
             ),
-          ],
-        ),
-        const SizedBox(height: AppSpacing.xxs),
-        Text(
-          'You may choose any registered preacher (including another centre). '
-          'Only your current counsellor can approve or reject. Your centre and '
-          'Member ID remain unchanged.',
-          style: textTheme.bodySmall?.copyWith(
-            color: colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        if (state.counsellorRequests.isEmpty)
-          const AppEmptyState(
-            icon: Icons.supervisor_account_outlined,
-            title: 'No counsellor-change requests',
-            message: 'Your submitted counsellor-change requests will appear here.',
-          )
-        else
-          ListView.separated(
-            shrinkWrap: true,
-      padding: EdgeInsets.zero,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: state.counsellorRequests.length,
-            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),
-            itemBuilder: (context, index) {
-              final req = state.counsellorRequests[index];
-              final (tone, icon) = switch (req.status) {
-                CounsellorChangeStatus.pending => (
-                    AppStatusTone.warning,
-                    Icons.hourglass_top_outlined,
+            child: Row(
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: colorScheme.surfaceContainerHigh,
+                    shape: BoxShape.circle,
                   ),
-                CounsellorChangeStatus.approved => (
-                    AppStatusTone.success,
-                    Icons.check_circle_outline,
+                  child: Icon(
+                    Icons.pause_rounded,
+                    size: 20,
+                    color: colorScheme.onSurface,
                   ),
-                CounsellorChangeStatus.rejected => (
-                    AppStatusTone.error,
-                    Icons.cancel_outlined,
-                  ),
-                CounsellorChangeStatus.withdrawn => (
-                    AppStatusTone.neutral,
-                    Icons.remove_circle_outline,
-                  ),
-              };
-              return AppBentoCard(
-                radius: AppRadius.cardSm,
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: AppSpacing.xs,
-                      runSpacing: AppSpacing.xs,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          req.requestedCounsellorName ??
-                              state.counsellorNameById(
-                                req.requestedCounsellorId,
-                              ),
-                          style: textTheme.titleSmall,
-                        ),
-                        AppStatusChip(
-                          label: req.status.label,
-                          tone: tone,
-                          icon: icon,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.xxs),
-                    Text(
-                      'Submitted: ${AppDateTimeUtils.formatDateTimeIst(req.createdAt)}',
-                      style: textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    if (req.reason != null && req.reason!.isNotEmpty) ...[
-                      const SizedBox(height: AppSpacing.xs),
-                      Text('Reason: ${req.reason}', style: textTheme.bodyMedium),
-                    ],
-                    if (req.decisionReason != null &&
-                        req.decisionReason!.isNotEmpty) ...[
-                      const SizedBox(height: AppSpacing.xs),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                       Text(
-                        'Decision note: ${req.decisionReason}',
-                        style: textTheme.bodyMedium?.copyWith(
-                          color: colorScheme.error,
+                        'Pause Seva (On Break)',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      Text(
+                        'Sadhana continues normally',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ],
-                    if (req.status == CounsellorChangeStatus.pending) ...[
-                      const SizedBox(height: AppSpacing.xs),
-                      TextButton.icon(
-                        onPressed: state.isMutating
-                            ? null
-                            : () async {
-                                final confirmed =
-                                    await showAppConfirmationDialog(
-                                  context: context,
-                                  title: 'Withdraw Request?',
-                                  message:
-                                      'Withdraw this pending counsellor-change request?',
-                                  confirmLabel: 'Withdraw',
-                                  isDestructive: true,
-                                );
-                                if (!confirmed || !context.mounted) return;
-                                final res = await ref
-                                    .read(counsellorRepositoryProvider)
-                                    .withdrawChangeRequest(req.id);
-                                if (!context.mounted) return;
-                                if (res is CounsellorSuccess<void>) {
-                                  await ref
-                                      .read(profileControllerProvider.notifier)
-                                      .refresh();
-                                }
-                                if (!context.mounted) return;
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      switch (res) {
-                                        CounsellorSuccess() =>
-                                          'Counsellor-change request withdrawn.',
-                                        CounsellorError(:final failure) =>
-                                          failure.message,
-                                      },
-                                    ),
-                                  ),
-                                );
-                              },
-                        icon: Icon(
-                          Icons.delete_outline,
-                          size: 18,
-                          color: colorScheme.error,
-                        ),
-                        label: Text(
-                          'Withdraw Request',
-                          style: TextStyle(color: colorScheme.error),
-                        ),
-                      ),
-                    ],
-                  ],
+                  ),
                 ),
-              );
-            },
+                Switch.adaptive(
+                  value: _onBreak,
+                  onChanged: busy ? null : _toggleBreak,
+                ),
+              ],
+            ),
           ),
-        const SizedBox(height: AppSpacing.lg),
+          const SizedBox(height: AppSpacing.md),
+        ],
 
-        // Centre Transfer [Proposed]
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.xs,
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
+        // Card 2: Grouped New Request actions
+        Padding(
+          padding: const EdgeInsets.only(left: 2, bottom: 8),
+          child: Text(
+            'New Request',
+            style: textTheme.labelLarge?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        Container(
+          decoration: BoxDecoration(
+            color: colorScheme.surface,
+            borderRadius: BorderRadius.circular(AppRadius.card),
+            border: Border.all(
+              color: colorScheme.outlineVariant,
+              width: 0.7,
+            ),
+          ),
+          child: Column(
+            children: [
+              if (FeatureFlags.residenceStatusRequests) ...[
+                _NewRequestRow(
+                  icon: Icons.home_outlined,
+                  title: 'Residence Status',
+                  subtitle: profile.residenceStatus.label,
+                  onTap: busy ? null : _openCreateResidenceSheet,
+                ),
+                Divider(
+                  height: 1,
+                  thickness: 0.6,
+                  indent: 64,
+                  color: colorScheme.outlineVariant,
+                ),
+              ],
+              _NewRequestRow(
+                icon: Icons.supervisor_account_outlined,
+                title: 'Counsellor Change',
+                subtitle: profile.counsellor?.name ?? 'Unassigned',
+                onTap: busy
+                    ? null
+                    : () => _showCounsellorChangeSheet(
+                          context: context,
+                          currentCounsellorId: profile.counsellor?.id,
+                          counsellors: state.counsellors,
+                        ),
+              ),
+              Divider(
+                height: 1,
+                thickness: 0.6,
+                indent: 64,
+                color: colorScheme.outlineVariant,
+              ),
+              _NewRequestRow(
+                icon: Icons.swap_horiz_rounded,
+                title: 'Centre Transfer',
+                subtitle: profile.centre?.name ?? 'Current centre',
+                onTap: busy
+                    ? null
+                    : () => _showCentreTransferSheet(
+                          context: context,
+                          currentCentreId: profile.centre?.id,
+                          centres: state.centres,
+                        ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+
+        // Card 3: Compact Active Requests list (zero giant empty states)
+        Padding(
+          padding: const EdgeInsets.only(left: 2, bottom: 8),
+          child: Text(
+            'Active Requests · ${activeRows.length}',
+            style: textTheme.labelLarge?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        if (activeRows.isEmpty)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+            decoration: BoxDecoration(
+              color: colorScheme.surface,
+              borderRadius: BorderRadius.circular(AppRadius.card),
+              border: Border.all(
+                color: colorScheme.outlineVariant,
+                width: 0.7,
+              ),
+            ),
+            child: Text(
+              'No active requests',
+              textAlign: TextAlign.center,
+              style: textTheme.bodySmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+          )
+        else
+          Container(
+            decoration: BoxDecoration(
+              color: colorScheme.surface,
+              borderRadius: BorderRadius.circular(AppRadius.card),
+              border: Border.all(
+                color: colorScheme.outlineVariant,
+                width: 0.7,
+              ),
+            ),
+            child: Column(
+              children: [
+                for (var i = 0; i < activeRows.length; i++) ...[
+                  if (i > 0)
+                    Divider(
+                      height: 1,
+                      thickness: 0.6,
+                      indent: 64,
+                      color: colorScheme.outlineVariant,
+                    ),
+                  activeRows[i],
+                ],
+              ],
+            ),
+          ),
+        const SizedBox(height: AppSpacing.xl),
+      ],
+    );
+  }
+}
+
+class _NewRequestRow extends StatelessWidget {
+  const _NewRequestRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final textTheme = context.textTheme;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        child: Row(
           children: [
-            Text('Centre Transfer [Proposed]', style: textTheme.titleMedium),
-            AppSecondaryButton(
-              label: 'Request Transfer',
-              icon: Icons.transfer_within_a_station_outlined,
-              expand: false,
-              onPressed: state.isMutating
-                  ? null
-                  : () => _showCentreTransferSheet(
-                        context: context,
-                        currentCentreId: profile.centre?.id,
-                        centres: state.centres,
-                      ),
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: colorScheme.surfaceContainerHigh,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 19, color: colorScheme.onSurface),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 1),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 20,
+              color: colorScheme.onSurfaceVariant,
             ),
           ],
         ),
-        const SizedBox(height: AppSpacing.xxs),
-        Text(
-          'Marked x-proposed in openapi.yaml (v0.2.0). Requires two mandatory '
-          'approvals: your current counsellor and a designated preacher of the '
-          'destination centre. A new Member ID is issued while keeping your old '
-          'ID and all historical records.',
-          style: textTheme.bodySmall?.copyWith(
-            color: colorScheme.onSurfaceVariant,
+      ),
+    );
+  }
+}
+
+class _ActiveRequestRow extends StatelessWidget {
+  const _ActiveRequestRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.statusLabel,
+    required this.statusColor,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String statusLabel;
+  final Color statusColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final textTheme = context.textTheme;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        child: Row(
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: statusColor.withValues(alpha: 0.14),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 19, color: statusColor),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 1),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(
+                color: statusColor,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 5),
+            Text(
+              statusLabel,
+              style: textTheme.labelSmall?.copyWith(
+                color: statusColor,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(width: 2),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 18,
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RequestDetailLine extends StatelessWidget {
+  const _RequestDetailLine({
+    required this.label,
+    required this.value,
+    this.valueColor,
+  });
+
+  final String label;
+  final String value;
+  final Color? valueColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: context.textTheme.bodyMedium?.copyWith(
+              color: context.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: context.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: valueColor,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CreateResidenceRequestSheet extends StatefulWidget {
+  const _CreateResidenceRequestSheet({required this.initialStatus});
+
+  final ResidenceStatus initialStatus;
+
+  @override
+  State<_CreateResidenceRequestSheet> createState() =>
+      _CreateResidenceRequestSheetState();
+}
+
+class _CreateResidenceRequestSheetState
+    extends State<_CreateResidenceRequestSheet> {
+  late ResidenceStatus _selected;
+  final TextEditingController _reasonController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _selected = widget.initialStatus;
+  }
+
+  @override
+  void dispose() {
+    _reasonController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          0,
+          AppSpacing.md,
+          AppSpacing.md + bottomInset,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Residence Status Request',
+                style: context.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Sent to your current counsellor for approval.',
+                style: context.textTheme.bodySmall?.copyWith(
+                  color: context.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Wrap(
+                spacing: AppSpacing.xs,
+                runSpacing: AppSpacing.xs,
+                children: [
+                  for (final status in ResidenceStatus.values)
+                    ChoiceChip(
+                      label: Text(status.label),
+                      selected: _selected == status,
+                      onSelected: (_) => setState(() => _selected = status),
+                    ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.md),
+              AppTextField(
+                label: 'Reason (Optional)',
+                controller: _reasonController,
+                maxLength: 500,
+                maxLines: 3,
+                minLines: 2,
+                hintText: 'Why are you requesting this change?',
+              ),
+              const SizedBox(height: AppSpacing.md),
+              AppPrimaryButton(
+                label: 'Submit Request',
+                onPressed: () => Navigator.of(context).pop(
+                  (_selected, _reasonController.text.trim()),
+                ),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: AppSpacing.sm),
-        if (state.transferRequests.isEmpty)
-          const AppEmptyState(
-            icon: Icons.location_city_outlined,
-            title: 'No centre transfer requests',
-            message: 'Submitted transfer requests will track both approvals here.',
-          )
-        else
-          ListView.separated(
-            shrinkWrap: true,
-      padding: EdgeInsets.zero,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: state.transferRequests.length,
-            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),
-            itemBuilder: (context, index) {
-              final req = state.transferRequests[index];
-              final (tone, icon) = switch (req.status) {
-                CentreTransferStatus.pendingCurrentCounsellor ||
-                CentreTransferStatus.pendingDestinationPreacher =>
-                  (AppStatusTone.warning, Icons.hourglass_top_outlined),
-                CentreTransferStatus.approved => (
-                    AppStatusTone.success,
-                    Icons.check_circle_outline,
-                  ),
-                CentreTransferStatus.rejected => (
-                    AppStatusTone.error,
-                    Icons.cancel_outlined,
-                  ),
-              };
-              return AppBentoCard(
-                radius: AppRadius.cardSm,
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: AppSpacing.xs,
-                      runSpacing: AppSpacing.xs,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          '${state.centreNameById(req.sourceCentreId)} → '
-                          '${state.centreNameById(req.destinationCentreId)}',
-                          style: textTheme.titleSmall,
-                        ),
-                        AppStatusChip(
-                          label: req.status.label,
-                          tone: tone,
-                          icon: icon,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.xxs),
-                    Text(
-                      'Submitted: ${AppDateTimeUtils.formatDateTimeIst(req.createdAt)}',
-                      style: textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    if (req.reason != null && req.reason!.isNotEmpty) ...[
-                      const SizedBox(height: AppSpacing.xs),
-                      Text('Reason: ${req.reason}', style: textTheme.bodyMedium),
-                    ],
-                  ],
-                ),
-              );
-            },
-          ),
-      ],
+      ),
     );
   }
 }

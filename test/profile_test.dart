@@ -213,8 +213,10 @@ void main() {
 
         await tester.tap(find.text('Requests'));
         await tester.pumpAndSettle();
+        expect(find.text('New Request'), findsOneWidget);
+        expect(find.text('Residence Status'), findsOneWidget);
         expect(find.text('Counsellor Change'), findsOneWidget);
-        expect(find.text('Centre Transfer [Proposed]'), findsOneWidget);
+        expect(find.text('Centre Transfer'), findsOneWidget);
 
         await tester.tap(find.text('History'));
         await tester.pumpAndSettle();

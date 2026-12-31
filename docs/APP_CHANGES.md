@@ -2,6 +2,7 @@
 
 | ID | Date | Area | Type | Contract impact | Flutter impact | Status |
 |---|---|---|---|---|---|---|
+| APP-036 | 2026-12-31 | Profile | feat | NONE | REQUIRED | Unreleased |
 | APP-035 | 2026-12-31 | Preacher | feat | NONE | REQUIRED | Unreleased |
 | APP-034 | 2026-12-31 | Preacher | feat | NONE | REQUIRED | Unreleased |
 | APP-033 | 2026-12-31 | Preacher & Profile | feat | NONE | REQUIRED | Unreleased |
@@ -31,6 +32,14 @@
 | APP-003 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
 | APP-002 | 2026-12-28 | Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-001 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
+
+### APP-036 - Clean up Profile Requests tab across all user roles   (2026-12-31)
+- What changed: Redesigned `_RequestsSection` in `ProfileScreen` into a calm, grouped layout matching `Profile → Overview` and `Preacher`: a compact `Pause Seva (On Break)` toggle card (hidden for IM), a single `New Request` card with 3 tappable rows (`Residence Status`, `Counsellor Change`, `Centre Transfer`), and a unified `Active Requests · N` list with subtle status dots and tap-to-review sheets (including Withdraw for pending requests). Removed 3 giant empty-state blocks, verbose technical paragraphs, and `[Proposed]` labels. Replaced inline `TextEditingController.dispose()` in the new Residence Status sheet with a safe `StatefulWidget`.
+- Why: Make `Profile → Requests` uncluttered, consistent, and easy to understand for every user role.
+- Endpoints used: None (reuses existing On Break, Residence Status, Counsellor Change, and Centre Transfer endpoints).
+- Screens affected: `ProfileScreen` (`Requests` tab).
+- Tests added or changed: Updated `test/profile_test.dart` to verify `New Request` grouped rows cleanly at `320 dp @ 2.0x`.
+- Files changed: `lib/features/profile/presentation/profile_screen.dart`, `test/profile_test.dart`, `docs/APP_CHANGES.md`.
 
 ### APP-035 - Clean up Preacher Approvals and Requests into inbox rows   (2026-12-31)
 - What changed: Redesigned `_RegistrationsSection`, `_RequestsSection`, and `CentreTransferPendingSection` into compact hairline-separated inbox rows matching the `Devotees` tab. Removed verbose technical explanations (`FeatureFlags.preacherOnboarding`, `[Proposed]` badges, raw `c-ggd -> c-nyc` IDs) and repeated chunky Approve/Reject buttons. Tapping any row now opens a clean Review bottom sheet showing full details plus Approve and Reject actions (still requiring a mandatory reason on Reject).

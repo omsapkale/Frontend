@@ -67,6 +67,11 @@ class MonitoredDevoteeItem {
     required this.residenceStatus,
     required this.accountStatus,
     required this.relationship,
+    this.profilePhotoUrl,
+    this.mobileNumber,
+    this.email,
+    this.counsellorName,
+    this.joinedAt,
   });
 
   final String id;
@@ -77,6 +82,11 @@ class MonitoredDevoteeItem {
   final ResidenceStatus residenceStatus;
   final AccountStatus accountStatus;
   final DevoteeRelationship relationship;
+  final String? profilePhotoUrl;
+  final String? mobileNumber;
+  final String? email;
+  final String? counsellorName;
+  final DateTime? joinedAt;
 
   bool get isCounselee =>
       relationship == DevoteeRelationship.counselee ||
@@ -101,6 +111,11 @@ class MonitoredDevoteeItem {
       residenceStatus: residenceStatus ?? this.residenceStatus,
       accountStatus: accountStatus ?? this.accountStatus,
       relationship: relationship,
+      profilePhotoUrl: profilePhotoUrl,
+      mobileNumber: mobileNumber,
+      email: email,
+      counsellorName: counsellorName,
+      joinedAt: joinedAt,
     );
   }
 }

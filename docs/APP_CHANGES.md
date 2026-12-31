@@ -2,6 +2,7 @@
 
 | ID | Date | Area | Type | Contract impact | Flutter impact | Status |
 |---|---|---|---|---|---|---|
+| APP-033 | 2026-12-31 | Preacher & Profile | feat | NONE | REQUIRED | Unreleased |
 | APP-032 | 2026-12-31 | Theme & Artwork | feat | NONE | REQUIRED | Unreleased |
 | APP-031 | 2026-12-31 | Theme & Artwork | feat | NONE | REQUIRED | Unreleased |
 | APP-030 | 2026-12-31 | IM & Seva | feat | NONE | REQUIRED | Unreleased |
@@ -28,6 +29,14 @@
 | APP-003 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
 | APP-002 | 2026-12-28 | Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-001 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
+
+### APP-033 - Redesign Preacher devotee profile and add Role Appointment   (2026-12-31)
+- What changed: Redesigned `PreacherDevoteeProfileScreen` Profile tab into a clean, professional grouped layout (matching `ProfileScreen`): circular avatar + identity header, structured `Devotee Details` card (`Member ID`, `Mobile`, `Email`, `Centre`, `Sadhana Group`, `Relationship`, `Residence`, `Account Status`, `Appointed Role`, `Counsellor`, `Joined`), and grouped `Preacher Controls` rows (no noisy capsule wall or chunky stacked buttons). Added `DevoteeCentreRole` (`IM`, `OC (Overall Coordinator)`, `Morning Program Incharge`, `Kitchen Incharge`) and shared `devoteeCentreRolesProvider`. Added **`Role Appointment`** under `Preacher Controls` opening a multi-select sheet for those 4 roles. Updated `ProfileScreen → Account → Role` to reflect any appointed role(s) (opening `ImRoleScreen` for IM, or an `Appointed Roles` sheet noting upcoming dashboards for future roles). Added optional nullable fields (`profilePhotoUrl`, `mobileNumber`, `email`, `counsellorName`, `joinedAt`) to `MonitoredDevoteeItem` with fake dev mock values.
+- Why: Make devotee profiles clean and professional for preachers and prepare the shared role appointment UI for OC, Morning Program Incharge, and Kitchen Incharge ahead of backend contract support.
+- Endpoints used: Existing preacher actions (`promote`, `residence`, `suspend`/`reactivate`). Note: role appointment for OC / Morning Program Incharge / Kitchen Incharge is client-side state until backend endpoints are added.
+- Screens affected: `PreacherDevoteeProfileScreen`, `ProfileScreen`.
+- Tests added or changed: Verified `test/preacher_test.dart`, `test/profile_test.dart`, and `test/widget_test.dart`.
+- Files changed: `lib/features/preacher/domain/devotee_centre_role.dart`, `lib/features/preacher/domain/preacher_models.dart`, `lib/features/preacher/data/mock_preacher_repository.dart`, `lib/features/preacher/presentation/preacher_devotee_profile_screen.dart`, `lib/features/profile/presentation/profile_screen.dart`, `docs/APP_CHANGES.md`.
 
 ### APP-032 - Add full-bleed devotional header to Preacher screen   (2026-12-31)
 - What changed: Added `SpiritualArtworkSlot.preacherHeader` (`assets/images/spiritual_preacher_header.jpg` — Nārada Muni blessing young Dhruva Mahārāja) and added `AppRoutes.branchPreacher` to `hasFullBleedHero` in `AdaptiveAppShell` so the artwork flows edge-to-edge behind the status bar, `"Preacher"` title, `?`, bell, and avatar icons. Framed at `height: 275`, `Alignment(0.05, 0.05)`, and `topScrim: true` to match **Seva** and **Ranks** cleanly without cropping either character.

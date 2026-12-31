@@ -22,6 +22,7 @@ import '../../auth/data/auth_repository.dart';
 import '../../centres/presentation/centre_detail_sheet.dart';
 import '../../counsellor/data/counsellor_repository.dart';
 import '../../counsellor/domain/counsellor_models.dart';
+import '../../preacher/domain/devotee_centre_role.dart';
 import '../data/profile_dtos.dart';
 import '../data/profile_repository.dart';
 import '../domain/profile_models.dart';
@@ -355,15 +356,102 @@ class _OverviewSection extends ConsumerWidget {
                 label: 'Notifications',
                 onTap: () => context.push(AppRoutes.spiritualNotificationSettingsPath),
               ),
-              if (profile.isIm) ...[
-                Divider(height: 1, thickness: 0.6, color: colorScheme.outlineVariant),
-                _SettingsNavRow(
-                  icon: Icons.assignment_ind_outlined,
-                  label: 'Role',
-                  trailingText: 'IM Appointment',
-                  onTap: () => context.push(AppRoutes.imRolePath),
-                ),
-              ],
+              Consumer(
+                builder: (context, ref, _) {
+                  final extraRoles =
+                      ref.watch(devoteeCentreRolesProvider)[profile.id] ??
+                          const <DevoteeCentreRole>{};
+                  final allRoles = <DevoteeCentreRole>{
+                    if (profile.isIm) DevoteeCentreRole.im,
+                    ...extraRoles,
+                  };
+                  if (allRoles.isEmpty) return const SizedBox.shrink();
+
+                  final hasIm = allRoles.contains(DevoteeCentreRole.im);
+                  final trailing = allRoles.length == 1 && hasIm
+                      ? 'IM Appointment'
+                      : allRoles.map((r) => r.shortLabel).join(' · ');
+
+                  return Column(
+                    children: [
+                      Divider(
+                        height: 1,
+                        thickness: 0.6,
+                        color: colorScheme.outlineVariant,
+                      ),
+                      _SettingsNavRow(
+                        icon: Icons.assignment_ind_outlined,
+                        label: 'Role',
+                        trailingText: trailing,
+                        onTap: () {
+                          if (hasIm && allRoles.length == 1) {
+                            context.push(AppRoutes.imRolePath);
+                            return;
+                          }
+                          showModalBottomSheet<void>(
+                            context: context,
+                            showDragHandle: true,
+                            builder: (sheetCtx) => SafeArea(
+                              child: Padding(
+                                padding: const EdgeInsets.fromLTRB(
+                                  AppSpacing.md,
+                                  0,
+                                  AppSpacing.md,
+                                  AppSpacing.md,
+                                ),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Text(
+                                      'Appointed Roles',
+                                      style: sheetCtx.textTheme.titleLarge
+                                          ?.copyWith(
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    const SizedBox(height: AppSpacing.xs),
+                                    for (final role in allRoles)
+                                      ListTile(
+                                        contentPadding: EdgeInsets.zero,
+                                        leading: Icon(
+                                          role.isLive
+                                              ? Icons.verified_user_outlined
+                                              : Icons.assignment_ind_outlined,
+                                          color: sheetCtx.colorScheme.primary,
+                                        ),
+                                        title: Text(role.label),
+                                        subtitle: Text(
+                                          role.isLive
+                                              ? role.description
+                                              : '${role.description} Dedicated dashboard coming soon.',
+                                        ),
+                                        trailing: role.isLive
+                                            ? const Icon(
+                                                Icons.chevron_right_rounded,
+                                              )
+                                            : null,
+                                        onTap: role == DevoteeCentreRole.im
+                                            ? () {
+                                                Navigator.of(sheetCtx).pop();
+                                                context.push(
+                                                  AppRoutes.imRolePath,
+                                                );
+                                              }
+                                            : null,
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  );
+                },
+              ),
             ],
           ),
         ),

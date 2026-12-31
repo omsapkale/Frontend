@@ -103,7 +103,7 @@ class MockPreacherRepository implements PreacherRepository {
       ),
     ]);
 
-    _devotees.addAll(const <MonitoredDevoteeItem>[
+    _devotees.addAll(<MonitoredDevoteeItem>[
       MonitoredDevoteeItem(
         id: 'u-shared-1',
         uniqueId: 'GGD-00012',
@@ -113,6 +113,10 @@ class MockPreacherRepository implements PreacherRepository {
         residenceStatus: ResidenceStatus.activeResident,
         accountStatus: AccountStatus.active,
         relationship: DevoteeRelationship.both,
+        mobileNumber: '+91 90000 00012',
+        email: 'arjuna.devotee@example.com',
+        counsellorName: 'HG Madhava Pr',
+        joinedAt: DateTime.utc(2026, 2, 14),
       ),
       MonitoredDevoteeItem(
         id: 'u-shared-2',
@@ -123,6 +127,10 @@ class MockPreacherRepository implements PreacherRepository {
         residenceStatus: ResidenceStatus.activeResident,
         accountStatus: AccountStatus.active,
         relationship: DevoteeRelationship.both,
+        mobileNumber: '+91 90000 00018',
+        email: 'dhruv.devotee@example.com',
+        counsellorName: 'HG Madhava Pr',
+        joinedAt: DateTime.utc(2026, 4, 3),
       ),
       MonitoredDevoteeItem(
         id: 'u-ext-1',
@@ -133,6 +141,10 @@ class MockPreacherRepository implements PreacherRepository {
         residenceStatus: ResidenceStatus.nonResident,
         accountStatus: AccountStatus.active,
         relationship: DevoteeRelationship.counselee,
+        mobileNumber: '+91 90000 00004',
+        email: 'govinda.devotee@example.com',
+        counsellorName: 'HG Madhava Pr',
+        joinedAt: DateTime.utc(2026, 6, 21),
       ),
       MonitoredDevoteeItem(
         id: 'u-res-1',
@@ -143,6 +155,10 @@ class MockPreacherRepository implements PreacherRepository {
         residenceStatus: ResidenceStatus.activeResident,
         accountStatus: AccountStatus.active,
         relationship: DevoteeRelationship.resident,
+        mobileNumber: '+91 90000 00025',
+        email: 'shravan.devotee@example.com',
+        counsellorName: 'HG Ananda Pr',
+        joinedAt: DateTime.utc(2026, 1, 9),
       ),
     ]);
 

@@ -18,6 +18,7 @@ import '../../sadhana/presentation/sadhana_analytics_screen.dart';
 import '../../seva/domain/seva_models.dart';
 import '../data/preacher_dtos.dart';
 import '../data/preacher_repository.dart';
+import '../domain/devotee_centre_role.dart';
 import '../domain/preacher_models.dart';
 import 'preacher_controller.dart';
 
@@ -427,6 +428,7 @@ class _DevoteeSevaHistorySegmentState
   }
 }
 
+
 class _DevoteeManageProfileSegment extends ConsumerWidget {
   const _DevoteeManageProfileSegment({
     required this.item,
@@ -436,13 +438,39 @@ class _DevoteeManageProfileSegment extends ConsumerWidget {
   final MonitoredDevoteeItem item;
   final bool isMutating;
 
+  String _initials(String fullName) {
+    final parts = fullName
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((p) => p.isNotEmpty)
+        .toList();
+    if (parts.isEmpty) return 'D';
+    if (parts.length == 1) return parts.first.substring(0, 1).toUpperCase();
+    return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final textTheme = context.textTheme;
     final colorScheme = context.colorScheme;
-    final groupAccent = item.groupName != null
-        ? context.accentColors.forGroup(item.groupName!)
-        : null;
+    final assignedRoles =
+        ref.watch(devoteeCentreRolesProvider)[item.id] ??
+            const <DevoteeCentreRole>{};
+    final roleSummary = assignedRoles.isEmpty
+        ? 'Devotee'
+        : assignedRoles.map((r) => r.shortLabel).join(' · ');
+
+    final initialsWidget = Text(
+      _initials(item.fullName),
+      style: textTheme.headlineSmall?.copyWith(
+        color: colorScheme.primary,
+        fontWeight: FontWeight.w700,
+      ),
+    );
+
+    final statusColor = item.isSuspended
+        ? colorScheme.error
+        : context.semanticColors.success;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
@@ -451,153 +479,362 @@ class _DevoteeManageProfileSegment extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            AppBentoCard(
-              radius: AppRadius.cardLg,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            // Clean professional identity header (no capsule clutter)
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.md),
+              decoration: BoxDecoration(
+                color: colorScheme.surface,
+                borderRadius: BorderRadius.circular(AppRadius.card),
+                border: Border.all(
+                  color: colorScheme.outlineVariant,
+                  width: 0.7,
+                ),
+              ),
+              child: Row(
                 children: [
-                  Text(item.fullName, style: textTheme.headlineSmall),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${item.uniqueId} • ${item.centreName}',
-                    style: textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
+                  CircleAvatar(
+                    radius: 32,
+                    backgroundColor:
+                        colorScheme.primary.withValues(alpha: 0.14),
+                    child: item.profilePhotoUrl != null &&
+                            item.profilePhotoUrl!.trim().isNotEmpty
+                        ? ClipOval(
+                            child: Image.network(
+                              item.profilePhotoUrl!,
+                              width: 64,
+                              height: 64,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => initialsWidget,
+                            ),
+                          )
+                        : initialsWidget,
                   ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Wrap(
-                    spacing: AppSpacing.xs,
-                    runSpacing: AppSpacing.xs,
-                    children: [
-                      if (item.groupName != null && groupAccent != null)
-                        AppBadge(label: item.groupName!, accent: groupAccent),
-                      if (item.isCounselee)
-                        const AppStatusChip(
-                          label: 'Counselee',
-                          tone: AppStatusTone.info,
-                          icon: Icons.supervisor_account_outlined,
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.fullName,
+                          style: textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                      if (item.isCentreResident)
-                        const AppStatusChip(
-                          label: 'Centre Resident',
-                          tone: AppStatusTone.success,
-                          icon: Icons.home_outlined,
+                        const SizedBox(height: 2),
+                        Text(
+                          '${item.uniqueId} · ${item.centreName}',
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
                         ),
-                      AppStatusChip(
-                        label: item.residenceStatus.label,
-                        tone: item.residenceStatus ==
-                                ResidenceStatus.temporarilyInactive
-                            ? AppStatusTone.warning
-                            : AppStatusTone.neutral,
-                      ),
-                      if (item.isSuspended)
-                        const AppStatusChip(
-                          label: 'Suspended',
-                          tone: AppStatusTone.error,
-                          icon: Icons.block_outlined,
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Container(
+                              width: 7,
+                              height: 7,
+                              decoration: BoxDecoration(
+                                color: statusColor,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: Text(
+                                '${item.isSuspended ? 'Suspended' : 'Active'} · $roleSummary',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: statusColor,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                    ],
+                      ],
+                    ),
                   ),
                 ],
               ),
             ),
             const SizedBox(height: AppSpacing.md),
-            Text('Preacher Controls', style: textTheme.titleMedium),
-            const SizedBox(height: AppSpacing.xs),
-            if (FeatureFlags.preacherGroupPromotion && item.isCounselee) ...[
-              AppSecondaryButton(
-                label: 'Promote Group',
-                icon: Icons.upgrade_outlined,
-                onPressed: isMutating
-                    ? null
-                    : () => _showPromoteGroupDialog(context, ref, item),
-              ),
-              const SizedBox(height: AppSpacing.xs),
-            ],
-            AppSecondaryButton(
-              label: 'Update Residence Status',
-              icon: Icons.home_work_outlined,
-              onPressed: isMutating
-                  ? null
-                  : () => _showResidenceStatusDialog(context, ref, item),
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            if (item.isSuspended)
-              AppPrimaryButton(
-                label: 'Reactivate Account',
-                icon: Icons.check_circle_outline,
-                onPressed: isMutating
-                    ? null
-                    : () async {
-                        final confirmed = await showAppConfirmationDialog(
-                          context: context,
-                          title: 'Reactivate Account',
-                          message:
-                              'Restore active access for ${item.fullName} (${item.uniqueId})?',
-                          confirmLabel: 'Reactivate',
-                        );
-                        if (!confirmed || !context.mounted) return;
-                        final res = await ref
-                            .read(preacherControllerProvider.notifier)
-                            .reactivateDevotee(item.id);
-                        if (!context.mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              switch (res) {
-                                PreacherSuccess() =>
-                                  '${item.fullName} reactivated.',
-                                PreacherError(:final failure) => failure.message,
-                              },
-                            ),
-                          ),
-                        );
-                      },
-              )
-            else
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: colorScheme.error,
-                  side: BorderSide(color: colorScheme.error),
-                  minimumSize: const Size.fromHeight(48),
+
+            // Structured devotee details card
+            Padding(
+              padding: const EdgeInsets.only(left: 4, bottom: 6),
+              child: Text(
+                'Devotee Details',
+                style: textTheme.labelLarge?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
                 ),
-                icon: const Icon(Icons.block_outlined),
-                label: const Text('Suspend Account'),
-                onPressed: isMutating
-                    ? null
-                    : () async {
-                        final dto = await showAppDecisionSheet(
-                          context: context,
-                          action: DecisionAction.reject,
-                          title: 'Suspend Account',
-                          subtitle:
-                              'Suspending ${item.fullName} (${item.uniqueId}) blocks access until reactivated. A reason is mandatory.',
-                          confirmLabel: 'Confirm Suspend',
-                        );
-                        if (dto == null || !context.mounted) return;
-                        final res = await ref
-                            .read(preacherControllerProvider.notifier)
-                            .suspendDevotee(
-                              item.id,
-                              SuspendDevoteeRequestDto(
-                                reason: dto.reason?.trim() ?? '',
-                              ),
-                            );
-                        if (!context.mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              switch (res) {
-                                PreacherSuccess() =>
-                                  '${item.fullName} suspended.',
-                                PreacherError(:final failure) => failure.message,
-                              },
-                            ),
-                          ),
-                        );
-                      },
               ),
+            ),
+            Container(
+              decoration: BoxDecoration(
+                color: colorScheme.surface,
+                borderRadius: BorderRadius.circular(AppRadius.card),
+                border: Border.all(
+                  color: colorScheme.outlineVariant,
+                  width: 0.7,
+                ),
+              ),
+              child: Column(
+                children: [
+                  _DetailRow(
+                    icon: Icons.badge_outlined,
+                    label: 'Member ID',
+                    value: item.uniqueId,
+                  ),
+                  _rowDivider(colorScheme),
+                  _DetailRow(
+                    icon: Icons.phone_outlined,
+                    label: 'Mobile',
+                    value: item.mobileNumber ?? 'Not available',
+                  ),
+                  _rowDivider(colorScheme),
+                  _DetailRow(
+                    icon: Icons.mail_outline_rounded,
+                    label: 'Email',
+                    value: item.email ?? 'Not available',
+                  ),
+                  _rowDivider(colorScheme),
+                  _DetailRow(
+                    icon: Icons.temple_hindu_outlined,
+                    label: 'Centre',
+                    value: item.centreName,
+                  ),
+                  _rowDivider(colorScheme),
+                  _DetailRow(
+                    icon: Icons.groups_outlined,
+                    label: 'Sadhana Group',
+                    value: item.groupName ?? 'Unassigned',
+                  ),
+                  _rowDivider(colorScheme),
+                  _DetailRow(
+                    icon: Icons.people_outline_rounded,
+                    label: 'Relationship',
+                    value: item.relationship.label,
+                  ),
+                  _rowDivider(colorScheme),
+                  _DetailRow(
+                    icon: Icons.home_outlined,
+                    label: 'Residence',
+                    value: item.residenceStatus.label,
+                  ),
+                  _rowDivider(colorScheme),
+                  _DetailRow(
+                    icon: Icons.verified_user_outlined,
+                    label: 'Account Status',
+                    value: item.accountStatus.label,
+                    valueColor: statusColor,
+                  ),
+                  _rowDivider(colorScheme),
+                  _DetailRow(
+                    icon: Icons.assignment_ind_outlined,
+                    label: 'Appointed Role',
+                    value: assignedRoles.isEmpty
+                        ? 'None'
+                        : assignedRoles.map((r) => r.shortLabel).join(', '),
+                  ),
+                  if (item.counsellorName != null) ...[
+                    _rowDivider(colorScheme),
+                    _DetailRow(
+                      icon: Icons.supervisor_account_outlined,
+                      label: 'Counsellor',
+                      value: item.counsellorName!,
+                    ),
+                  ],
+                  if (item.joinedAt != null) ...[
+                    _rowDivider(colorScheme),
+                    _DetailRow(
+                      icon: Icons.calendar_today_outlined,
+                      label: 'Joined',
+                      value: AppDateTimeUtils.formatDateFriendly(item.joinedAt!),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+
+            // Clean grouped Preacher Controls card
+            Padding(
+              padding: const EdgeInsets.only(left: 4, bottom: 6),
+              child: Text(
+                'Preacher Controls',
+                style: textTheme.labelLarge?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            Container(
+              decoration: BoxDecoration(
+                color: colorScheme.surface,
+                borderRadius: BorderRadius.circular(AppRadius.card),
+                border: Border.all(
+                  color: colorScheme.outlineVariant,
+                  width: 0.7,
+                ),
+              ),
+              child: Column(
+                children: [
+                  if (FeatureFlags.preacherGroupPromotion &&
+                      item.isCounselee) ...[
+                    _ControlRow(
+                      icon: Icons.upgrade_outlined,
+                      label: 'Promote Group',
+                      subtitle: item.groupName ?? 'Select target group',
+                      onTap: isMutating
+                          ? null
+                          : () => _showPromoteGroupDialog(context, ref, item),
+                    ),
+                    _rowDivider(colorScheme),
+                  ],
+                  _ControlRow(
+                    icon: Icons.home_work_outlined,
+                    label: 'Update Residence Status',
+                    subtitle: item.residenceStatus.label,
+                    onTap: isMutating
+                        ? null
+                        : () => _showResidenceStatusDialog(context, ref, item),
+                  ),
+                  _rowDivider(colorScheme),
+                  _ControlRow(
+                    icon: Icons.assignment_ind_outlined,
+                    label: 'Role Appointment',
+                    subtitle: assignedRoles.isEmpty
+                        ? 'Assign IM, OC, Morning Program or Kitchen'
+                        : assignedRoles.map((r) => r.shortLabel).join(' · '),
+                    onTap: isMutating
+                        ? null
+                        : () => _showRoleAppointmentSheet(
+                              context,
+                              ref,
+                              item,
+                              assignedRoles,
+                            ),
+                  ),
+                  _rowDivider(colorScheme),
+                  if (item.isSuspended)
+                    _ControlRow(
+                      icon: Icons.check_circle_outline,
+                      label: 'Reactivate Account',
+                      subtitle: 'Restore active app access',
+                      tint: context.semanticColors.success,
+                      onTap: isMutating
+                          ? null
+                          : () async {
+                              final confirmed = await showAppConfirmationDialog(
+                                context: context,
+                                title: 'Reactivate Account',
+                                message:
+                                    'Restore active access for ${item.fullName} (${item.uniqueId})?',
+                                confirmLabel: 'Reactivate',
+                              );
+                              if (!confirmed || !context.mounted) return;
+                              final res = await ref
+                                  .read(preacherControllerProvider.notifier)
+                                  .reactivateDevotee(item.id);
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    switch (res) {
+                                      PreacherSuccess() =>
+                                        '${item.fullName} reactivated.',
+                                      PreacherError(:final failure) =>
+                                        failure.message,
+                                    },
+                                  ),
+                                ),
+                              );
+                            },
+                    )
+                  else
+                    _ControlRow(
+                      icon: Icons.block_outlined,
+                      label: 'Suspend Account',
+                      subtitle: 'Requires a mandatory reason',
+                      tint: colorScheme.error,
+                      onTap: isMutating
+                          ? null
+                          : () async {
+                              final dto = await showAppDecisionSheet(
+                                context: context,
+                                action: DecisionAction.reject,
+                                title: 'Suspend Account',
+                                subtitle:
+                                    'Suspending ${item.fullName} (${item.uniqueId}) blocks access until reactivated. A reason is mandatory.',
+                                confirmLabel: 'Confirm Suspend',
+                              );
+                              if (dto == null || !context.mounted) return;
+                              final res = await ref
+                                  .read(preacherControllerProvider.notifier)
+                                  .suspendDevotee(
+                                    item.id,
+                                    SuspendDevoteeRequestDto(
+                                      reason: dto.reason?.trim() ?? '',
+                                    ),
+                                  );
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    switch (res) {
+                                      PreacherSuccess() =>
+                                        '${item.fullName} suspended.',
+                                      PreacherError(:final failure) =>
+                                        failure.message,
+                                    },
+                                  ),
+                                ),
+                              );
+                            },
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xl),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _rowDivider(ColorScheme colorScheme) => Divider(
+        height: 1,
+        thickness: 0.6,
+        color: colorScheme.outlineVariant,
+      );
+
+  Future<void> _showRoleAppointmentSheet(
+    BuildContext context,
+    WidgetRef ref,
+    MonitoredDevoteeItem item,
+    Set<DevoteeCentreRole> initialRoles,
+  ) async {
+    final selected = await showModalBottomSheet<Set<DevoteeCentreRole>>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _RoleAppointmentSheet(
+        devoteeName: item.fullName,
+        initialRoles: initialRoles,
+      ),
+    );
+    if (selected == null || !context.mounted) return;
+    ref
+        .read(devoteeCentreRolesProvider.notifier)
+        .setRoles(item.id, selected);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          selected.isEmpty
+              ? 'Removed appointed roles for ${item.fullName}.'
+              : 'Updated roles for ${item.fullName}: ${selected.map((r) => r.shortLabel).join(', ')}.',
         ),
       ),
     );
@@ -716,6 +953,233 @@ class _DevoteeManageProfileSegment extends ConsumerWidget {
             PreacherSuccess() => 'Residence status updated.',
             PreacherError(:final failure) => failure.message,
           },
+        ),
+      ),
+    );
+  }
+}
+
+class _DetailRow extends StatelessWidget {
+  const _DetailRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.valueColor,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final Color? valueColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: colorScheme.onSurfaceVariant),
+          const SizedBox(width: 12),
+          Text(
+            label,
+            style: context.textTheme.bodyMedium?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: context.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: valueColor ?? colorScheme.onSurface,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ControlRow extends StatelessWidget {
+  const _ControlRow({
+    required this.icon,
+    required this.label,
+    this.subtitle,
+    this.tint,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final String? subtitle;
+  final Color? tint;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final fg = tint ?? colorScheme.onSurface;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: fg),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: context.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: fg,
+                    ),
+                  ),
+                  if (subtitle != null && subtitle!.isNotEmpty) ...[
+                    const SizedBox(height: 1),
+                    Text(
+                      subtitle!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 20,
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RoleAppointmentSheet extends StatefulWidget {
+  const _RoleAppointmentSheet({
+    required this.devoteeName,
+    required this.initialRoles,
+  });
+
+  final String devoteeName;
+  final Set<DevoteeCentreRole> initialRoles;
+
+  @override
+  State<_RoleAppointmentSheet> createState() => _RoleAppointmentSheetState();
+}
+
+class _RoleAppointmentSheetState extends State<_RoleAppointmentSheet> {
+  late final Set<DevoteeCentreRole> _selected;
+
+  @override
+  void initState() {
+    super.initState();
+    _selected = <DevoteeCentreRole>{...widget.initialRoles};
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final textTheme = context.textTheme;
+
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          0,
+          AppSpacing.md,
+          AppSpacing.md,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Role Appointment',
+              style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              'Assign centre responsibility roles for ${widget.devoteeName}.',
+              style: textTheme.bodySmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            for (final role in DevoteeCentreRole.values) ...[
+              CheckboxListTile(
+                contentPadding: const EdgeInsets.symmetric(horizontal: 6),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(AppRadius.cardSm),
+                ),
+                value: _selected.contains(role),
+                onChanged: (checked) {
+                  setState(() {
+                    if (checked == true) {
+                      _selected.add(role);
+                    } else {
+                      _selected.remove(role);
+                    }
+                  });
+                },
+                title: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        role.label,
+                        style: textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    if (!role.isLive) ...[
+                      const SizedBox(width: 6),
+                      Text(
+                        'Soon',
+                        style: textTheme.labelSmall?.copyWith(
+                          color: colorScheme.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                subtitle: Text(
+                  role.description,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              if (role != DevoteeCentreRole.values.last)
+                Divider(
+                  height: 1,
+                  thickness: 0.5,
+                  color: colorScheme.outlineVariant,
+                ),
+            ],
+            const SizedBox(height: AppSpacing.md),
+            AppPrimaryButton(
+              label: 'Save Roles',
+              icon: Icons.check_rounded,
+              onPressed: () => Navigator.of(context).pop(_selected),
+            ),
+          ],
         ),
       ),
     );

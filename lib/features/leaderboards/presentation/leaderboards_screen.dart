@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/constants/app_tokens.dart';
 import '../../../core/session/session_controller.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/spiritual_artwork.dart';
 import '../../../core/utils/date_time_utils.dart';
 import '../../../core/utils/responsive.dart';
 import '../../../core/utils/server_clock.dart';
@@ -39,16 +40,27 @@ class LeaderboardsScreen extends ConsumerWidget {
       onRefresh: controller.refresh,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-        child: ResponsiveConstrainedBox(
-          maxWidth: AppBreakpoints.readableContentMaxWidth,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (state.mySummary != null) ...[
-                _MyRankingsCard(summary: state.mySummary!),
-                const SizedBox(height: AppSpacing.bentoGap),
-              ],
+        padding: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Full-bleed devotional header framing Krishna, Balarama & friends uncropped
+            const SpiritualHeroBackdrop(
+              slot: SpiritualArtworkSlot.ranksHeader,
+              height: 225,
+              alignment: Alignment(0, 0.65),
+              topScrim: true,
+            ),
+            ResponsiveConstrainedBox(
+              maxWidth: AppBreakpoints.readableContentMaxWidth,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: AppSpacing.xs),
+                  if (state.mySummary != null) ...[
+                    _MyRankingsCard(summary: state.mySummary!),
+                    const SizedBox(height: AppSpacing.bentoGap),
+                  ],
               _LeaderboardFiltersCard(
                 state: state,
                 isPreacher: isPreacher,
@@ -128,8 +140,11 @@ class LeaderboardsScreen extends ConsumerWidget {
                   textAlign: TextAlign.center,
                 ),
               ],
-            ],
-          ),
+              const SizedBox(height: AppSpacing.xl),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

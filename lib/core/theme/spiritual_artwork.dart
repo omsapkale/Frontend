@@ -11,7 +11,9 @@ enum SpiritualArtworkSlot {
   splash('assets/images/spiritual_splash.jpg'),
   homeHero('assets/images/spiritual_home_hero.jpg'),
   welcomeBack('assets/images/spiritual_welcome_back.jpg'),
-  sevaHeader('assets/images/spiritual_seva_header.jpg');
+  sevaHeader('assets/images/spiritual_seva_header.jpg'),
+  ranksHeader('assets/images/spiritual_ranks_header.jpg'),
+  sadhanaEntryHeader('assets/images/spiritual_sadhana_entry_header.jpg');
 
   const SpiritualArtworkSlot(this.assetPath);
   final String assetPath;
@@ -25,12 +27,14 @@ class SpiritualHeroBackdrop extends StatelessWidget {
     required this.slot,
     this.height = 160,
     this.alignment = Alignment.center,
+    this.topScrim = false,
     this.child,
   });
 
   final SpiritualArtworkSlot slot;
   final double height;
   final Alignment alignment;
+  final bool topScrim;
   final Widget? child;
 
   @override
@@ -93,6 +97,22 @@ class SpiritualHeroBackdrop extends StatelessWidget {
             alignment: alignment,
             errorBuilder: (_, _, _) => const SizedBox.shrink(),
           ),
+          // Subtle top scrim for bright-sky paintings so header titles stay crisp
+          if (topScrim)
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0x8C09090B),
+                    Color(0x3809090B),
+                    Colors.transparent,
+                  ],
+                  stops: [0.0, 0.28, 0.50],
+                ),
+              ),
+            ),
           // Subtle bottom-edge fade so the photo stays clear and vivid
           // while blending seamlessly into the active theme background.
           DecoratedBox(

@@ -2,6 +2,7 @@
 
 | ID | Date | Area | Type | Contract impact | Flutter impact | Status |
 |---|---|---|---|---|---|---|
+| APP-028 | 2026-12-31 | Theme & Artwork | feat | NONE | REQUIRED | Unreleased |
 | APP-027 | 2026-12-31 | IM & Seva | fix | NONE | REQUIRED | Unreleased |
 | APP-026 | 2026-12-31 | Theme & UI | feat | NONE | REQUIRED | Unreleased |
 | APP-025 | 2026-12-31 | IM & Navigation | feat | NONE | REQUIRED | Unreleased |
@@ -23,6 +24,14 @@
 | APP-003 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
 | APP-002 | 2026-12-28 | Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-001 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
+
+### APP-028 - Add uncropped Ranks and Sadhana Filling devotional headers   (2026-12-31)
+- What changed: Added `SpiritualArtworkSlot.ranksHeader` (`assets/images/spiritual_ranks_header.jpg` — Krishna & Balarāma running with cowherd friends) and `SpiritualArtworkSlot.sadhanaEntryHeader` (`assets/images/spiritual_sadhana_entry_header.jpg` — Haridāsa Ṭhākura meditating in the cave). Added an optional subtle `topScrim` to `SpiritualHeroBackdrop` so bright-sky artwork keeps top white titles and icons legible. Applied `SpiritualHeroBackdrop` full-bleed on `LeaderboardsScreen` (`height: 225`, `Alignment(0, 0.65)`) and `SadhanaQuickEntryScreen` (`height: 200`, `Alignment(0.28, 0.0)`, transparent `extendBodyBehindAppBar: true` app bar) so all characters remain uncropped and blend cleanly into both Obsidian Black and Warm Parchment themes.
+- Why: Match the devotional hero feel already present on Sadhana Analytics and Seva screens.
+- Endpoints used: None.
+- Screens affected: `LeaderboardsScreen`, `SadhanaQuickEntryScreen`.
+- Tests added or changed: Verified `test/leaderboards_test.dart`, `test/sadhana_test.dart`, and `test/widget_test.dart`.
+- Files changed: `assets/images/spiritual_ranks_header.jpg`, `assets/images/spiritual_sadhana_entry_header.jpg`, `lib/core/theme/spiritual_artwork.dart`, `lib/features/leaderboards/presentation/leaderboards_screen.dart`, `lib/features/sadhana/presentation/sadhana_quick_entry_screen.dart`, `docs/APP_CHANGES.md`.
 
 ### APP-027 - Fix custom Seva dialog crash, roster sync, and weekly shortages   (2026-12-31)
 - What changed: Replaced immediate `TextEditingController.dispose()` calls after `showDialog` in `ImCatalogueSection` (`_createCustomSeva`, `_editCapacity`, `_editCustomSeva`) with dedicated `StatefulWidget` dialog classes that dispose controllers safely in `State.dispose()`. Added a `This Week | Tomorrow` scope selector inside Create Custom Seva and a `sharedCatalogue` store on `MockSevaRepository` so IM-created custom Sevas and capacity edits immediately appear in the Seva Roster, Catalogue, and availability (and trigger `sevaControllerProvider.notifier.refresh()`). Updated `MockImRepository.fetchShortages` and `ImController.loadAll` to query unfilled shortages across the remaining current week (today through Sunday) instead of only tomorrow, and displayed the active date range subtitle in `ImShortagesSection`.

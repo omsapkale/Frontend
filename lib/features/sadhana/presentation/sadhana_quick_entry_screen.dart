@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_tokens.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/spiritual_artwork.dart';
 import '../../../core/utils/date_time_utils.dart';
 import '../../../core/utils/server_clock.dart';
 import '../../../shared/widgets/widgets.dart';
@@ -131,17 +132,26 @@ class _SadhanaQuickEntryScreenState
     final accents = context.accentColors;
 
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        foregroundColor: Colors.white,
+        iconTheme: const IconThemeData(color: Colors.white),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(AppDateTimeUtils.formatDayAndShortDate(_selectedDate)),
+            Text(
+              AppDateTimeUtils.formatDayAndShortDate(_selectedDate),
+              style: const TextStyle(color: Colors.white),
+            ),
             Text(
               weekLocked ? 'Locked • Read-Only' : 'Swipe left/right to switch days',
               style: textTheme.bodySmall?.copyWith(
                 color: weekLocked
-                    ? context.semanticColors.warning
-                    : colorScheme.onSurfaceVariant,
+                    ? const Color(0xFFFFD67A)
+                    : Colors.white.withValues(alpha: 0.85),
               ),
             ),
           ],
@@ -149,6 +159,7 @@ class _SadhanaQuickEntryScreenState
         actions: [
           if (!isToday)
             TextButton(
+              style: TextButton.styleFrom(foregroundColor: Colors.white),
               onPressed: () => _selectDate(todayIst, todayIst: todayIst),
               child: const Text('Today'),
             ),
@@ -156,6 +167,13 @@ class _SadhanaQuickEntryScreenState
       ),
       body: Column(
         children: [
+          // Full-bleed devotional banner framing Haridasa Thakura uncropped
+          const SpiritualHeroBackdrop(
+            slot: SpiritualArtworkSlot.sadhanaEntryHeader,
+            height: 200,
+            alignment: Alignment(0.28, 0.0),
+            topScrim: true,
+          ),
           // Top Weekly Sadhana Date Selector
           Padding(
             padding: const EdgeInsets.fromLTRB(

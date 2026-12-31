@@ -569,6 +569,9 @@ class _MpInchargeScreenState extends ConsumerState<MpInchargeScreen> {
     final filteredRows = sheet.rows
         .where((r) => r.matchesFilter(_filter))
         .toList(growable: false);
+    final filterName = _filter == MpAttendanceFilter.all
+        ? 'Showing all residents'
+        : 'Filtered: ${_filter.label}';
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -578,49 +581,37 @@ class _MpInchargeScreenState extends ConsumerState<MpInchargeScreen> {
         AppSpacing.xl * 2,
       ),
       children: [
-        _SummaryBar(summary: sheet.summary),
+        _SummaryBar(
+          summary: sheet.summary,
+          activeFilter: _filter,
+          onSelectFilter: (f) => setState(() => _filter = f),
+          onMarkAllPresent: (sheet.isLocked || _saving)
+              ? null
+              : () => _markAllPresent(sheet),
+        ),
         const SizedBox(height: AppSpacing.sm),
-        Wrap(
-          spacing: AppSpacing.sm,
-          runSpacing: AppSpacing.xs,
-          crossAxisAlignment: WrapCrossAlignment.center,
+        // Single clean toolbar row: segmented toggle + active filter readout
+        Row(
           children: [
-            FilledButton.tonalIcon(
-              onPressed: (sheet.isLocked || _saving)
-                  ? null
-                  : () => _markAllPresent(sheet),
-              icon: const Icon(Icons.done_all_rounded, size: 18),
-              label: const Text('Mark All Present'),
+            _ViewSegmentedToggle(
+              groupWise: _groupWise,
+              onChanged: (gw) => setState(() => _groupWise = gw),
             ),
-            ChoiceChip(
-              label: const Text('Combined'),
-              selected: !_groupWise,
-              onSelected: (_) => setState(() => _groupWise = false),
-            ),
-            ChoiceChip(
-              label: const Text('Group-wise'),
-              selected: _groupWise,
-              onSelected: (_) => setState(() => _groupWise = true),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Text(
+                filterName,
+                textAlign: TextAlign.end,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.textTheme.bodySmall?.copyWith(
+                  color: context.colorScheme.onSurfaceVariant,
+                ),
+              ),
             ),
           ],
         ),
         const SizedBox(height: AppSpacing.sm),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              for (final f in MpAttendanceFilter.values) ...[
-                FilterChip(
-                  label: Text(f.label),
-                  selected: _filter == f,
-                  onSelected: (_) => setState(() => _filter = f),
-                ),
-                const SizedBox(width: 6),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(height: AppSpacing.md),
         if (filteredRows.isEmpty)
           AppBentoCard(
             radius: AppRadius.card,
@@ -954,17 +945,125 @@ class _MpInchargeScreenState extends ConsumerState<MpInchargeScreen> {
   }
 }
 
-class _SummaryBar extends StatelessWidget {
-  const _SummaryBar({required this.summary});
+class _ViewSegmentedToggle extends StatelessWidget {
+  const _ViewSegmentedToggle({
+    required this.groupWise,
+    required this.onChanged,
+  });
 
-  final MpDailySummary summary;
+  final bool groupWise;
+  final ValueChanged<bool> onChanged;
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final primary = colorScheme.primary;
+    Widget item(String label, bool selected, VoidCallback onTap) {
+      return InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.full),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          decoration: BoxDecoration(
+            color: selected
+                ? primary.withValues(alpha: 0.18)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(AppRadius.full),
+          ),
+          child: Text(
+            label,
+            style: context.textTheme.labelMedium?.copyWith(
+              color: selected ? primary : colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(AppRadius.full),
+        border: Border.all(color: colorScheme.outlineVariant),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          item('Combined', !groupWise, () => onChanged(false)),
+          item('By Group', groupWise, () => onChanged(true)),
+        ],
+      ),
+    );
+  }
+}
+
+class _SummaryBar extends StatelessWidget {
+  const _SummaryBar({
+    required this.summary,
+    required this.activeFilter,
+    required this.onSelectFilter,
+    this.onMarkAllPresent,
+  });
+
+  final MpDailySummary summary;
+  final MpAttendanceFilter activeFilter;
+  final ValueChanged<MpAttendanceFilter> onSelectFilter;
+  final VoidCallback? onMarkAllPresent;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final primary = colorScheme.primary;
+    final eligibleTotal = summary.totalResidents - summary.onBreakCount;
     final pct = summary.totalResidents == 0
         ? 0.0
         : (summary.markedResidents + summary.onBreakCount) /
             summary.totalResidents;
+    final fifthFilter = summary.unmarkedCount > 0
+        ? (
+            filter: MpAttendanceFilter.unmarked,
+            label: 'Unmarked',
+            count: summary.unmarkedCount,
+            dot: colorScheme.outline,
+          )
+        : (
+            filter: MpAttendanceFilter.onBreak,
+            label: 'Break',
+            count: summary.onBreakCount,
+            dot: colorScheme.onSurfaceVariant,
+          );
+
+    final tiles = [
+      (
+        filter: MpAttendanceFilter.all,
+        label: 'All',
+        count: summary.totalResidents,
+        dot: primary,
+      ),
+      (
+        filter: MpAttendanceFilter.present,
+        label: 'Present',
+        count: summary.presentCount,
+        dot: context.semanticColors.success,
+      ),
+      (
+        filter: MpAttendanceFilter.late,
+        label: 'Late',
+        count: summary.lateCount,
+        dot: Colors.amber,
+      ),
+      (
+        filter: MpAttendanceFilter.absent,
+        label: 'Absent',
+        count: summary.absentCount,
+        dot: colorScheme.error,
+      ),
+      fifthFilter,
+    ];
+
     return AppBentoCard(
       radius: AppRadius.card,
       padding: const EdgeInsets.all(AppSpacing.md),
@@ -974,48 +1073,93 @@ class _SummaryBar extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Text(
-                  '${summary.markedResidents}/${summary.totalResidents - summary.onBreakCount} marked',
-                  style: context.textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${summary.markedResidents} / $eligibleTotal marked',
+                      style: context.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      '${summary.onBreakCount} on break · tap a stat to filter',
+                      style: context.textTheme.labelSmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              Text(
-                '${summary.onBreakCount} on break',
-                style: context.textTheme.labelSmall?.copyWith(
-                  color: context.colorScheme.onSurfaceVariant,
+              InkWell(
+                onTap: onMarkAllPresent,
+                borderRadius: BorderRadius.circular(AppRadius.full),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: onMarkAllPresent == null
+                        ? colorScheme.surfaceContainerHighest
+                        : primary.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(AppRadius.full),
+                    border: Border.all(
+                      color: onMarkAllPresent == null
+                          ? colorScheme.outlineVariant
+                          : primary.withValues(alpha: 0.5),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.done_all_rounded,
+                        size: 15,
+                        color: onMarkAllPresent == null
+                            ? colorScheme.onSurfaceVariant
+                            : primary,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        'Mark all',
+                        style: context.textTheme.labelMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: onMarkAllPresent == null
+                              ? colorScheme.onSurfaceVariant
+                              : primary,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          LinearProgressIndicator(value: pct.clamp(0.0, 1.0)),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 12,
-            runSpacing: 4,
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AppRadius.full),
+            child: LinearProgressIndicator(
+              minHeight: 5,
+              value: pct.clamp(0.0, 1.0),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
             children: [
-              _CountPill(
-                label: 'Present',
-                count: summary.presentCount,
-                color: context.semanticColors.success,
-              ),
-              _CountPill(
-                label: 'Late',
-                count: summary.lateCount,
-                color: Colors.amber,
-              ),
-              _CountPill(
-                label: 'Absent',
-                count: summary.absentCount,
-                color: context.colorScheme.error,
-              ),
-              _CountPill(
-                label: 'Unmarked',
-                count: summary.unmarkedCount,
-                color: context.colorScheme.onSurfaceVariant,
-              ),
+              for (int i = 0; i < tiles.length; i++) ...[
+                if (i > 0) const SizedBox(width: 6),
+                Expanded(
+                  child: _StatFilterTile(
+                    label: tiles[i].label,
+                    count: tiles[i].count,
+                    dotColor: tiles[i].dot,
+                    selected: activeFilter == tiles[i].filter,
+                    onTap: () => onSelectFilter(tiles[i].filter),
+                  ),
+                ),
+              ],
             ],
           ),
         ],
@@ -1024,35 +1168,82 @@ class _SummaryBar extends StatelessWidget {
   }
 }
 
-class _CountPill extends StatelessWidget {
-  const _CountPill({
+class _StatFilterTile extends StatelessWidget {
+  const _StatFilterTile({
     required this.label,
     required this.count,
-    required this.color,
+    required this.dotColor,
+    required this.selected,
+    required this.onTap,
   });
 
   final String label;
   final int count;
-  final Color color;
+  final Color dotColor;
+  final bool selected;
+  final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) => Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 8,
-            height: 8,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+  Widget build(BuildContext context) {
+    final colorScheme = context.colorScheme;
+    final primary = colorScheme.primary;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AppRadius.cardSm),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 2),
+        decoration: BoxDecoration(
+          color: selected ? primary.withValues(alpha: 0.14) : Colors.transparent,
+          borderRadius: BorderRadius.circular(AppRadius.cardSm),
+          border: Border.all(
+            color: selected ? primary : Colors.transparent,
+            width: 1.2,
           ),
-          const SizedBox(width: 4),
-          Text(
-            '$label: $count',
-            style: context.textTheme.labelSmall?.copyWith(
-              fontWeight: FontWeight.w600,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              '$count',
+              style: context.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
             ),
-          ),
-        ],
-      );
+            const SizedBox(height: 2),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: dotColor,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 3),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.textTheme.labelSmall?.copyWith(
+                      fontSize: 10,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      color: selected
+                          ? colorScheme.onSurface
+                          : colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _ResidentAttendanceCard extends StatelessWidget {
@@ -1133,19 +1324,23 @@ class _ResidentAttendanceCard extends StatelessWidget {
                   ),
               ],
             ),
-            const SizedBox(height: AppSpacing.sm),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final entry in row.entries)
-                  _ActivityStatusChip(
-                    entry: entry,
-                    enabled: !locked && !row.onBreakSnapshot,
-                    onTap: () => onTapEntry(entry),
-                  ),
-              ],
-            ),
+            if (!row.onBreakSnapshot) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Row(
+                children: [
+                  for (int i = 0; i < row.entries.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 6),
+                    Expanded(
+                      child: _ActivityStatusChip(
+                        entry: row.entries[i],
+                        enabled: !locked,
+                        onTap: () => onTapEntry(row.entries[i]),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ],
           ],
         ),
       ),
@@ -1194,11 +1389,46 @@ class _ActivityStatusChip extends StatelessWidget {
         ),
     };
 
-    return ActionChip(
-      backgroundColor: bg,
-      labelStyle: TextStyle(color: fg, fontWeight: FontWeight.w700),
-      label: Text('${entry.activityName.split(' ').first}: $short'),
-      onPressed: enabled ? onTap : null,
+    final rawFirst = entry.activityName.split(' ').first;
+    final shortName = rawFirst.length > 6
+        ? '${rawFirst.substring(0, 5)}.'
+        : rawFirst;
+
+    return InkWell(
+      onTap: enabled ? onTap : null,
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: fg.withValues(alpha: 0.35)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              shortName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: fg.withValues(alpha: 0.85),
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 1),
+            Text(
+              short,
+              style: TextStyle(
+                color: fg,
+                fontSize: 13,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

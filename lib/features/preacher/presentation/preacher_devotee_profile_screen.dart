@@ -456,7 +456,8 @@ class _DevoteeManageProfileSegment extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final textTheme = context.textTheme;
     final colorScheme = context.colorScheme;
-    final assignedRole = ref.watch(devoteeCentreRolesProvider)[item.id];
+    final rolesMap = ref.watch(devoteeCentreRolesProvider);
+    final assignedRole = rolesMap[item.id] ?? rolesMap[item.uniqueId];
     final roleSummary = assignedRole?.shortLabel ?? 'Devotee';
 
     final initialsWidget = Text(
@@ -823,9 +824,11 @@ class _DevoteeManageProfileSegment extends ConsumerWidget {
       ),
     );
     if (result == null || !context.mounted) return;
-    ref
-        .read(devoteeCentreRolesProvider.notifier)
-        .setRole(item.id, result.role);
+    ref.read(devoteeCentreRolesProvider.notifier).setRole(
+          item.id,
+          result.role,
+          uniqueId: item.uniqueId,
+        );
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(

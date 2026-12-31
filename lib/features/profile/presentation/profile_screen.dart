@@ -374,9 +374,10 @@ class _OverviewSection extends ConsumerWidget {
               ),
               Consumer(
                 builder: (context, ref, _) {
-                  final assignedRole =
-                      ref.watch(devoteeCentreRolesProvider)[profile.id] ??
-                          (profile.isIm ? DevoteeCentreRole.im : null);
+                  final rolesMap = ref.watch(devoteeCentreRolesProvider);
+                  final assignedRole = rolesMap[profile.id] ??
+                      rolesMap[profile.uniqueId] ??
+                      (profile.isIm ? DevoteeCentreRole.im : null);
                   if (assignedRole == null) return const SizedBox.shrink();
 
                   final trailing = assignedRole == DevoteeCentreRole.im

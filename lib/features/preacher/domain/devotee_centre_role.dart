@@ -64,19 +64,27 @@ class DevoteeCentreRolesNotifier
   Map<String, DevoteeCentreRole> build() =>
       const <String, DevoteeCentreRole>{};
 
-  DevoteeCentreRole? roleFor(String devoteeId) => state[devoteeId];
+  DevoteeCentreRole? roleFor(String devoteeId, {String? uniqueId}) =>
+      state[devoteeId] ?? (uniqueId != null ? state[uniqueId] : null);
 
-  void setRole(String devoteeId, DevoteeCentreRole? role) {
+  void setRole(
+    String devoteeId,
+    DevoteeCentreRole? role, {
+    String? uniqueId,
+  }) {
     final next = <String, DevoteeCentreRole>{...state};
     if (role == null) {
       next.remove(devoteeId);
+      if (uniqueId != null && uniqueId.isNotEmpty) next.remove(uniqueId);
     } else {
       next[devoteeId] = role;
+      if (uniqueId != null && uniqueId.isNotEmpty) next[uniqueId] = role;
     }
     state = Map<String, DevoteeCentreRole>.unmodifiable(next);
   }
 
-  void clearRole(String devoteeId) => setRole(devoteeId, null);
+  void clearRole(String devoteeId, {String? uniqueId}) =>
+      setRole(devoteeId, null, uniqueId: uniqueId);
 }
 
 final devoteeCentreRolesProvider = NotifierProvider<DevoteeCentreRolesNotifier,

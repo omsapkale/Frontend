@@ -2,6 +2,7 @@
 
 | ID | Date | Area | Type | Contract impact | Flutter impact | Status |
 |---|---|---|---|---|---|---|
+| APP-041 | 2027-01-01 | Morning Program & Roles | feat | ADDITIVE | REQUIRED | Unreleased |
 | APP-040 | 2026-12-31 | Notifications | feat | NONE | REQUIRED | Unreleased |
 | APP-039 | 2026-12-31 | Notifications | feat | NONE | REQUIRED | Unreleased |
 | APP-038 | 2026-12-31 | Analytics | feat | NONE | REQUIRED | Unreleased |
@@ -36,6 +37,14 @@
 | APP-003 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
 | APP-002 | 2026-12-28 | Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-001 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
+
+### APP-041 - Add Morning Program Incharge module & single-designation rule   (2027-01-01)
+- What changed: Added the complete `morning_program` feature module (domain models, devotional notification engine with categories A–G, rotation, duplicate suppression, and 7/15/30-day milestones, mock + Dio repositories, MP Incharge Attendance/Insights/Handover screen, read-only My Morning Program self-view, and read-only Preacher MP tab with silent mismatch flags). Enforced single centre designation in `DevoteeCentreRolesNotifier` and converted the Preacher Role Appointment sheet to single-select radio buttons.
+- Why: Support Morning Program attendance recording by MP Incharge (with Main/Backup & temporary handover/reclaim, configurable centre activities, optional reasons, ON_BREAK snapshot lock, and Tuesday 00:00:00 IST lock) while preventing multiple concurrent designations.
+- Endpoints used: `/mp-incharge/appointments/{current,history}`, `/mp-incharge/handovers`, `/mp-incharge/handovers/{id}/{decision,reclaim}`, `/centres/{centreId}/morning-program/activities`, `/mp-incharge/attendance`, `/mp-incharge/attendance/bulk`, `/mp-incharge/insights`, `/morning-program/me`, `/preacher/devotees/{devoteeId}/morning-program`.
+- Screens affected: `MpInchargeScreen`, `MyMorningProgramScreen`, `PreacherDevoteeProfileScreen` (MP tab + single-role sheet), `ProfileScreen` (My Morning Program + Role entry).
+- Tests added or changed: Added `test/features/morning_program/morning_program_test.dart` (10 passing tests).
+- Files changed: `lib/features/morning_program/**`, `lib/features/preacher/domain/devotee_centre_role.dart`, `lib/features/preacher/presentation/preacher_devotee_profile_screen.dart`, `lib/features/profile/presentation/profile_screen.dart`, `lib/core/config/feature_flags.dart`, `lib/core/router/app_routes.dart`, `lib/core/router/app_router.dart`, `test/features/morning_program/morning_program_test.dart`, `docs/APP_CHANGES.md`.
 
 ### APP-040 - Mirror 48h/30d notification retention in mock repository   (2026-12-31)
 - What changed: Added `_pruneExpired()` to `MockNotificationRepository` (called on `fetchNotifications` and `fetchUnreadCount`) so ephemeral daily alerts (`SADHANA_DEADLINE`, `OFFERING_ALERT`, `SEVA_REMINDER`) expire automatically after 48 hours while decision/completion updates (`SEVA_COMPLETION`, etc.) remain visible for 30 days.

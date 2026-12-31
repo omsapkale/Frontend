@@ -80,6 +80,11 @@ abstract final class FeatureFlags {
   // Centre Transfer (summary still says [PROPOSED - PENDING APPROVAL])
   static const bool centreTransferApproved = true;
 
+  // Morning Program & MP Incharge (v0.5.0 unreleased)
+  static const bool morningProgramApproved = true;
+  static const bool mpInchargeApproved = true;
+  static const bool mpHandoverApproved = true;
+
   // ── Effective runtime flags ────────────────────────────────────────────────
 
   // Sadhana
@@ -122,4 +127,9 @@ abstract final class FeatureFlags {
 
   // Centre Transfer
   static bool get centreTransfer => _effective(centreTransferApproved);
+
+  // Morning Program & MP Incharge
+  static bool get morningProgram => _effective(morningProgramApproved);
+  static bool get mpIncharge => _effective(mpInchargeApproved);
+  static bool get mpHandover => _effective(mpHandoverApproved);
 }

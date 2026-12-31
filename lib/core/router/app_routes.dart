@@ -60,6 +60,12 @@ abstract final class AppRoutes {
   static const String imRoleName = 'im-role';
   static const String imRolePath = '/im/role';
 
+  static const String mpInchargeName = 'mp-incharge';
+  static const String mpInchargePath = '/mp-incharge';
+
+  static const String myMorningProgramName = 'my-morning-program';
+  static const String myMorningProgramPath = '/morning-program/me';
+
   static const String profileName = 'profile';
   static const String profilePath = '/profile';
 

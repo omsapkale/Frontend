@@ -14,6 +14,7 @@ import '../../../shared/widgets/app_sliding_pill_tabs.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../groups/data/group_repository.dart';
 import '../../groups/domain/group_models.dart';
+import '../../morning_program/presentation/preacher_mp_attendance_segment.dart';
 import '../../sadhana/presentation/sadhana_analytics_screen.dart';
 import '../../seva/domain/seva_models.dart';
 import '../data/preacher_dtos.dart';
@@ -79,9 +80,10 @@ class _PreacherDevoteeProfileScreenState
               AppSpacing.xs,
             ),
             child: AppSlidingPillTabs<int>(
-              values: const [0, 1, 2],
+              values: const [0, 1, 2, 3],
               selected: _tabIndex,
-              labelBuilder: (i) => const ['Analytics', 'Seva', 'Profile'][i],
+              labelBuilder: (i) =>
+                  const ['Analytics', 'Seva', 'MP', 'Profile'][i],
               onSelected: (i) => setState(() => _tabIndex = i),
             ),
           ),
@@ -96,6 +98,7 @@ class _PreacherDevoteeProfileScreenState
                   embedded: true,
                 ),
                 _DevoteeSevaHistorySegment(devoteeId: item.id),
+                PreacherMpAttendanceSegment(devoteeId: item.id),
                 _DevoteeManageProfileSegment(
                   item: item,
                   isMutating: state.isMutating,
@@ -453,12 +456,8 @@ class _DevoteeManageProfileSegment extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final textTheme = context.textTheme;
     final colorScheme = context.colorScheme;
-    final assignedRoles =
-        ref.watch(devoteeCentreRolesProvider)[item.id] ??
-            const <DevoteeCentreRole>{};
-    final roleSummary = assignedRoles.isEmpty
-        ? 'Devotee'
-        : assignedRoles.map((r) => r.shortLabel).join(' · ');
+    final assignedRole = ref.watch(devoteeCentreRolesProvider)[item.id];
+    final roleSummary = assignedRole?.shortLabel ?? 'Devotee';
 
     final initialsWidget = Text(
       _initials(item.fullName),
@@ -634,9 +633,7 @@ class _DevoteeManageProfileSegment extends ConsumerWidget {
                   _DetailRow(
                     icon: Icons.assignment_ind_outlined,
                     label: 'Appointed Role',
-                    value: assignedRoles.isEmpty
-                        ? 'None'
-                        : assignedRoles.map((r) => r.shortLabel).join(', '),
+                    value: assignedRole?.shortLabel ?? 'None',
                   ),
                   if (item.counsellorName != null) ...[
                     _rowDivider(colorScheme),
@@ -705,16 +702,16 @@ class _DevoteeManageProfileSegment extends ConsumerWidget {
                   _ControlRow(
                     icon: Icons.assignment_ind_outlined,
                     label: 'Role Appointment',
-                    subtitle: assignedRoles.isEmpty
-                        ? 'Assign IM, OC, Morning Program or Kitchen'
-                        : assignedRoles.map((r) => r.shortLabel).join(' · '),
+                    subtitle: assignedRole == null
+                        ? 'Assign one role: IM, OC, MP Incharge or Kitchen'
+                        : assignedRole.label,
                     onTap: isMutating
                         ? null
                         : () => _showRoleAppointmentSheet(
                               context,
                               ref,
                               item,
-                              assignedRoles,
+                              assignedRole,
                             ),
                   ),
                   _rowDivider(colorScheme),
@@ -814,27 +811,27 @@ class _DevoteeManageProfileSegment extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     MonitoredDevoteeItem item,
-    Set<DevoteeCentreRole> initialRoles,
+    DevoteeCentreRole? initialRole,
   ) async {
-    final selected = await showModalBottomSheet<Set<DevoteeCentreRole>>(
+    final result = await showModalBottomSheet<_RolePickerResult>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
       builder: (_) => _RoleAppointmentSheet(
         devoteeName: item.fullName,
-        initialRoles: initialRoles,
+        initialRole: initialRole,
       ),
     );
-    if (selected == null || !context.mounted) return;
+    if (result == null || !context.mounted) return;
     ref
         .read(devoteeCentreRolesProvider.notifier)
-        .setRoles(item.id, selected);
+        .setRole(item.id, result.role);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          selected.isEmpty
-              ? 'Removed appointed roles for ${item.fullName}.'
-              : 'Updated roles for ${item.fullName}: ${selected.map((r) => r.shortLabel).join(', ')}.',
+          result.role == null
+              ? 'Removed appointed role for ${item.fullName}.'
+              : 'Assigned ${result.role!.shortLabel} to ${item.fullName}.',
         ),
       ),
     );
@@ -1070,26 +1067,32 @@ class _ControlRow extends StatelessWidget {
   }
 }
 
+class _RolePickerResult {
+  const _RolePickerResult(this.role);
+
+  final DevoteeCentreRole? role;
+}
+
 class _RoleAppointmentSheet extends StatefulWidget {
   const _RoleAppointmentSheet({
     required this.devoteeName,
-    required this.initialRoles,
+    required this.initialRole,
   });
 
   final String devoteeName;
-  final Set<DevoteeCentreRole> initialRoles;
+  final DevoteeCentreRole? initialRole;
 
   @override
   State<_RoleAppointmentSheet> createState() => _RoleAppointmentSheetState();
 }
 
 class _RoleAppointmentSheetState extends State<_RoleAppointmentSheet> {
-  late final Set<DevoteeCentreRole> _selected;
+  DevoteeCentreRole? _selected;
 
   @override
   void initState() {
     super.initState();
-    _selected = <DevoteeCentreRole>{...widget.initialRoles};
+    _selected = widget.initialRole;
   }
 
   @override
@@ -1115,69 +1118,88 @@ class _RoleAppointmentSheetState extends State<_RoleAppointmentSheet> {
             ),
             const SizedBox(height: 2),
             Text(
-              'Assign centre responsibility roles for ${widget.devoteeName}.',
+              'Only one designation can be active at a time for ${widget.devoteeName}.',
               style: textTheme.bodySmall?.copyWith(
                 color: colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: AppSpacing.md),
-            for (final role in DevoteeCentreRole.values) ...[
-              CheckboxListTile(
-                contentPadding: const EdgeInsets.symmetric(horizontal: 6),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(AppRadius.cardSm),
-                ),
-                value: _selected.contains(role),
-                onChanged: (checked) {
-                  setState(() {
-                    if (checked == true) {
-                      _selected.add(role);
-                    } else {
-                      _selected.remove(role);
-                    }
-                  });
-                },
-                title: Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        role.label,
-                        style: textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
+            RadioGroup<DevoteeCentreRole?>(
+              groupValue: _selected,
+              onChanged: (val) => setState(() => _selected = val),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  RadioListTile<DevoteeCentreRole?>(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 6),
+                    value: null,
+                    title: Text(
+                      'None (Regular Devotee)',
+                      style: textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    subtitle: Text(
+                      'No active centre designation.',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  Divider(
+                    height: 1,
+                    thickness: 0.5,
+                    color: colorScheme.outlineVariant,
+                  ),
+                  for (final role in DevoteeCentreRole.values) ...[
+                    RadioListTile<DevoteeCentreRole?>(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 6),
+                      value: role,
+                      title: Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              role.label,
+                              style: textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                          if (!role.isLive) ...[
+                            const SizedBox(width: 6),
+                            Text(
+                              'Soon',
+                              style: textTheme.labelSmall?.copyWith(
+                                color: colorScheme.primary,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      subtitle: Text(
+                        role.description,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ),
-                    if (!role.isLive) ...[
-                      const SizedBox(width: 6),
-                      Text(
-                        'Soon',
-                        style: textTheme.labelSmall?.copyWith(
-                          color: colorScheme.primary,
-                          fontWeight: FontWeight.w600,
-                        ),
+                    if (role != DevoteeCentreRole.values.last)
+                      Divider(
+                        height: 1,
+                        thickness: 0.5,
+                        color: colorScheme.outlineVariant,
                       ),
-                    ],
                   ],
-                ),
-                subtitle: Text(
-                  role.description,
-                  style: textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
+                ],
               ),
-              if (role != DevoteeCentreRole.values.last)
-                Divider(
-                  height: 1,
-                  thickness: 0.5,
-                  color: colorScheme.outlineVariant,
-                ),
-            ],
+            ),
             const SizedBox(height: AppSpacing.md),
             AppPrimaryButton(
-              label: 'Save Roles',
+              label: 'Save Role',
               icon: Icons.check_rounded,
-              onPressed: () => Navigator.of(context).pop(_selected),
+              onPressed: () =>
+                  Navigator.of(context).pop(_RolePickerResult(_selected)),
             ),
           ],
         ),

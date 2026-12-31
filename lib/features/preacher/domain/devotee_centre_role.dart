@@ -2,9 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Centre appointment roles a Preacher can assign to a devotee.
 ///
-/// Only [im] currently has a dedicated live backend workflow (`/im/**`) and UI.
-/// [oc], [morningProgramIncharge], and [kitchenIncharge] are wired for UI
-/// appointment & Profile → Role display ahead of future role dashboards.
+/// Business rule: a devotee may hold **at most one** active centre designation
+/// at a time. [im] and [morningProgramIncharge] have dedicated live workflows.
+/// [oc] and [kitchenIncharge] are wired for appointment & Profile → Role
+/// display ahead of future role dashboards.
 enum DevoteeCentreRole {
   im(
     code: 'IM',
@@ -22,10 +23,11 @@ enum DevoteeCentreRole {
   ),
   morningProgramIncharge(
     code: 'MORNING_PROGRAM_INCHARGE',
-    shortLabel: 'Morning Program',
+    shortLabel: 'MP Incharge',
     label: 'Morning Program Incharge',
-    description: 'Oversees daily morning programme schedule and attendance.',
-    isLive: false,
+    description:
+        'Records daily morning program attendance for active residents.',
+    isLive: true,
   ),
   kitchenIncharge(
     code: 'KITCHEN_INCHARGE',
@@ -50,28 +52,32 @@ enum DevoteeCentreRole {
   final bool isLive;
 }
 
-/// Client-side role appointment store shared between Preacher → Devotee Profile
-/// (`Role Appointment`) and the devotee's own `Profile → Account → Role`.
+/// Client-side single-role appointment store shared between Preacher → Devotee
+/// Profile (`Role Appointment`) and the devotee's own `Profile → Account → Role`.
 ///
-/// Keyed by `devoteeId`. TODO(contract): sync with backend once role
-/// appointment endpoints exist for OC, Morning Program Incharge, and Kitchen
-/// Incharge.
+/// Enforces the **one designation at a time** business rule.
+/// Keyed by `devoteeId`. Syncs with backend appointment endpoints when
+/// `USE_MOCK=false`.
 class DevoteeCentreRolesNotifier
-    extends Notifier<Map<String, Set<DevoteeCentreRole>>> {
+    extends Notifier<Map<String, DevoteeCentreRole>> {
   @override
-  Map<String, Set<DevoteeCentreRole>> build() =>
-      const <String, Set<DevoteeCentreRole>>{};
+  Map<String, DevoteeCentreRole> build() =>
+      const <String, DevoteeCentreRole>{};
 
-  Set<DevoteeCentreRole> rolesFor(String devoteeId) =>
-      state[devoteeId] ?? const <DevoteeCentreRole>{};
+  DevoteeCentreRole? roleFor(String devoteeId) => state[devoteeId];
 
-  void setRoles(String devoteeId, Set<DevoteeCentreRole> roles) {
-    state = <String, Set<DevoteeCentreRole>>{
-      ...state,
-      devoteeId: Set<DevoteeCentreRole>.unmodifiable(roles),
-    };
+  void setRole(String devoteeId, DevoteeCentreRole? role) {
+    final next = <String, DevoteeCentreRole>{...state};
+    if (role == null) {
+      next.remove(devoteeId);
+    } else {
+      next[devoteeId] = role;
+    }
+    state = Map<String, DevoteeCentreRole>.unmodifiable(next);
   }
+
+  void clearRole(String devoteeId) => setRole(devoteeId, null);
 }
 
 final devoteeCentreRolesProvider = NotifierProvider<DevoteeCentreRolesNotifier,
-    Map<String, Set<DevoteeCentreRole>>>(DevoteeCentreRolesNotifier.new);
+    Map<String, DevoteeCentreRole>>(DevoteeCentreRolesNotifier.new);

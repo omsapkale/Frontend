@@ -1013,8 +1013,26 @@ Future<void> _showResidenceStatusDialog({
 }
 
 // =============================================================================
-// 2. PENDING REGISTRATIONS & FLAG-GATED PREACHER ONBOARDING
+// 2. CLEAN PENDING REGISTRATIONS & PREACHER ONBOARDING
 // =============================================================================
+
+String _shortIstDate(DateTime utc) {
+  final ist = AppDateTimeUtils.toIstWallClock(utc);
+  return AppDateTimeUtils.formatDateFriendly(
+    DateTime(ist.year, ist.month, ist.day),
+  ).replaceAll(RegExp(r'\s\d{4}$'), '');
+}
+
+String _nameInitials(String fullName) {
+  final parts = fullName
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((p) => p.isNotEmpty)
+      .toList();
+  if (parts.isEmpty) return 'D';
+  if (parts.length == 1) return parts.first.substring(0, 1).toUpperCase();
+  return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+}
 
 class _RegistrationsSection extends ConsumerWidget {
   const _RegistrationsSection({required this.state});
@@ -1024,44 +1042,83 @@ class _RegistrationsSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final textTheme = context.textTheme;
+    final colorScheme = context.colorScheme;
+    final regs = state.pendingRegistrations;
+    final onboarding = state.pendingOnboarding;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Pending Devotee Registrations', style: textTheme.titleMedium),
-        const SizedBox(height: AppSpacing.xs),
-        if (state.pendingRegistrations.isEmpty)
+        Padding(
+          padding: const EdgeInsets.only(left: 2, bottom: 8),
+          child: Text(
+            'Devotee Registrations · ${regs.length}',
+            style: textTheme.labelLarge?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+        if (regs.isEmpty)
           const AppEmptyState(
             icon: Icons.how_to_reg_outlined,
             title: 'No pending registrations',
             message: 'New devotee sign-ups for your centre will appear here.',
           )
         else
-          ListView.separated(
-            shrinkWrap: true,
-            padding: EdgeInsets.zero,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: state.pendingRegistrations.length,
-            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),
-            itemBuilder: (context, index) => _RegistrationApprovalCard(
-              item: state.pendingRegistrations[index],
-              isMutating: state.isMutating,
+          Container(
+            decoration: BoxDecoration(
+              color: colorScheme.surface,
+              borderRadius: BorderRadius.circular(AppRadius.card),
+              border: Border.all(
+                color: colorScheme.outlineVariant,
+                width: 0.7,
+              ),
+            ),
+            child: ListView.separated(
+              shrinkWrap: true,
+              padding: EdgeInsets.zero,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: regs.length,
+              separatorBuilder: (_, _) => Divider(
+                height: 1,
+                thickness: 0.6,
+                indent: 68,
+                color: colorScheme.outlineVariant,
+              ),
+              itemBuilder: (context, index) => _RegistrationApprovalRow(
+                item: regs[index],
+                isMutating: state.isMutating,
+                isFirst: index == 0,
+                isLast: index == regs.length - 1,
+              ),
             ),
           ),
+        if (regs.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Padding(
+            padding: const EdgeInsets.only(left: 4),
+            child: Text(
+              'Tap a row to review details, approve or reject.',
+              style: textTheme.bodySmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ],
         if (FeatureFlags.preacherOnboarding) ...[
           const SizedBox(height: AppSpacing.lg),
-          Text(
-            'Preacher Onboarding [Proposed]',
-            style: textTheme.titleMedium,
-          ),
-          const SizedBox(height: AppSpacing.xxs),
-          Text(
-            'Gated behind FeatureFlags.preacherOnboarding — Option A approval workflow.',
-            style: textTheme.bodySmall?.copyWith(
-              color: context.colorScheme.onSurfaceVariant,
+          Padding(
+            padding: const EdgeInsets.only(left: 2, bottom: 8),
+            child: Text(
+              'Preacher Onboarding · ${onboarding.length}',
+              style: textTheme.labelLarge?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
-          const SizedBox(height: AppSpacing.xs),
-          if (state.pendingOnboarding.isEmpty)
+          if (onboarding.isEmpty)
             const AppEmptyState(
               icon: Icons.badge_outlined,
               title: 'No pending preacher onboarding',
@@ -1069,15 +1126,32 @@ class _RegistrationsSection extends ConsumerWidget {
                   'Self-registered preacher accounts awaiting approval appear here.',
             )
           else
-            ListView.separated(
-              shrinkWrap: true,
-            padding: EdgeInsets.zero,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: state.pendingOnboarding.length,
-              separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),
-              itemBuilder: (context, index) => _RegistrationApprovalCard(
-                item: state.pendingOnboarding[index],
-                isMutating: state.isMutating,
+            Container(
+              decoration: BoxDecoration(
+                color: colorScheme.surface,
+                borderRadius: BorderRadius.circular(AppRadius.card),
+                border: Border.all(
+                  color: colorScheme.outlineVariant,
+                  width: 0.7,
+                ),
+              ),
+              child: ListView.separated(
+                shrinkWrap: true,
+                padding: EdgeInsets.zero,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: onboarding.length,
+                separatorBuilder: (_, _) => Divider(
+                  height: 1,
+                  thickness: 0.6,
+                  indent: 68,
+                  color: colorScheme.outlineVariant,
+                ),
+                itemBuilder: (context, index) => _RegistrationApprovalRow(
+                  item: onboarding[index],
+                  isMutating: state.isMutating,
+                  isFirst: index == 0,
+                  isLast: index == onboarding.length - 1,
+                ),
               ),
             ),
         ],
@@ -1086,95 +1160,161 @@ class _RegistrationsSection extends ConsumerWidget {
   }
 }
 
-class _RegistrationApprovalCard extends ConsumerWidget {
-  const _RegistrationApprovalCard({
+class _RegistrationApprovalRow extends ConsumerWidget {
+  const _RegistrationApprovalRow({
     required this.item,
     required this.isMutating,
+    required this.isFirst,
+    required this.isLast,
   });
 
   final PreacherRegistrationItem item;
   final bool isMutating;
+  final bool isFirst;
+  final bool isLast;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final textTheme = context.textTheme;
     final colorScheme = context.colorScheme;
-    return AppBentoCard(
-      radius: AppRadius.cardSm,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Wrap(
-            spacing: AppSpacing.xs,
-            runSpacing: AppSpacing.xs,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(item.fullName, style: textTheme.titleSmall),
-              AppStatusChip(
-                label: item.isPreacherOnboarding
-                    ? 'Preacher [Proposed]'
-                    : 'Devotee',
-                tone: AppStatusTone.warning,
-                icon: Icons.hourglass_top_outlined,
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.xxs),
-          Text(
-            item.email,
-            style: textTheme.bodySmall?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-            ),
-          ),
-          Text(
-            'Centre: ${item.centreName ?? '—'} • '
-            'Submitted: ${AppDateTimeUtils.formatDateTimeIst(item.submittedAt)}',
-            style: textTheme.bodySmall?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Wrap(
-            spacing: AppSpacing.xs,
-            runSpacing: AppSpacing.xs,
-            children: [
-              AppPrimaryButton(
-                label: 'Approve',
-                icon: Icons.check,
-                expand: false,
-                onPressed: isMutating
-                    ? null
-                    : () => _handleDecision(
-                          context: context,
-                          ref: ref,
-                          action: DecisionAction.approve,
-                        ),
-              ),
-              Semantics(
-                button: true,
-                label: 'Reject ${item.fullName}',
-                child: OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: colorScheme.error,
-                    side: BorderSide(color: colorScheme.error),
-                  ),
-                  icon: const Icon(Icons.close, size: 20),
-                  label: const Text('Reject'),
-                  onPressed: isMutating
-                      ? null
-                      : () => _handleDecision(
-                            context: context,
-                            ref: ref,
-                            action: DecisionAction.reject,
-                          ),
+    final subtitle =
+        '${item.centreName ?? 'Centre'} · ${_shortIstDate(item.submittedAt)}';
+
+    return InkWell(
+      borderRadius: BorderRadius.vertical(
+        top: isFirst ? const Radius.circular(AppRadius.card) : Radius.zero,
+        bottom: isLast ? const Radius.circular(AppRadius.card) : Radius.zero,
+      ),
+      onTap: isMutating ? null : () => _showReviewSheet(context, ref),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 20,
+              backgroundColor: colorScheme.primary.withValues(alpha: 0.14),
+              child: Text(
+                _nameInitials(item.fullName),
+                style: textTheme.labelLarge?.copyWith(
+                  color: colorScheme.primary,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-            ],
-          ),
-        ],
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.fullName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 1),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              Icons.chevron_right_rounded,
+              size: 20,
+              color: colorScheme.onSurfaceVariant,
+            ),
+          ],
+        ),
       ),
     );
+  }
+
+  Future<void> _showReviewSheet(BuildContext context, WidgetRef ref) async {
+    final textTheme = context.textTheme;
+    final colorScheme = context.colorScheme;
+    final chosen = await showModalBottomSheet<DecisionAction>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetCtx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            0,
+            AppSpacing.md,
+            AppSpacing.md,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                item.fullName,
+                style: textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                item.isPreacherOnboarding
+                    ? 'Preacher Onboarding'
+                    : 'Devotee Registration',
+                style: textTheme.bodySmall?.copyWith(
+                  color: colorScheme.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              _SheetInfoLine(label: 'Email', value: item.email),
+              _SheetInfoLine(label: 'Centre', value: item.centreName ?? '—'),
+              _SheetInfoLine(
+                label: 'Submitted',
+                value: AppDateTimeUtils.formatDateTimeIst(item.submittedAt),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: colorScheme.error,
+                        side: BorderSide(color: colorScheme.error),
+                        minimumSize: const Size.fromHeight(46),
+                      ),
+                      icon: const Icon(Icons.close, size: 18),
+                      label: const Text('Reject'),
+                      onPressed: () =>
+                          Navigator.of(sheetCtx).pop(DecisionAction.reject),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  Expanded(
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(46),
+                      ),
+                      icon: const Icon(Icons.check, size: 18),
+                      label: const Text('Approve'),
+                      onPressed: () =>
+                          Navigator.of(sheetCtx).pop(DecisionAction.approve),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (chosen == null || !context.mounted) return;
+    await _handleDecision(context: context, ref: ref, action: chosen);
   }
 
   Future<void> _handleDecision({
@@ -1217,8 +1357,42 @@ class _RegistrationApprovalCard extends ConsumerWidget {
   }
 }
 
+class _SheetInfoLine extends StatelessWidget {
+  const _SheetInfoLine({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          Text(
+            label,
+            style: context.textTheme.bodyMedium?.copyWith(
+              color: context.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              value,
+              textAlign: TextAlign.end,
+              style: context.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 // =============================================================================
-// 3. PENDING PREACHER REQUESTS
+// 3. CLEAN PENDING PREACHER REQUESTS
 // =============================================================================
 
 class _RequestsSection extends ConsumerWidget {
@@ -1230,111 +1404,133 @@ class _RequestsSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final textTheme = context.textTheme;
     final colorScheme = context.colorScheme;
+    final reqs = state.pendingRequests;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Pending Workflow Requests', style: textTheme.titleMedium),
-        const SizedBox(height: AppSpacing.xxs),
-        Text(
-          'Decisions on requests requiring your authority (e.g. counsellor '
-          'change, residence status, centre transfer stage). Rejections require a reason.',
-          style: textTheme.bodySmall?.copyWith(
-            color: colorScheme.onSurfaceVariant,
+        Padding(
+          padding: const EdgeInsets.only(left: 2, bottom: 8),
+          child: Text(
+            'Pending Requests · ${reqs.length}',
+            style: textTheme.labelLarge?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
-        const SizedBox(height: AppSpacing.sm),
-        if (state.pendingRequests.isEmpty)
+        if (reqs.isEmpty)
           const AppEmptyState(
             icon: Icons.pending_actions_outlined,
             title: 'No pending requests',
             message: 'You are all caught up on approvals.',
           )
         else
-          ListView.separated(
-            shrinkWrap: true,
-            padding: EdgeInsets.zero,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: state.pendingRequests.length,
-            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),
-            itemBuilder: (context, index) {
-              final req = state.pendingRequests[index];
-              return AppBentoCard(
-                radius: AppRadius.cardSm,
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: AppSpacing.xs,
-                      runSpacing: AppSpacing.xs,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          req.requesterName ?? 'Devotee',
-                          style: textTheme.titleSmall,
-                        ),
-                        AppStatusChip(
-                          label: req.readableType,
-                          tone: AppStatusTone.info,
-                          icon: Icons.swap_horiz_outlined,
-                        ),
-                      ],
+          Container(
+            decoration: BoxDecoration(
+              color: colorScheme.surface,
+              borderRadius: BorderRadius.circular(AppRadius.card),
+              border: Border.all(
+                color: colorScheme.outlineVariant,
+                width: 0.7,
+              ),
+            ),
+            child: ListView.separated(
+              shrinkWrap: true,
+              padding: EdgeInsets.zero,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: reqs.length,
+              separatorBuilder: (_, _) => Divider(
+                height: 1,
+                thickness: 0.6,
+                indent: 68,
+                color: colorScheme.outlineVariant,
+              ),
+              itemBuilder: (context, index) {
+                final req = reqs[index];
+                return InkWell(
+                  borderRadius: BorderRadius.vertical(
+                    top: index == 0
+                        ? const Radius.circular(AppRadius.card)
+                        : Radius.zero,
+                    bottom: index == reqs.length - 1
+                        ? const Radius.circular(AppRadius.card)
+                        : Radius.zero,
+                  ),
+                  onTap: state.isMutating
+                      ? null
+                      : () => _showRequestSheet(context, ref, req),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
                     ),
-                    const SizedBox(height: AppSpacing.xxs),
-                    Text(
-                      'Submitted: ${AppDateTimeUtils.formatDateTimeIst(req.createdAt)}',
-                      style: textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Wrap(
-                      spacing: AppSpacing.xs,
-                      runSpacing: AppSpacing.xs,
+                    child: Row(
                       children: [
-                        AppPrimaryButton(
-                          label: 'Approve',
-                          icon: Icons.check,
-                          expand: false,
-                          onPressed: state.isMutating
-                              ? null
-                              : () => _decide(
-                                    context: context,
-                                    ref: ref,
-                                    req: req,
-                                    action: DecisionAction.approve,
-                                  ),
-                        ),
-                        Semantics(
-                          button: true,
-                          label: 'Reject ${req.readableType} request',
-                          child: OutlinedButton.icon(
-                            style: OutlinedButton.styleFrom(
-                              foregroundColor: colorScheme.error,
-                              side: BorderSide(color: colorScheme.error),
-                            ),
-                            icon: const Icon(Icons.close, size: 20),
-                            label: const Text('Reject'),
-                            onPressed: state.isMutating
-                                ? null
-                                : () => _decide(
-                                      context: context,
-                                      ref: ref,
-                                      req: req,
-                                      action: DecisionAction.reject,
-                                    ),
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: colorScheme.primary.withValues(alpha: 0.12),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.swap_horiz_rounded,
+                            size: 20,
+                            color: colorScheme.primary,
                           ),
                         ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                req.requesterName ?? 'Devotee',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 1),
+                              Text(
+                                '${req.readableType} · ${_shortIstDate(req.createdAt)}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 20,
+                          color: colorScheme.onSurfaceVariant,
+                        ),
                       ],
                     ),
-                  ],
-                ),
-              );
-            },
+                  ),
+                );
+              },
+            ),
           ),
         const CentreTransferPendingSection(),
         const CounsellorChangePendingSection(),
+        if (reqs.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Padding(
+            padding: const EdgeInsets.only(left: 4),
+            child: Text(
+              'Tap any request to review and decide.',
+              style: textTheme.bodySmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ],
         if (FeatureFlags.preacherResidenceStatusQueue) ...[
           const SizedBox(height: AppSpacing.lg),
           Text(
@@ -1480,6 +1676,86 @@ class _RequestsSection extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _showRequestSheet(
+    BuildContext context,
+    WidgetRef ref,
+    PreacherRequestItem req,
+  ) async {
+    final textTheme = context.textTheme;
+    final colorScheme = context.colorScheme;
+    final chosen = await showModalBottomSheet<DecisionAction>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetCtx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            0,
+            AppSpacing.md,
+            AppSpacing.md,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                req.requesterName ?? 'Devotee',
+                style: textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                req.readableType,
+                style: textTheme.bodySmall?.copyWith(
+                  color: colorScheme.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              _SheetInfoLine(
+                label: 'Submitted',
+                value: AppDateTimeUtils.formatDateTimeIst(req.createdAt),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: colorScheme.error,
+                        side: BorderSide(color: colorScheme.error),
+                        minimumSize: const Size.fromHeight(46),
+                      ),
+                      icon: const Icon(Icons.close, size: 18),
+                      label: const Text('Reject'),
+                      onPressed: () =>
+                          Navigator.of(sheetCtx).pop(DecisionAction.reject),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  Expanded(
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(46),
+                      ),
+                      icon: const Icon(Icons.check, size: 18),
+                      label: const Text('Approve'),
+                      onPressed: () =>
+                          Navigator.of(sheetCtx).pop(DecisionAction.approve),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (chosen == null || !context.mounted) return;
+    await _decide(context: context, ref: ref, req: req, action: chosen);
   }
 
   Future<void> _decide({

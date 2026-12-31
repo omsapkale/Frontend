@@ -2,6 +2,7 @@
 
 | ID | Date | Area | Type | Contract impact | Flutter impact | Status |
 |---|---|---|---|---|---|---|
+| APP-035 | 2026-12-31 | Preacher | feat | NONE | REQUIRED | Unreleased |
 | APP-034 | 2026-12-31 | Preacher | feat | NONE | REQUIRED | Unreleased |
 | APP-033 | 2026-12-31 | Preacher & Profile | feat | NONE | REQUIRED | Unreleased |
 | APP-032 | 2026-12-31 | Theme & Artwork | feat | NONE | REQUIRED | Unreleased |
@@ -30,6 +31,14 @@
 | APP-003 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
 | APP-002 | 2026-12-28 | Seva | feat | NONE | REQUIRED | Unreleased |
 | APP-001 | 2026-12-28 | Seva | fix | NONE | REQUIRED | Unreleased |
+
+### APP-035 - Clean up Preacher Approvals and Requests into inbox rows   (2026-12-31)
+- What changed: Redesigned `_RegistrationsSection`, `_RequestsSection`, and `CentreTransferPendingSection` into compact hairline-separated inbox rows matching the `Devotees` tab. Removed verbose technical explanations (`FeatureFlags.preacherOnboarding`, `[Proposed]` badges, raw `c-ggd -> c-nyc` IDs) and repeated chunky Approve/Reject buttons. Tapping any row now opens a clean Review bottom sheet showing full details plus Approve and Reject actions (still requiring a mandatory reason on Reject).
+- Why: Keep all three Preacher tabs calm, consistent, and effortless to scan.
+- Endpoints used: None (reuses existing Preacher & Centre Transfer approval endpoints).
+- Screens affected: `PreacherDashboardScreen` (`Approvals` & `Requests`), `CentreTransferPendingSection`.
+- Tests added or changed: Updated `test/preacher_test.dart` to test tapping a registration row → Review sheet → Reject mandatory reason, and verify clean headers.
+- Files changed: `lib/features/preacher/presentation/preacher_dashboard_screen.dart`, `lib/features/centre_transfer/presentation/centre_transfer_pending_section.dart`, `test/preacher_test.dart`, `docs/APP_CHANGES.md`.
 
 ### APP-034 - Clean up Preacher Dashboard into compact, scannable layout   (2026-12-31)
 - What changed: Replaced the 4 large KPI tiles with 2 compact overview tiles (`Devotees` and `Pending`). Collapsed 3 stacked pill bars into 1 clean `AppSlidingPillTabs` (`Devotees | Approvals (N) | Requests (N)`) plus a single search row with a Filter icon button opening `_MonitoringFilterSheet` (Relationship & Sadhana Group filters with active gold dot). Replaced the 3-line technical deduplication note with a single `N devotees · Read-only` line. Replaced capsule-filled devotee cards with a single hairline-separated grouped card displaying initials avatar, full name, and clean subtitle `<Group> · Counselee` or `<Group> · Resident` (omitting Member ID and `"Both"` as requested).

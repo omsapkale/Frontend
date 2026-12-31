@@ -88,6 +88,103 @@ class _CentreTransferPendingSectionState
     }
   }
 
+  String _friendlyCentre(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.toLowerCase().startsWith('c-')) {
+      return trimmed.substring(2).toUpperCase();
+    }
+    return trimmed;
+  }
+
+  Future<void> _showReviewSheet(CentreTransferRequest req) async {
+    final textTheme = context.textTheme;
+    final colorScheme = context.colorScheme;
+    final routeLabel =
+        '${_friendlyCentre(req.sourceCentreId)} → ${_friendlyCentre(req.destinationCentreId)}';
+    final chosen = await showModalBottomSheet<DecisionAction>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetCtx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            0,
+            AppSpacing.md,
+            AppSpacing.md,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                routeLabel,
+                style: textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                req.status.label,
+                style: textTheme.bodySmall?.copyWith(
+                  color: colorScheme.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              if (req.reason != null && req.reason!.isNotEmpty) ...[
+                Text(
+                  req.reason!,
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
+              ],
+              Text(
+                'Submitted: ${AppDateTimeUtils.formatDateTimeIst(req.createdAt)}',
+                style: textTheme.bodySmall?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: colorScheme.error,
+                        side: BorderSide(color: colorScheme.error),
+                        minimumSize: const Size.fromHeight(46),
+                      ),
+                      icon: const Icon(Icons.close, size: 18),
+                      label: const Text('Reject'),
+                      onPressed: () =>
+                          Navigator.of(sheetCtx).pop(DecisionAction.reject),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  Expanded(
+                    child: FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(46),
+                      ),
+                      icon: const Icon(Icons.check, size: 18),
+                      label: const Text('Approve'),
+                      onPressed: () =>
+                          Navigator.of(sheetCtx).pop(DecisionAction.approve),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (chosen == null || !mounted) return;
+    await _decide(req, chosen);
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!FeatureFlags.centreTransfer) return const SizedBox.shrink();
@@ -98,23 +195,20 @@ class _CentreTransferPendingSectionState
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: AppSpacing.lg),
-        Text(
-          'Pending Centre Transfers',
-          style: textTheme.titleMedium,
-        ),
-        const SizedBox(height: AppSpacing.xxs),
-        Text(
-          'Mandatory 2-stage approval: current counsellor and destination '
-          'centre preacher. Rejections require a reason.',
-          style: textTheme.bodySmall?.copyWith(
-            color: colorScheme.onSurfaceVariant,
+        Padding(
+          padding: const EdgeInsets.only(left: 2, bottom: 8),
+          child: Text(
+            'Centre Transfers · ${_items.length}',
+            style: textTheme.labelLarge?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
+            ),
           ),
         ),
-        const SizedBox(height: AppSpacing.xs),
         if (_loading)
           const AppSkeletonList(
             itemCount: 1,
-            itemHeight: 72,
+            itemHeight: 68,
             semanticLabel: 'Loading pending centre transfers',
           )
         else if (_items.isEmpty)
@@ -124,81 +218,96 @@ class _CentreTransferPendingSectionState
             message: 'Centre transfer requests awaiting your decision appear here.',
           )
         else
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: _items.length,
-            separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xs),
-            itemBuilder: (context, index) {
-              final req = _items[index];
-              return AppBentoCard(
-                radius: AppRadius.cardSm,
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Wrap(
-                      spacing: AppSpacing.xs,
-                      runSpacing: AppSpacing.xs,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      children: [
-                        Text(
-                          '${req.sourceCentreId} → ${req.destinationCentreId}',
-                          style: textTheme.titleSmall,
-                        ),
-                        AppStatusChip(
-                          label: req.status.label,
-                          tone: AppStatusTone.warning,
-                          icon: Icons.hourglass_top_outlined,
-                        ),
-                      ],
+          Container(
+            decoration: BoxDecoration(
+              color: colorScheme.surface,
+              borderRadius: BorderRadius.circular(AppRadius.card),
+              border: Border.all(
+                color: colorScheme.outlineVariant,
+                width: 0.7,
+              ),
+            ),
+            child: ListView.separated(
+              shrinkWrap: true,
+              padding: EdgeInsets.zero,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: _items.length,
+              separatorBuilder: (_, _) => Divider(
+                height: 1,
+                thickness: 0.6,
+                indent: 68,
+                color: colorScheme.outlineVariant,
+              ),
+              itemBuilder: (context, index) {
+                final req = _items[index];
+                final routeLabel =
+                    '${_friendlyCentre(req.sourceCentreId)} → ${_friendlyCentre(req.destinationCentreId)}';
+                return InkWell(
+                  borderRadius: BorderRadius.vertical(
+                    top: index == 0
+                        ? const Radius.circular(AppRadius.card)
+                        : Radius.zero,
+                    bottom: index == _items.length - 1
+                        ? const Radius.circular(AppRadius.card)
+                        : Radius.zero,
+                  ),
+                  onTap: _mutating ? null : () => _showReviewSheet(req),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
                     ),
-                    if (req.reason != null && req.reason!.isNotEmpty) ...[
-                      const SizedBox(height: AppSpacing.xxs),
-                      Text(
-                        req.reason!,
-                        style: textTheme.bodySmall?.copyWith(
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: colorScheme.primary.withValues(alpha: 0.12),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.transfer_within_a_station_outlined,
+                            size: 20,
+                            color: colorScheme.primary,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                routeLabel,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 1),
+                              Text(
+                                '${req.status.label} · 2-stage',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: textTheme.bodySmall?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 20,
                           color: colorScheme.onSurfaceVariant,
                         ),
-                      ),
-                    ],
-                    const SizedBox(height: AppSpacing.xxs),
-                    Text(
-                      'Submitted: ${AppDateTimeUtils.formatDateTimeIst(req.createdAt)}',
-                      style: textTheme.bodySmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Wrap(
-                      spacing: AppSpacing.xs,
-                      runSpacing: AppSpacing.xs,
-                      children: [
-                        AppPrimaryButton(
-                          label: 'Approve',
-                          icon: Icons.check,
-                          expand: false,
-                          onPressed: _mutating
-                              ? null
-                              : () => _decide(req, DecisionAction.approve),
-                        ),
-                        OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: colorScheme.error,
-                            side: BorderSide(color: colorScheme.error),
-                          ),
-                          icon: const Icon(Icons.close, size: 20),
-                          label: const Text('Reject'),
-                          onPressed: _mutating
-                              ? null
-                              : () => _decide(req, DecisionAction.reject),
-                        ),
                       ],
                     ),
-                  ],
-                ),
-              );
-            },
+                  ),
+                );
+              },
+            ),
           ),
       ],
     );

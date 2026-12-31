@@ -165,20 +165,22 @@ void main() {
         expect(find.textContaining('GGD-00012'), findsNothing);
         expect(find.textContaining('Both'), findsNothing);
 
-        // Switch to Approvals tab and verify Proposed Preacher Onboarding.
+        // Switch to Approvals tab and verify clean grouped inbox rows.
         final registrationsChip = find.widgetWithText(InkWell, 'Approvals (2)');
         await tester.ensureVisible(registrationsChip);
         await tester.pumpAndSettle();
         await tester.tap(registrationsChip);
         await tester.pumpAndSettle();
-        expect(find.text('Pending Devotee Registrations'), findsOneWidget);
-        expect(find.text('Preacher Onboarding [Proposed]'), findsOneWidget);
+        expect(find.text('Devotee Registrations · 2'), findsOneWidget);
+        expect(find.text('Preacher Onboarding · 1'), findsOneWidget);
+        expect(find.text('Rohan Sharma'), findsOneWidget);
 
-        // Tap Reject on first registration -> mandatory reason sheet blocks empty submit.
-        final rejectBtn = find.text('Reject').first;
-        await tester.ensureVisible(rejectBtn);
+        // Tap first registration row -> Review sheet -> Reject -> mandatory reason.
+        await tester.ensureVisible(find.text('Rohan Sharma'));
         await tester.pumpAndSettle();
-        await tester.tap(rejectBtn);
+        await tester.tap(find.text('Rohan Sharma'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Reject'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Confirm Reject'));
         await tester.pumpAndSettle();
@@ -196,7 +198,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(requestsChip);
         await tester.pumpAndSettle();
-        expect(find.text('Pending Workflow Requests'), findsOneWidget);
+        expect(find.text('Pending Requests · 2'), findsOneWidget);
 
         expect(tester.takeException(), isNull);
       },

@@ -3,17 +3,17 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_tokens.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/utils/date_time_utils.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../data/mp_repository.dart';
 import '../domain/mp_models.dart';
+import 'widgets/mp_month_ring_calendar.dart';
 
 /// Read-only Morning Program attendance segment embedded inside
 /// [PreacherDevoteeProfileScreen] (visible to same-centre preachers &
 /// outside-centre assigned counsellors).
 ///
-/// Includes silent preacher-only mismatch flags when a devotee self-logged
-/// `ON_TIME` in Sadhana while MP Incharge marked `LATE` or `ABSENT`.
+/// Uses the shared full-month ring calendar with silent preacher-only mismatch
+/// dots & per-day notes.
 class PreacherMpAttendanceSegment extends ConsumerStatefulWidget {
   const PreacherMpAttendanceSegment({
     super.key,
@@ -89,13 +89,17 @@ class _PreacherMpAttendanceSegmentState
       children: [
         AppBentoCard(
           radius: AppRadius.card,
-          padding: const EdgeInsets.all(AppSpacing.md),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.sm + 2,
+          ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               _MiniStat(
                 label: 'Attendance',
                 value: '${data.attendancePercentage}%',
+                highlight: true,
               ),
               _MiniStat(
                 label: 'Streak',
@@ -108,48 +112,13 @@ class _PreacherMpAttendanceSegmentState
             ],
           ),
         ),
-        if (data.mismatchFlags.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.md),
-          AppBentoCard(
-            radius: AppRadius.card,
-            padding: const EdgeInsets.all(AppSpacing.md),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      Icons.flag_outlined,
-                      size: 18,
-                      color: Colors.amber.shade700,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(
-                      'Cross-check Note (Preacher only)',
-                      style: context.textTheme.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: Colors.amber.shade700,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                for (final flag in data.mismatchFlags)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: Text(
-                      '${AppDateTimeUtils.formatDateForApi(flag.date)} • '
-                      '${flag.activityName}: Sadhana logged ${flag.sadhanaStatus}, '
-                      'MP marked ${flag.mpStatus.label}.',
-                      style: context.textTheme.bodySmall,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
+        const SizedBox(height: AppSpacing.sm),
+        MpMonthRingCalendar(
+          days: data.days,
+          mismatchFlags: data.mismatchFlags,
+        ),
         if (data.reasonBreakdown.isNotEmpty) ...[
-          const SizedBox(height: AppSpacing.md),
+          const SizedBox(height: AppSpacing.sm),
           Wrap(
             spacing: 8,
             runSpacing: 6,
@@ -159,63 +128,30 @@ class _PreacherMpAttendanceSegmentState
             ],
           ),
         ],
-        const SizedBox(height: AppSpacing.md),
-        for (final day in data.days)
-          Padding(
-            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-            child: AppBentoCard(
-              radius: AppRadius.card,
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    AppDateTimeUtils.formatDateForApi(day.date),
-                    style: context.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  for (final e in day.entries)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 2),
-                      child: Row(
-                        children: [
-                          Expanded(child: Text(e.activityName)),
-                          Text(
-                            e.status.label +
-                                (e.reason != null
-                                    ? ' (${e.reason!.label})'
-                                    : ''),
-                            style: context.textTheme.labelMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
       ],
     );
   }
 }
 
 class _MiniStat extends StatelessWidget {
-  const _MiniStat({required this.label, required this.value});
+  const _MiniStat({
+    required this.label,
+    required this.value,
+    this.highlight = false,
+  });
 
   final String label;
   final String value;
+  final bool highlight;
 
   @override
   Widget build(BuildContext context) => Column(
         children: [
           Text(
             value,
-            style: context.textTheme.titleLarge?.copyWith(
+            style: context.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w800,
+              color: highlight ? context.colorScheme.primary : null,
             ),
           ),
           Text(

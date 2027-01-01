@@ -3,13 +3,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_tokens.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/utils/date_time_utils.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../data/mp_repository.dart';
 import '../domain/mp_models.dart';
+import 'widgets/mp_month_ring_calendar.dart';
 
 /// Read-only self-view accessible from Profile → Account → My Morning Program.
-/// Privacy-preserving: displays only the current devotee's own attendance.
+/// Privacy-preserving: displays only the current devotee's own attendance in
+/// the shared full-month ring calendar (never exposes mismatch flags).
 class MyMorningProgramScreen extends ConsumerStatefulWidget {
   const MyMorningProgramScreen({super.key});
 
@@ -81,13 +82,17 @@ class _MyMorningProgramScreenState
                       children: [
                         AppBentoCard(
                           radius: AppRadius.card,
-                          padding: const EdgeInsets.all(AppSpacing.md),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.md,
+                            vertical: AppSpacing.sm + 2,
+                          ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceAround,
                             children: [
                               _StatColumn(
                                 label: 'Attendance',
                                 value: '${history.attendancePercentage}%',
+                                highlight: true,
                               ),
                               _StatColumn(
                                 label: 'Streak',
@@ -104,6 +109,7 @@ class _MyMorningProgramScreenState
                           const SizedBox(height: AppSpacing.sm),
                           Wrap(
                             spacing: 8,
+                            runSpacing: 6,
                             children: [
                               for (final m in history.milestonesReached)
                                 Chip(
@@ -116,54 +122,9 @@ class _MyMorningProgramScreenState
                             ],
                           ),
                         ],
-                        const SizedBox(height: AppSpacing.md),
-                        Text(
-                          'Recent Days',
-                          style: context.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                        for (final day in history.days)
-                          Padding(
-                            padding:
-                                const EdgeInsets.only(bottom: AppSpacing.sm),
-                            child: AppBentoCard(
-                              radius: AppRadius.card,
-                              padding: const EdgeInsets.all(AppSpacing.md),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    AppDateTimeUtils.formatDateForApi(day.date),
-                                    style: context.textTheme.titleSmall
-                                        ?.copyWith(fontWeight: FontWeight.w700),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  for (final e in day.entries)
-                                    Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                          vertical: 2),
-                                      child: Row(
-                                        children: [
-                                          Expanded(child: Text(e.activityName)),
-                                          Text(
-                                            e.status.label +
-                                                (e.reason != null
-                                                    ? ' (${e.reason!.label})'
-                                                    : ''),
-                                            style: context.textTheme.labelMedium
-                                                ?.copyWith(
-                                              fontWeight: FontWeight.w700,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ),
+                        const SizedBox(height: AppSpacing.sm),
+                        // Shared full-month ring calendar (no preacher flags)
+                        MpMonthRingCalendar(days: history.days),
                       ],
                     ),
     );
@@ -171,18 +132,24 @@ class _MyMorningProgramScreenState
 }
 
 class _StatColumn extends StatelessWidget {
-  const _StatColumn({required this.label, required this.value});
+  const _StatColumn({
+    required this.label,
+    required this.value,
+    this.highlight = false,
+  });
 
   final String label;
   final String value;
+  final bool highlight;
 
   @override
   Widget build(BuildContext context) => Column(
         children: [
           Text(
             value,
-            style: context.textTheme.headlineSmall?.copyWith(
+            style: context.textTheme.titleMedium?.copyWith(
               fontWeight: FontWeight.w800,
+              color: highlight ? context.colorScheme.primary : null,
             ),
           ),
           Text(

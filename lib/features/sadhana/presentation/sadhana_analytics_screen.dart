@@ -31,6 +31,7 @@ class SadhanaAnalyticsScreen extends ConsumerStatefulWidget {
     this.devoteeName,
     this.devoteeGroupName,
     this.embedded = false,
+    this.topSwitcher,
   });
 
   /// Non-null when a preacher/counsellor opens a devotee's dashboard (read-only).
@@ -40,6 +41,9 @@ class SadhanaAnalyticsScreen extends ConsumerStatefulWidget {
 
   /// When true, renders only the scrollable dashboard body without a Scaffold/AppBar.
   final bool embedded;
+
+  /// Optional pill switcher placed directly below the hero banner.
+  final Widget? topSwitcher;
 
   @override
   ConsumerState<SadhanaAnalyticsScreen> createState() =>
@@ -241,6 +245,10 @@ class _SadhanaAnalyticsScreenState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (widget.topSwitcher != null) ...[
+                    const SizedBox(height: AppSpacing.xs),
+                    widget.topSwitcher!,
+                  ],
                   // Strava-style hairline 3-stat summary strip (zero boxes!)
                   if (widget.devoteeId == null && snapshot != null) ...[
                     const SizedBox(height: AppSpacing.xs),

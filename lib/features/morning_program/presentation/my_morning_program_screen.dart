@@ -13,7 +13,17 @@ import 'widgets/mp_month_ring_calendar.dart';
 /// Features the Gajendra lotus full-bleed hero banner, streak summary, and
 /// the swipeable full-month ring calendar with connected streak ribbons.
 class MyMorningProgramScreen extends ConsumerStatefulWidget {
-  const MyMorningProgramScreen({super.key});
+  const MyMorningProgramScreen({
+    super.key,
+    this.embedded = false,
+    this.topSwitcher,
+  });
+
+  /// True when embedded inside [SadhanaHomeHubScreen] (hides back arrow & Scaffold).
+  final bool embedded;
+
+  /// Optional pill switcher placed directly below the hero banner.
+  final Widget? topSwitcher;
 
   @override
   ConsumerState<MyMorningProgramScreen> createState() =>
@@ -60,25 +70,26 @@ class _MyMorningProgramScreenState
     final topPad = MediaQuery.of(context).padding.top;
     final colorScheme = context.colorScheme;
 
-    return Scaffold(
-      extendBodyBehindAppBar: true,
-      body: RefreshIndicator(
-        onRefresh: _load,
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.only(bottom: AppSpacing.xl * 2),
-          child: Stack(
-            children: [
-              const SpiritualHeroBackdrop(
-                slot: SpiritualArtworkSlot.morningProgramHeader,
-                height: 255,
-                alignment: Alignment(0, -0.20),
-                topScrim: true,
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // Transparent floating header row
+    final body = RefreshIndicator(
+      onRefresh: _load,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.only(bottom: widget.embedded ? 110 : AppSpacing.xl * 2),
+        child: Stack(
+          children: [
+            const SpiritualHeroBackdrop(
+              slot: SpiritualArtworkSlot.morningProgramHeader,
+              height: 255,
+              alignment: Alignment(0, -0.20),
+              topScrim: true,
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (widget.embedded)
+                  SizedBox(height: topPad + kToolbarHeight + 82)
+                else ...[
+                  // Transparent floating header row (standalone pushed route)
                   Padding(
                     padding: EdgeInsets.fromLTRB(
                       AppSpacing.sm,
@@ -90,7 +101,8 @@ class _MyMorningProgramScreenState
                       children: [
                         IconButton(
                           style: IconButton.styleFrom(
-                            backgroundColor: Colors.black.withValues(alpha: 0.42),
+                            backgroundColor:
+                                Colors.black.withValues(alpha: 0.42),
                             foregroundColor: Colors.white,
                           ),
                           onPressed: () => Navigator.of(context).pop(),
@@ -112,121 +124,125 @@ class _MyMorningProgramScreenState
                     ),
                   ),
                   const SizedBox(height: 82),
+                ],
 
-                  if (_loading)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 80),
-                      child: Center(child: CircularProgressIndicator()),
-                    )
-                  else if (_error != null)
-                    Padding(
-                      padding: const EdgeInsets.all(AppSpacing.lg),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(_error!, textAlign: TextAlign.center),
-                          const SizedBox(height: AppSpacing.md),
-                          AppPrimaryButton(
-                            label: 'Retry',
-                            icon: Icons.refresh_rounded,
-                            onPressed: _load,
-                          ),
-                        ],
-                      ),
-                    )
-                  else if (history == null)
-                    const Padding(
-                      padding: EdgeInsets.all(AppSpacing.lg),
-                      child: Center(child: Text('No attendance records yet.')),
-                    )
-                  else
-                    Padding(
-                      padding:
-                          const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          // Hero bottom streak + attendance summary (tucked cleanly into dark fade)
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.end,
+                if (_loading)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 80),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(_error!, textAlign: TextAlign.center),
+                        const SizedBox(height: AppSpacing.md),
+                        AppPrimaryButton(
+                          label: 'Retry',
+                          icon: Icons.refresh_rounded,
+                          onPressed: _load,
+                        ),
+                      ],
+                    ),
+                  )
+                else if (history == null)
+                  const Padding(
+                    padding: EdgeInsets.all(AppSpacing.lg),
+                    child: Center(child: Text('No attendance records yet.')),
+                  )
+                else ...[
+                  // Hero bottom streak + attendance summary
+                  Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.baseline,
-                                      textBaseline: TextBaseline.alphabetic,
-                                      children: [
-                                        Text(
-                                          '${history.currentFullStreakDays}',
-                                          style: context.textTheme.headlineLarge
-                                              ?.copyWith(
-                                            fontWeight: FontWeight.w800,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Text(
-                                          'day streak',
-                                          style: context.textTheme.labelLarge
-                                              ?.copyWith(
-                                            color: colorScheme.primary,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                    Text(
-                                      '${history.attendancePercentage}% attendance · Best ${history.bestFullStreakDays}d',
-                                      style:
-                                          context.textTheme.bodySmall?.copyWith(
-                                        color: colorScheme.onSurfaceVariant,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              if (history.milestonesReached.isNotEmpty)
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 5,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: colorScheme.primary
-                                        .withValues(alpha: 0.16),
-                                    borderRadius:
-                                        BorderRadius.circular(AppRadius.full),
-                                    border: Border.all(
-                                      color: colorScheme.primary
-                                          .withValues(alpha: 0.45),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.baseline,
+                                textBaseline: TextBaseline.alphabetic,
+                                children: [
+                                  Text(
+                                    '${history.currentFullStreakDays}',
+                                    style: context.textTheme.headlineLarge
+                                        ?.copyWith(
+                                      fontWeight: FontWeight.w800,
                                     ),
                                   ),
-                                  child: Text(
-                                    '🏆 ${history.milestonesReached.last}d',
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'day streak',
                                     style:
-                                        context.textTheme.labelSmall?.copyWith(
+                                        context.textTheme.labelLarge?.copyWith(
                                       color: colorScheme.primary,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
+                                ],
+                              ),
+                              Text(
+                                '${history.attendancePercentage}% attendance · Best ${history.bestFullStreakDays}d',
+                                style: context.textTheme.bodySmall?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
                                 ),
+                              ),
                             ],
                           ),
-                          const SizedBox(height: AppSpacing.md),
-
-                          // Swipeable full-month ring calendar with connected streak ribbons
-                          MpMonthRingCalendar(days: history.days),
-                        ],
-                      ),
+                        ),
+                        if (history.milestonesReached.isNotEmpty)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colorScheme.primary.withValues(alpha: 0.16),
+                              borderRadius:
+                                  BorderRadius.circular(AppRadius.full),
+                              border: Border.all(
+                                color:
+                                    colorScheme.primary.withValues(alpha: 0.45),
+                              ),
+                            ),
+                            child: Text(
+                              '🏆 ${history.milestonesReached.last}d',
+                              style: context.textTheme.labelSmall?.copyWith(
+                                color: colorScheme.primary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
+                  ),
+                  if (widget.topSwitcher != null) ...[
+                    const SizedBox(height: AppSpacing.xs),
+                    widget.topSwitcher!,
+                  ],
+                  const SizedBox(height: AppSpacing.sm),
+                  Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                    child: MpMonthRingCalendar(days: history.days),
+                  ),
                 ],
-              ),
-            ],
-          ),
+              ],
+            ),
+          ],
         ),
       ),
+    );
+
+    if (widget.embedded) return body;
+    return Scaffold(
+      extendBodyBehindAppBar: true,
+      body: body,
     );
   }
 }

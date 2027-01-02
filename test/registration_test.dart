@@ -105,19 +105,21 @@ void main() {
 
       // Step 3: Community details.
       expect(find.text('Step 3 of 3'), findsOneWidget);
-      await tester.tap(find.byType(DropdownButtonFormField<String>).at(0));
+      await tester.tap(find.text('Select your centre'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('GGD VOICE').last);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byType(DropdownButtonFormField<String>).at(1));
+      await tester.tap(find.byType(DropdownButtonFormField<String>).first);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Nakula').last);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byType(DropdownButtonFormField<String>).at(2));
+      final counsellorTrigger = find.text('Select a counsellor');
+      await tester.ensureVisible(counsellorTrigger);
+      await tester.tap(counsellorTrigger);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Sanket Pr (Narhe Youth Center)').last);
+      await tester.tap(find.text('Sanket Pr').last);
       await tester.pumpAndSettle();
 
       final submitBtn = find.text('Submit Registration');

@@ -15,6 +15,7 @@ import '../../../shared/widgets/widgets.dart';
 import '../../centres/presentation/centre_detail_sheet.dart';
 import 'preacher_onboarding_sheet.dart';
 import 'registration_controller.dart';
+import 'widgets/searchable_picker_field.dart';
 
 /// Multi-step Devotee Registration (and Rejected Resubmission) screen.
 ///
@@ -672,26 +673,45 @@ class _CommunityDetailsStep extends StatelessWidget {
       );
     }
 
+    // Devotee signup: only show centres that have at least one active approved
+    // preacher (so someone can review and approve the registration).
+    final preacherCountsByCentre = <String, int>{};
+    for (final c in options.counsellors) {
+      preacherCountsByCentre[c.centreId] =
+          (preacherCountsByCentre[c.centreId] ?? 0) + 1;
+    }
+    final eligibleCentres = options.centres
+        .where((c) => (preacherCountsByCentre[c.id] ?? 0) > 0)
+        .toList();
+    final displayedCentres =
+        eligibleCentres.isNotEmpty ? eligibleCentres : options.centres;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _LabeledDropdown<String>(
+        SearchablePickerField(
           label: 'VOICE Centre',
+          sheetTitle: 'Select VOICE Centre',
           isRequired: true,
           value: state.centreId,
           hint: 'Select your centre',
+          searchHint: 'Search centre name...',
+          footerNote:
+              'Only centres with at least one active approved preacher are listed.',
+          emptyMessage: 'No active centres match your search.',
           errorText: state.fieldErrors['centreId'],
+          enabled: !state.isSubmitting,
           items: [
-            for (final centre in options.centres)
-              DropdownMenuItem<String>(
+            for (final centre in displayedCentres)
+              SearchablePickerItem(
                 value: centre.id,
-                child: Text(
-                  centre.name,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                title: centre.name,
+                trailing: (preacherCountsByCentre[centre.id] ?? 0) > 0
+                    ? '${preacherCountsByCentre[centre.id]} preacher${preacherCountsByCentre[centre.id] == 1 ? '' : 's'}'
+                    : null,
               ),
           ],
-          onChanged: state.isSubmitting ? null : onCentreChanged,
+          onChanged: onCentreChanged,
         ),
         if (state.centreId != null && state.centreId!.isNotEmpty)
           Align(
@@ -728,24 +748,29 @@ class _CommunityDetailsStep extends StatelessWidget {
           onChanged: state.isSubmitting ? null : onGroupChanged,
         ),
         const SizedBox(height: AppSpacing.md),
-        _LabeledDropdown<String>(
+        SearchablePickerField(
           label: 'Counsellor',
+          sheetTitle: 'Select Counsellor',
           isRequired: true,
           value: state.counsellorId,
           hint: 'Select a counsellor',
+          searchHint: 'Search counsellor or centre...',
           helperText: 'You may choose a preacher from any VOICE centre.',
+          footerNote:
+              'Approved preachers from any centre can be chosen as your counsellor.',
+          emptyMessage: 'No counsellors match your search.',
           errorText: state.fieldErrors['counsellorId'],
+          enabled: !state.isSubmitting,
           items: [
             for (final c in options.counsellors)
-              DropdownMenuItem<String>(
+              SearchablePickerItem(
                 value: c.id,
-                child: Text(
-                  '${c.name} (${c.centreName})',
-                  overflow: TextOverflow.ellipsis,
-                ),
+                title: c.name,
+                subtitle: c.centreName,
+                searchKeywords: c.centreName,
               ),
           ],
-          onChanged: state.isSubmitting ? null : onCounsellorChanged,
+          onChanged: onCounsellorChanged,
         ),
         const SizedBox(height: AppSpacing.md),
         _LabeledDropdown<ResidenceStatus>(

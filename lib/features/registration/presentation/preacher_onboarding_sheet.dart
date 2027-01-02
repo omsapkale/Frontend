@@ -14,6 +14,7 @@ import '../../auth/data/auth_repository.dart';
 import '../../auth/domain/auth_models.dart';
 import '../data/registration_dtos.dart';
 import '../data/registration_repository.dart';
+import 'widgets/searchable_picker_field.dart';
 import '../domain/registration_models.dart';
 
 /// Opens the OTP-verified Preacher self-registration sheet backed by
@@ -344,17 +345,19 @@ class _PreacherOnboardingSheetState
                         if (_loadingOptions)
                           const LinearProgressIndicator()
                         else if (_centres.isNotEmpty)
-                          DropdownButtonFormField<String>(
-                            initialValue: _selectedCentreId,
-                            isExpanded: true,
-                            decoration: const InputDecoration(
-                              labelText: 'VOICE Centre *',
-                            ),
+                          SearchablePickerField(
+                            label: 'VOICE Centre',
+                            sheetTitle: 'Select VOICE Centre',
+                            isRequired: true,
+                            value: _selectedCentreId,
+                            hint: 'Select your centre',
+                            searchHint: 'Search centre name...',
+                            emptyMessage: 'No centres match your search.',
                             items: [
                               for (final c in _centres)
-                                DropdownMenuItem(
+                                SearchablePickerItem(
                                   value: c.id,
-                                  child: Text(c.name),
+                                  title: c.name,
                                 ),
                             ],
                             onChanged: (v) =>

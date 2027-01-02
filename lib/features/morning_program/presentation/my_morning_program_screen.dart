@@ -17,6 +17,7 @@ class MyMorningProgramScreen extends ConsumerStatefulWidget {
     super.key,
     this.embedded = false,
     this.topSwitcher,
+    this.readOnlyNote,
   });
 
   /// True when embedded inside [SadhanaHomeHubScreen] (hides back arrow & Scaffold).
@@ -24,6 +25,10 @@ class MyMorningProgramScreen extends ConsumerStatefulWidget {
 
   /// Optional pill switcher placed directly below the hero banner.
   final Widget? topSwitcher;
+
+  /// Optional informational banner shown above the calendar (e.g. for
+  /// non-residents viewing past attendance history).
+  final String? readOnlyNote;
 
   @override
   ConsumerState<MyMorningProgramScreen> createState() =>
@@ -224,6 +229,49 @@ class _MyMorningProgramScreenState
                   if (widget.topSwitcher != null) ...[
                     const SizedBox(height: AppSpacing.xs),
                     widget.topSwitcher!,
+                  ],
+                  if (widget.readOnlyNote != null) ...[
+                    const SizedBox(height: AppSpacing.xs),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                      ),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.sm + 4,
+                          vertical: AppSpacing.sm,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colorScheme.surfaceContainerHighest
+                              .withValues(alpha: 0.65),
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: colorScheme.outlineVariant
+                                .withValues(alpha: 0.55),
+                          ),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              Icons.info_outline_rounded,
+                              size: 16,
+                              color: colorScheme.primary,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                widget.readOnlyNote!,
+                                style: context.textTheme.bodySmall?.copyWith(
+                                  color: colorScheme.onSurfaceVariant,
+                                  height: 1.35,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ],
                   const SizedBox(height: AppSpacing.sm),
                   Padding(

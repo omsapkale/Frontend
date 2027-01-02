@@ -78,12 +78,21 @@ class MockMorningProgramRepository implements MorningProgramRepository {
         active: true,
       ),
       const MpActivity(
+        id: 'act-sa',
+        centreId: _centreId,
+        code: 'SHIKSHA_ASHTAKAM',
+        name: 'Shiksha Ashtakam',
+        sadhanaCrossCheckCode: 'SHIKSHASHTAKAM_REPORTING',
+        displayOrder: 4,
+        active: true,
+      ),
+      const MpActivity(
         id: 'act-class',
         centreId: _centreId,
         code: 'MORNING_CLASS',
         name: 'Morning Class',
         sadhanaCrossCheckCode: 'MORNING_CLASS',
-        displayOrder: 4,
+        displayOrder: 5,
         active: true,
       ),
     ];

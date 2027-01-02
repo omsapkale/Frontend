@@ -12,6 +12,7 @@ List<MpActivityEntry> _entries(List<MpAttendanceStatus> statuses) {
     ('MANGAL_ARTI', 'Mangal Arati'),
     ('NARASIMHA_ARTI', 'Narasimha Arati'),
     ('TULSI_ARTI', 'Tulsi Arati'),
+    ('SHIKSHA_ASHTAKAM', 'Shiksha Ashtakam'),
     ('MORNING_CLASS', 'Morning Class'),
   ];
   return List.generate(
@@ -247,6 +248,11 @@ void main() {
           MpBulkEntryInput(
             devoteeId: 'dev-2',
             activityId: 'act-tulsi',
+            status: MpAttendanceStatus.present,
+          ),
+          MpBulkEntryInput(
+            devoteeId: 'dev-2',
+            activityId: 'act-sa',
             status: MpAttendanceStatus.present,
           ),
           MpBulkEntryInput(

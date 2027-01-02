@@ -1240,6 +1240,10 @@ class _ActivityStatusChip extends StatelessWidget {
     if (code == 'MANGAL_ARTI') return 'MA';
     if (code == 'NARASIMHA_ARTI') return 'NA';
     if (code == 'TULSI_ARTI') return 'TA';
+    if (code == 'SHIKSHA_ASHTAKAM' ||
+        e.activityName.toLowerCase().contains('shiksha')) {
+      return 'SA';
+    }
     final rawFirst = e.activityName.split(' ').first;
     return rawFirst.length > 6 ? '${rawFirst.substring(0, 5)}.' : rawFirst;
   }
@@ -1278,7 +1282,7 @@ class _ActivityStatusChip extends StatelessWidget {
       onTap: enabled ? onTap : null,
       borderRadius: BorderRadius.circular(10),
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 2),
         decoration: BoxDecoration(
           color: bg,
           borderRadius: BorderRadius.circular(10),
@@ -1452,7 +1456,7 @@ class _EntryStatusPickerSheetState extends State<_EntryStatusPickerSheet> {
                         applyToAll: true,
                       ),
                     ),
-                    child: const Text('Apply to All 4'),
+                    child: const Text('Apply to All'),
                   ),
                 ),
                 const SizedBox(width: AppSpacing.sm),

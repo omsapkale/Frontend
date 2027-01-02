@@ -225,6 +225,18 @@ class MpNotificationEngine {
         )
         .activityName;
 
+    final count = entries.length;
+    final countWord = switch (count) {
+      1 => 'One',
+      2 => 'Two',
+      3 => 'Three',
+      4 => 'Four',
+      5 => 'Five',
+      6 => 'Six',
+      _ => '$count',
+    };
+    final countLower = countWord.toLowerCase();
+
     return switch (category) {
       MpNotificationCategory.fullAttendance => [
           'Hari Bol $firstName! 🌸\n\n'
@@ -232,7 +244,7 @@ class MpNotificationEngine {
               '$summaryLines\n\n'
               'Keep nurturing this beautiful habit of beginning your day with Krishna.',
           'Jaya Śrīla Prabhupāda! 🙏\n\n'
-              'Four beautiful opportunities to associate with Krishna, and you made the most of them today!\n\n'
+              '$countWord beautiful opportunities to associate with Krishna, and you made the most of them today!\n\n'
               '\'Always think of Me, become My devotee, worship Me and offer your homage unto Me.\'\n'
               '— Bhagavad-gita 18.65\n\n'
               'Keep progressing in Krishna consciousness!',
@@ -242,7 +254,7 @@ class MpNotificationEngine {
               'Keep going, one morning at a time!',
           'Radhe Radhe $firstName! 💛\n\n'
               'Krishna conscious mornings create beautiful spiritual habits.\n\n'
-              'So happy to see you complete all four activities today!\n\n'
+              'So happy to see you complete all $countLower activities today!\n\n'
               'May you continue progressing in bhakti.',
         ],
       MpNotificationCategory.oneAbsent => [
@@ -295,7 +307,7 @@ class MpNotificationEngine {
       MpNotificationCategory.allLate => [
           'Hari Bol $firstName! 🌸\n\n'
               'We\'re happy you participated in today\'s complete Morning Program!\n\n'
-              'You attended all four activities, although a little later than scheduled.\n\n'
+              'You attended all $countLower activities, although a little later than scheduled.\n\n'
               'Let\'s gradually work towards being on time so you can make the most of every opportunity for hearing and chanting.\n\n'
               'Keep going!',
         ],

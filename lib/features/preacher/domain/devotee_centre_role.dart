@@ -15,7 +15,7 @@ enum DevoteeCentreRole {
   im(
     code: 'IM',
     shortLabel: 'IM',
-    label: 'IM (In-charge Manager)',
+    label: 'IM (Internal Manager)',
     description: 'Manages Seva roster, shortages, and completion verification.',
     isLive: true,
   ),

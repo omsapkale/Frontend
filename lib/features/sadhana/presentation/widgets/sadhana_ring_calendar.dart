@@ -31,6 +31,15 @@ class SadhanaRingCalendar extends StatefulWidget {
 class _SadhanaRingCalendarState extends State<SadhanaRingCalendar> {
   late DateTime _visibleMonth;
   DateTime? _selectedDate;
+  int _swipeDirection = 1; // 1 = next month, -1 = previous month
+
+  void _shiftMonth(int delta) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _swipeDirection = delta >= 0 ? 1 : -1;
+      _visibleMonth = DateTime(_visibleMonth.year, _visibleMonth.month + delta, 1);
+    });
+  }
 
   @override
   void initState() {
@@ -138,8 +147,6 @@ class _SadhanaRingCalendarState extends State<SadhanaRingCalendar> {
 
     final prevMonth = DateTime(_visibleMonth.year, _visibleMonth.month - 1, 1);
     final nextMonth = DateTime(_visibleMonth.year, _visibleMonth.month + 1, 1);
-    final canGoNext = !DateTime(nextMonth.year, nextMonth.month, 1)
-        .isAfter(DateTime(today.year, today.month, 1));
 
     return AppBentoCard(
       radius: AppRadius.cardLg,
@@ -197,50 +204,40 @@ class _SadhanaRingCalendarState extends State<SadhanaRingCalendar> {
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
-          // Month switcher row
+          // Month switcher row (supports past & future months)
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               TextButton(
-                onPressed: () {
-                  HapticFeedback.selectionClick();
-                  setState(() {
-                    _visibleMonth = prevMonth;
-                  });
-                },
+                onPressed: () => _shiftMonth(-1),
                 child: Text(
-                  _shortMonth(prevMonth),
+                  '‹ ${_shortMonth(prevMonth)}',
                   style: textTheme.labelMedium?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
                 ),
               ),
               Expanded(
-                child: Text(
-                  _monthLabel(_visibleMonth),
-                  style: textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 220),
+                  child: Text(
+                    _monthLabel(_visibleMonth),
+                    key: ValueKey('label-${_visibleMonth.year}-${_visibleMonth.month}'),
+                    style: textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
               TextButton(
-                onPressed: canGoNext
-                    ? () {
-                        HapticFeedback.selectionClick();
-                        setState(() {
-                          _visibleMonth = nextMonth;
-                        });
-                      }
-                    : null,
+                onPressed: () => _shiftMonth(1),
                 child: Text(
-                  _shortMonth(nextMonth),
+                  '${_shortMonth(nextMonth)} ›',
                   style: textTheme.labelMedium?.copyWith(
-                    color: canGoNext
-                        ? colorScheme.onSurfaceVariant
-                        : colorScheme.outline.withValues(alpha: 0.4),
+                    color: colorScheme.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -263,18 +260,46 @@ class _SadhanaRingCalendarState extends State<SadhanaRingCalendar> {
                 .toList(),
           ),
           const SizedBox(height: AppSpacing.xs),
-          // Calendar grid with circular progress rings
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 7,
-              mainAxisSpacing: 8,
-              crossAxisSpacing: 4,
-              childAspectRatio: 1,
-            ),
-            itemCount: firstWeekdayOffset + daysInMonth,
-            itemBuilder: (context, index) {
+          // Calendar grid with smooth left/right month swipe transition
+          GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onHorizontalDragEnd: (details) {
+              final v = details.primaryVelocity ?? 0;
+              if (v < -250) {
+                _shiftMonth(1);
+              } else if (v > 250) {
+                _shiftMonth(-1);
+              }
+            },
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 260),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              transitionBuilder: (child, animation) {
+                final begin = Offset(0.16 * _swipeDirection, 0);
+                return FadeTransition(
+                  opacity: animation,
+                  child: SlideTransition(
+                    position: Tween<Offset>(
+                      begin: begin,
+                      end: Offset.zero,
+                    ).animate(animation),
+                    child: child,
+                  ),
+                );
+              },
+              child: GridView.builder(
+                key: ValueKey('grid-${_visibleMonth.year}-${_visibleMonth.month}'),
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 7,
+                  mainAxisSpacing: 8,
+                  crossAxisSpacing: 4,
+                  childAspectRatio: 1,
+                ),
+                itemCount: firstWeekdayOffset + daysInMonth,
+                itemBuilder: (context, index) {
               if (index < firstWeekdayOffset) return const SizedBox.shrink();
               final dayNum = index - firstWeekdayOffset + 1;
               final date = DateTime(_visibleMonth.year, _visibleMonth.month, dayNum);
@@ -348,6 +373,8 @@ class _SadhanaRingCalendarState extends State<SadhanaRingCalendar> {
               );
             },
           ),
+            ),
+          ),
           const SizedBox(height: AppSpacing.sm),
           Wrap(
             alignment: WrapAlignment.center,
@@ -362,7 +389,7 @@ class _SadhanaRingCalendarState extends State<SadhanaRingCalendar> {
           ),
           const SizedBox(height: AppSpacing.xxs),
           Text(
-            'Arc length = daily Sadhana % • Tap any date for full daily insight',
+            'Swipe left or right to switch months • Tap any date for daily insight',
             style: textTheme.bodySmall?.copyWith(color: colorScheme.onSurfaceVariant),
             textAlign: TextAlign.center,
           ),

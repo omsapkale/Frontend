@@ -58,7 +58,7 @@ enum MpAttendanceFilter {
 
 /// MP Incharge slot type.
 enum MpAppointmentType {
-  main(apiValue: 'MAIN', label: 'Main MP Incharge'),
+  main(apiValue: 'MAIN', label: 'MP Incharge'),
   backup(apiValue: 'BACKUP', label: 'Backup MP Incharge'),
   temporary(apiValue: 'TEMPORARY', label: 'Temporary Delegate');
 

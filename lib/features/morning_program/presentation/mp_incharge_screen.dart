@@ -40,8 +40,6 @@ class _MpInchargeScreenState extends ConsumerState<MpInchargeScreen> {
 
   final Map<String, MpAttendanceSheet> _sheetCache = {};
   MpInsights? _insights;
-  MpCurrentAppointments? _appointments;
-  List<MpHandover> _handovers = const [];
   String? _error;
   bool _loading = true;
   bool _saving = false;
@@ -104,18 +102,10 @@ class _MpInchargeScreenState extends ConsumerState<MpInchargeScreen> {
     final end = _selectedDate;
     final start = DateTime(end.year, end.month, end.day - 6);
     final insightsRes = await repo.fetchInsights(startDate: start, endDate: end);
-    final apptRes = await repo.fetchCurrentAppointments();
-    final handoverRes = await repo.fetchHandovers();
 
     if (!mounted) return;
     setState(() {
       if (insightsRes is MpSuccess<MpInsights>) _insights = insightsRes.data;
-      if (apptRes is MpSuccess<MpCurrentAppointments>) {
-        _appointments = apptRes.data;
-      }
-      if (handoverRes is MpSuccess<List<MpHandover>>) {
-        _handovers = handoverRes.data;
-      }
       _loading = false;
     });
   }
@@ -290,10 +280,9 @@ class _MpInchargeScreenState extends ConsumerState<MpInchargeScreen> {
                     AppSpacing.xs,
                   ),
                   child: AppSlidingPillTabs<int>(
-                    values: const [0, 1, 2],
+                    values: const [0, 1],
                     selected: _tabIndex,
-                    labelBuilder: (i) =>
-                        const ['Attendance', 'Insights', 'Handover'][i],
+                    labelBuilder: (i) => const ['Attendance', 'Insights'][i],
                     onSelected: (i) => setState(() => _tabIndex = i),
                   ),
                 ),
@@ -321,8 +310,7 @@ class _MpInchargeScreenState extends ConsumerState<MpInchargeScreen> {
                 else
                   switch (_tabIndex) {
                     0 => _buildAttendanceSection(context),
-                    1 => _buildInsightsSection(context),
-                    _ => _buildHandoverSection(context),
+                    _ => _buildInsightsSection(context),
                   },
               ],
             ),
@@ -805,177 +793,8 @@ class _MpInchargeScreenState extends ConsumerState<MpInchargeScreen> {
     );
   }
 
-  Widget _buildHandoverSection(BuildContext context) {
-    final activeHandover = _appointments?.activeHandover;
-    final sheet =
-        _sheetCache[AppDateTimeUtils.formatDateForApi(_selectedDate)];
-    final eligibleTargets = (sheet?.rows ?? const <MpDevoteeDayRow>[])
-        .where((r) => !r.isSelfRow && !r.onBreakSnapshot)
-        .toList(growable: false);
-
-    return Padding(
-      padding: const EdgeInsets.all(AppSpacing.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (activeHandover != null)
-            AppBentoCard(
-              radius: AppRadius.card,
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'Temporary Handover Active',
-                    style: context.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Currently delegated to ${activeHandover.toDevoteeName}.',
-                    style: context.textTheme.bodyMedium?.copyWith(
-                      color: context.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  AppPrimaryButton(
-                    label: 'Take Back Seva',
-                    icon: Icons.undo_rounded,
-                    onPressed: () async {
-                      final res = await ref
-                          .read(morningProgramRepositoryProvider)
-                          .reclaimHandover(activeHandover.id);
-                      if (!mounted) return;
-                      if (res is MpSuccess<MpHandover>) {
-                        _showSnack('MP Incharge seva reclaimed.');
-                        await _loadWeekAndMeta();
-                      } else if (res is MpError<MpHandover>) {
-                        _showSnack(res.failure.message);
-                      }
-                    },
-                  ),
-                ],
-              ),
-            )
-          else
-            AppBentoCard(
-              radius: AppRadius.card,
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    'Temporary Handover',
-                    style: context.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Going on break or travelling? Request any eligible ACTIVE_RESIDENT devotee (with no existing designation) to record Morning Program attendance temporarily.',
-                    style: context.textTheme.bodySmall?.copyWith(
-                      color: context.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  AppPrimaryButton(
-                    label: 'Send Handover Request',
-                    icon: Icons.swap_horiz_rounded,
-                    onPressed: eligibleTargets.isEmpty
-                        ? null
-                        : () async {
-                            final picked =
-                                await showModalBottomSheet<MpDevoteeDayRow>(
-                              context: context,
-                              showDragHandle: true,
-                              builder: (ctx) => SafeArea(
-                                child: ListView(
-                                  shrinkWrap: true,
-                                  children: [
-                                    Padding(
-                                      padding:
-                                          const EdgeInsets.all(AppSpacing.md),
-                                      child: Text(
-                                        'Select Resident Devotee',
-                                        style: ctx.textTheme.titleMedium
-                                            ?.copyWith(
-                                          fontWeight: FontWeight.w700,
-                                        ),
-                                      ),
-                                    ),
-                                    for (final r in eligibleTargets)
-                                      ListTile(
-                                        title: Text(r.devoteeName),
-                                        subtitle: Text(
-                                            '${r.groupName} • ${r.uniqueId}'),
-                                        onTap: () => Navigator.of(ctx).pop(r),
-                                      ),
-                                  ],
-                                ),
-                              ),
-                            );
-                            if (picked == null || !mounted) return;
-                            final res = await ref
-                                .read(morningProgramRepositoryProvider)
-                                .createHandover(toDevoteeId: picked.devoteeId);
-                            if (!mounted) return;
-                            if (res is MpSuccess<MpHandover>) {
-                              _showSnack(
-                                'Handover active with ${picked.devoteeName}.',
-                              );
-                              await _loadWeekAndMeta();
-                            } else if (res is MpError<MpHandover>) {
-                              _showSnack(res.failure.message);
-                            }
-                          },
-                  ),
-                ],
-              ),
-            ),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            'Handover History',
-            style: context.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          if (_handovers.isEmpty)
-            AppBentoCard(
-              radius: AppRadius.card,
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Text(
-                'No handover requests yet.',
-                style: context.textTheme.bodySmall?.copyWith(
-                  color: context.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            )
-          else
-            for (final h in _handovers)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.xs),
-                child: AppBentoCard(
-                  radius: AppRadius.cardSm,
-                  padding: const EdgeInsets.all(AppSpacing.sm),
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text('${h.fromDevoteeName} → ${h.toDevoteeName}'),
-                    subtitle: Text(
-                      'Status: ${h.status.label}'
-                      '${h.note != null ? ' • ${h.note}' : ''}',
-                    ),
-                  ),
-                ),
-              ),
-        ],
-      ),
-    );
-  }
 }
 
-/// Horizontally scrollable sliding capsule matching the app's pill tab style.
 class _SlidingGroupCapsule extends StatelessWidget {
   const _SlidingGroupCapsule({
     required this.groups,

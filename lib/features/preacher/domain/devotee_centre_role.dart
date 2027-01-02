@@ -2,8 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Centre appointment roles a Preacher can assign to a devotee.
 ///
-/// Business rule: a devotee may hold **at most one** active centre designation
-/// at a time. [im] and [morningProgramIncharge] have dedicated live workflows.
+/// Business rule:
+/// - A devotee may hold **at most one** active centre designation at a time.
+/// - `Profile → Account → Role` for EVERY designation (IM, MP Incharge, and any
+///   future designation such as OC / Kitchen Incharge) must open a lightweight
+///   **Role & Appointment** page (appointed date, appointed by, handover,
+///   resign, history) — never the full operational workspace.
+/// - [im] and [morningProgramIncharge] have dedicated live workflows.
 /// [oc] and [kitchenIncharge] are wired for appointment & Profile → Role
 /// display ahead of future role dashboards.
 enum DevoteeCentreRole {

@@ -402,7 +402,7 @@ class _OverviewSection extends ConsumerWidget {
                           }
                           if (assignedRole ==
                               DevoteeCentreRole.morningProgramIncharge) {
-                            context.push(AppRoutes.mpInchargePath);
+                            context.push(AppRoutes.mpRolePath);
                             return;
                           }
                           showModalBottomSheet<void>(

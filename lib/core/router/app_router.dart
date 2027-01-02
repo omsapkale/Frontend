@@ -7,6 +7,7 @@ import '../../features/comeback/presentation/welcome_back_screen.dart';
 import '../../features/im/presentation/im_dashboard_screen.dart';
 import '../../features/leaderboards/presentation/leaderboards_screen.dart';
 import '../../features/morning_program/presentation/mp_incharge_screen.dart';
+import '../../features/morning_program/presentation/mp_role_screen.dart';
 import '../../features/morning_program/presentation/my_morning_program_screen.dart';
 import '../../features/notifications/presentation/notifications_screen.dart';
 import '../../features/notifications/presentation/spiritual_notification_detail_screen.dart';
@@ -315,6 +316,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           context: context,
           state: state,
           child: const MpInchargeScreen(),
+        ),
+      ),
+      GoRoute(
+        name: AppRoutes.mpRoleName,
+        path: AppRoutes.mpRolePath,
+        parentNavigatorKey: _rootNavigatorKey,
+        pageBuilder: (context, state) => _fadePage(
+          context: context,
+          state: state,
+          child: const MpRoleScreen(),
         ),
       ),
       GoRoute(

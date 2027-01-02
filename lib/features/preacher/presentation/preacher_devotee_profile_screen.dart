@@ -55,7 +55,14 @@ class _PreacherDevoteeProfileScreenState
     final item = widget.devotee;
     final state = ref.watch(preacherControllerProvider);
 
-    return Scaffold(
+    return PopScope(
+      canPop: _tabIndex == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _tabIndex != 0) {
+          setState(() => _tabIndex = 0);
+        }
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -108,6 +115,7 @@ class _PreacherDevoteeProfileScreenState
           ),
         ],
       ),
+    ),
     );
   }
 }

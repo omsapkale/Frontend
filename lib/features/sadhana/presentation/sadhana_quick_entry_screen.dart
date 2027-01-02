@@ -128,7 +128,6 @@ class _SadhanaQuickEntryScreenState
     final completedDates =
         week?.entries.map((e) => e.entryDate).toSet() ?? const <DateTime>{};
     final textTheme = context.textTheme;
-    final colorScheme = context.colorScheme;
     final accents = context.accentColors;
 
     return Scaffold(

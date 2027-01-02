@@ -265,7 +265,7 @@ class _MpInchargeScreenState extends ConsumerState<MpInchargeScreen> {
             const SpiritualHeroBackdrop(
               slot: SpiritualArtworkSlot.morningProgramHeader,
               height: 275,
-              alignment: Alignment(0, -0.25),
+              alignment: Alignment(0, 0.08),
               topScrim: true,
             ),
             Column(
@@ -319,7 +319,27 @@ class _MpInchargeScreenState extends ConsumerState<MpInchargeScreen> {
       ),
     );
 
-    if (widget.embedded) return scrollBody;
+    final canPopMp = _tabIndex == 0 &&
+        _filter == MpAttendanceFilter.all &&
+        _selectedGroup == _combinedGroup;
+    final wrappedBody = PopScope(
+      canPop: canPopMp,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        setState(() {
+          if (_tabIndex != 0) {
+            _tabIndex = 0;
+          } else if (_filter != MpAttendanceFilter.all) {
+            _filter = MpAttendanceFilter.all;
+          } else if (_selectedGroup != _combinedGroup) {
+            _selectedGroup = _combinedGroup;
+          }
+        });
+      },
+      child: scrollBody,
+    );
+
+    if (widget.embedded) return wrappedBody;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Morning Program'),
@@ -331,7 +351,7 @@ class _MpInchargeScreenState extends ConsumerState<MpInchargeScreen> {
           ),
         ],
       ),
-      body: scrollBody,
+      body: wrappedBody,
     );
   }
 

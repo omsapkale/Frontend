@@ -80,7 +80,7 @@ class _MyMorningProgramScreenState
             const SpiritualHeroBackdrop(
               slot: SpiritualArtworkSlot.morningProgramHeader,
               height: 255,
-              alignment: Alignment(0, -0.20),
+              alignment: Alignment(0, 0.08),
               topScrim: true,
             ),
             Column(

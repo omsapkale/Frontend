@@ -123,8 +123,15 @@ class _SevaHomeScreenState extends ConsumerState<SevaHomeScreen> {
     final rosterOnlyRole = isPreacher || isIm;
     final activeSection = rosterOnlyRole ? SevaSection.roster : state.section;
 
-    return RefreshIndicator(
-      onRefresh: controller.refresh,
+    return PopScope(
+      canPop: rosterOnlyRole || activeSection == SevaSection.mySevas,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !rosterOnlyRole && activeSection != SevaSection.mySevas) {
+          controller.selectSection(SevaSection.mySevas);
+        }
+      },
+      child: RefreshIndicator(
+        onRefresh: controller.refresh,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.zero,
@@ -312,6 +319,7 @@ class _SevaHomeScreenState extends ConsumerState<SevaHomeScreen> {
           ],
         ),
       ),
+    ),
     );
   }
 }

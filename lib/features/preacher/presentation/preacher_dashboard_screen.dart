@@ -34,8 +34,15 @@ class PreacherDashboardScreen extends ConsumerWidget {
     final state = ref.watch(preacherControllerProvider);
     final controller = ref.read(preacherControllerProvider.notifier);
 
-    return RefreshIndicator(
-      onRefresh: controller.refresh,
+    return PopScope(
+      canPop: state.section == PreacherSection.monitoring,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && state.section != PreacherSection.monitoring) {
+          controller.selectSection(PreacherSection.monitoring);
+        }
+      },
+      child: RefreshIndicator(
+        onRefresh: controller.refresh,
       child: SingleChildScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: EdgeInsets.zero,
@@ -92,6 +99,7 @@ class PreacherDashboardScreen extends ConsumerWidget {
           ],
         ),
       ),
+    ),
     );
   }
 }
@@ -611,7 +619,8 @@ class _MonitoringFilterSheetState extends State<_MonitoringFilterSheet> {
                     ChoiceChip(
                       label: Text('${g.name}'),
                       selected: _groupId == g.id,
-                      onSelected: (_) => setState(() => _groupId = g.id),
+                      onSelected: (_) =>
+                          setState(() => _groupId = g.id as String?),
                     ),
                 ],
               ),

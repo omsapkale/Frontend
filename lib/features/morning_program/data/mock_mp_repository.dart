@@ -250,18 +250,13 @@ class MockMorningProgramRepository implements MorningProgramRepository {
         .where((r) => !r.onBreakSnapshot && !r.hasAnyUnmarked)
         .length;
     final unmarkedCount = allRows.where((r) => r.hasAnyUnmarked).length;
-    final presentCount = allRows
-        .expand((r) => r.entries)
-        .where((e) => e.status == MpAttendanceStatus.present)
-        .length;
-    final lateCount = allRows
-        .expand((r) => r.entries)
-        .where((e) => e.status == MpAttendanceStatus.late)
-        .length;
-    final absentCount = allRows
-        .expand((r) => r.entries)
-        .where((e) => e.status == MpAttendanceStatus.absent)
-        .length;
+    // Count of devotees (matches row filter counts exactly, not activity slots)
+    final presentCount =
+        allRows.where((r) => !r.onBreakSnapshot && r.hasAnyPresent).length;
+    final lateCount =
+        allRows.where((r) => !r.onBreakSnapshot && r.hasAnyLate).length;
+    final absentCount =
+        allRows.where((r) => !r.onBreakSnapshot && r.hasAnyAbsent).length;
 
     final filtered =
         allRows.where((r) => r.matchesFilter(filter)).toList(growable: false);

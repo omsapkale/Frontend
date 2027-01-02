@@ -8,14 +8,11 @@ import '../../../../core/utils/date_time_utils.dart';
 import '../../../../shared/widgets/widgets.dart';
 import '../../domain/mp_models.dart';
 
-/// Shared full-month ring calendar used in both:
-/// - **Preacher → Devotee Profile → MP tab** (with optional silent mismatch
-///   flags shown only to preachers)
-/// - **Profile → My Morning Program** (read-only self-view, never shows flags)
-///
-/// Each date renders a proportional circular ring (`Full`, `Partial`, `Absent`,
-/// `Break`, or empty future/unmarked). Tapping a date smoothly updates the
-/// single insight card right below.
+/// Shared full-month ring calendar with:
+/// - Smooth left/right **month swipe** transition (`AnimatedSwitcher` + slide)
+/// - **Connected streak ribbons** across consecutive 4/4 Present days in each
+///   week row (keeping every date number crisp & visible, never covered by ticks)
+/// - Optional silent preacher-only mismatch dots & per-day notes
 class MpMonthRingCalendar extends StatefulWidget {
   const MpMonthRingCalendar({
     super.key,
@@ -24,9 +21,6 @@ class MpMonthRingCalendar extends StatefulWidget {
   });
 
   final List<MpDayHistoryRecord> days;
-
-  /// Only passed in Preacher view — leaves a tiny gold dot on flagged dates
-  /// and displays the silent note strictly inside that day's detail card.
   final List<MpMismatchFlag> mismatchFlags;
 
   @override
@@ -50,11 +44,12 @@ class _MpMonthRingCalendarState extends State<MpMonthRingCalendar> {
     'December',
   ];
 
-  String _monthYear(DateTime d) => '${_months[d.month - 1]} ${d.year}';
-  String _shortMonth(DateTime d) => _months[d.month - 1].substring(0, 3);
-
   late DateTime _visibleMonth;
   late DateTime _selectedDate;
+  int _swipeDirection = 1; // 1 = next month, -1 = previous month
+
+  String _monthYear(DateTime d) => '${_months[d.month - 1]} ${d.year}';
+  String _shortMonth(DateTime d) => _months[d.month - 1].substring(0, 3);
 
   @override
   void initState() {
@@ -72,8 +67,14 @@ class _MpMonthRingCalendarState extends State<MpMonthRingCalendar> {
 
   void _shiftMonth(int delta) {
     setState(() {
+      _swipeDirection = delta >= 0 ? 1 : -1;
       _visibleMonth = DateTime(_visibleMonth.year, _visibleMonth.month + delta);
     });
+  }
+
+  bool _isFullDay(MpDayHistoryRecord? rec) {
+    if (rec == null || rec.onBreakSnapshot || rec.entries.isEmpty) return false;
+    return rec.entries.every((e) => e.status == MpAttendanceStatus.present);
   }
 
   @override
@@ -86,12 +87,6 @@ class _MpMonthRingCalendarState extends State<MpMonthRingCalendar> {
     for (final f in widget.mismatchFlags) {
       flagsByDate.putIfAbsent(_dateKey(f.date), () => []).add(f);
     }
-
-    final firstOfMonth = DateTime(_visibleMonth.year, _visibleMonth.month, 1);
-    final daysInMonth =
-        DateTime(_visibleMonth.year, _visibleMonth.month + 1, 0).day;
-    final leadingEmpty = firstOfMonth.weekday - DateTime.monday;
-    final totalCells = ((leadingEmpty + daysInMonth) / 7).ceil() * 7;
 
     final selectedKey = _dateKey(_selectedDate);
     final selectedRecord = byDate[selectedKey];
@@ -167,128 +162,242 @@ class _MpMonthRingCalendarState extends State<MpMonthRingCalendar> {
                 ],
               ),
               const SizedBox(height: AppSpacing.sm),
-              GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: totalCells,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 7,
-                  mainAxisSpacing: 8,
-                  crossAxisSpacing: 2,
-                ),
-                itemBuilder: (context, idx) {
-                  final dayNum = idx - leadingEmpty + 1;
-                  if (dayNum < 1 || dayNum > daysInMonth) {
-                    return const SizedBox.shrink();
+
+              // Smooth left/right swipeable month grid with connected streak ribbons
+              GestureDetector(
+                behavior: HitTestBehavior.translucent,
+                onHorizontalDragEnd: (details) {
+                  final v = details.primaryVelocity ?? 0;
+                  if (v < -250) {
+                    _shiftMonth(1);
+                  } else if (v > 250) {
+                    _shiftMonth(-1);
                   }
-                  final date =
-                      DateTime(_visibleMonth.year, _visibleMonth.month, dayNum);
-                  final key = _dateKey(date);
-                  final rec = byDate[key];
-                  final hasFlag = (flagsByDate[key] ?? const []).isNotEmpty;
-                  final isSelected = _sameDay(date, _selectedDate);
-
-                  final (double progress, Color ringColor) =
-                      _ringStyleFor(context, rec);
-
-                  return InkWell(
-                    onTap: () => setState(() => _selectedDate = date),
-                    customBorder: const CircleBorder(),
-                    child: Center(
-                      child: SizedBox(
-                        width: 40,
-                        height: 40,
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            if (isSelected)
-                              Container(
-                                width: 40,
-                                height: 40,
-                                decoration: BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  color: colorScheme.primary
-                                      .withValues(alpha: 0.16),
-                                ),
-                              ),
-                            CustomPaint(
-                              size: const Size(38, 38),
-                              painter: _DayRingPainter(
-                                progress: progress,
-                                trackColor:
-                                    colorScheme.surfaceContainerHighest,
-                                ringColor: ringColor,
-                                strokeWidth: isSelected ? 3.0 : 2.4,
-                              ),
-                            ),
-                            Text(
-                              '$dayNum',
-                              style: context.textTheme.labelMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: isSelected
-                                    ? colorScheme.primary
-                                    : (rec == null
-                                        ? colorScheme.onSurfaceVariant
-                                        : colorScheme.onSurface),
-                              ),
-                            ),
-                            if (hasFlag)
-                              Positioned(
-                                top: 1,
-                                right: 2,
-                                child: Container(
-                                  width: 8,
-                                  height: 8,
-                                  decoration: BoxDecoration(
-                                    color: colorScheme.primary,
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: colorScheme.surface,
-                                      width: 1,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  );
                 },
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 240),
+                  switchInCurve: Curves.easeOutCubic,
+                  switchOutCurve: Curves.easeInCubic,
+                  transitionBuilder: (child, animation) {
+                    final begin = Offset(0.14 * _swipeDirection, 0);
+                    return FadeTransition(
+                      opacity: animation,
+                      child: SlideTransition(
+                        position: Tween<Offset>(
+                          begin: begin,
+                          end: Offset.zero,
+                        ).animate(animation),
+                        child: child,
+                      ),
+                    );
+                  },
+                  child: KeyedSubtree(
+                    key: ValueKey('${_visibleMonth.year}-${_visibleMonth.month}'),
+                    child: _buildMonthRows(
+                      context,
+                      byDate,
+                      flagsByDate,
+                    ),
+                  ),
+                ),
               ),
+
               const SizedBox(height: AppSpacing.sm),
               Wrap(
                 alignment: WrapAlignment.center,
                 spacing: 12,
                 runSpacing: 4,
                 children: [
-                  _LegendDot(
-                    color: context.semanticColors.success,
-                    label: 'Full',
-                  ),
+                  _LegendStreakBar(color: context.semanticColors.success),
                   const _LegendDot(color: Colors.amber, label: 'Partial'),
                   _LegendDot(color: colorScheme.error, label: 'Absent'),
-                  _LegendDot(
-                    color: colorScheme.outline,
-                    label: 'Break',
-                  ),
+                  _LegendDot(color: colorScheme.outline, label: 'Break'),
                   if (widget.mismatchFlags.isNotEmpty)
-                    _LegendDot(
-                      color: colorScheme.primary,
-                      label: 'Flag',
-                    ),
+                    _LegendDot(color: colorScheme.primary, label: 'Flag'),
                 ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Swipe left or right to switch months',
+                textAlign: TextAlign.center,
+                style: context.textTheme.labelSmall?.copyWith(
+                  fontSize: 10,
+                  color: colorScheme.onSurfaceVariant,
+                ),
               ),
             ],
           ),
         ),
         const SizedBox(height: AppSpacing.sm),
-        // Single Selected Day Insight Card
         _SelectedDayCard(
           date: _selectedDate,
           record: selectedRecord,
           flags: selectedFlags,
         ),
+      ],
+    );
+  }
+
+  Widget _buildMonthRows(
+    BuildContext context,
+    Map<String, MpDayHistoryRecord> byDate,
+    Map<String, List<MpMismatchFlag>> flagsByDate,
+  ) {
+    final colorScheme = context.colorScheme;
+    final success = context.semanticColors.success;
+    final firstOfMonth = DateTime(_visibleMonth.year, _visibleMonth.month, 1);
+    final daysInMonth =
+        DateTime(_visibleMonth.year, _visibleMonth.month + 1, 0).day;
+    final leadingEmpty = firstOfMonth.weekday - DateTime.monday;
+    final weekCount = ((leadingEmpty + daysInMonth) / 7).ceil();
+
+    return Column(
+      children: [
+        for (int w = 0; w < weekCount; w++) ...[
+          if (w > 0) const SizedBox(height: 6),
+          Row(
+            children: [
+              for (int col = 0; col < 7; col++)
+                Expanded(
+                  child: () {
+                    final dayNum = w * 7 + col - leadingEmpty + 1;
+                    if (dayNum < 1 || dayNum > daysInMonth) {
+                      return const SizedBox(height: 40);
+                    }
+                    final date = DateTime(
+                      _visibleMonth.year,
+                      _visibleMonth.month,
+                      dayNum,
+                    );
+                    final key = _dateKey(date);
+                    final rec = byDate[key];
+                    final isFull = _isFullDay(rec);
+                    final hasFlag =
+                        (flagsByDate[key] ?? const []).isNotEmpty;
+                    final isSelected = _sameDay(date, _selectedDate);
+
+                    // Check adjacent days in same row for connected streak ribbon
+                    final prevDayNum = dayNum - 1;
+                    final nextDayNum = dayNum + 1;
+                    final prevFull = col > 0 &&
+                        prevDayNum >= 1 &&
+                        _isFullDay(
+                          byDate[_dateKey(DateTime(
+                            _visibleMonth.year,
+                            _visibleMonth.month,
+                            prevDayNum,
+                          ))],
+                        );
+                    final nextFull = col < 6 &&
+                        nextDayNum <= daysInMonth &&
+                        _isFullDay(
+                          byDate[_dateKey(DateTime(
+                            _visibleMonth.year,
+                            _visibleMonth.month,
+                            nextDayNum,
+                          ))],
+                        );
+
+                    final showRibbon = isFull && (prevFull || nextFull);
+                    final (double progress, Color ringColor) =
+                        _ringStyleFor(context, rec);
+
+                    return InkWell(
+                      onTap: () => setState(() => _selectedDate = date),
+                      borderRadius: BorderRadius.circular(20),
+                      child: Container(
+                        height: 40,
+                        alignment: Alignment.center,
+                        decoration: showRibbon
+                            ? BoxDecoration(
+                                color: success.withValues(alpha: 0.16),
+                                borderRadius: BorderRadius.horizontal(
+                                  left: prevFull
+                                      ? Radius.zero
+                                      : const Radius.circular(20),
+                                  right: nextFull
+                                      ? Radius.zero
+                                      : const Radius.circular(20),
+                                ),
+                              )
+                            : null,
+                        child: SizedBox(
+                          width: 36,
+                          height: 36,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              if (isSelected)
+                                Container(
+                                  width: 36,
+                                  height: 36,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: colorScheme.primary
+                                        .withValues(alpha: 0.20),
+                                  ),
+                                )
+                              else if (isFull)
+                                Container(
+                                  width: 34,
+                                  height: 34,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: success.withValues(alpha: 0.14),
+                                  ),
+                                ),
+                              CustomPaint(
+                                size: const Size(36, 36),
+                                painter: _DayRingPainter(
+                                  progress: progress,
+                                  trackColor: rec == null
+                                      ? colorScheme.surfaceContainerHighest
+                                      : Colors.transparent,
+                                  ringColor: isSelected
+                                      ? colorScheme.primary
+                                      : ringColor,
+                                  strokeWidth: isSelected ? 2.8 : 2.1,
+                                ),
+                              ),
+                              // Date number ALWAYS crisp and visible (no ticks covering it)
+                              Text(
+                                '$dayNum',
+                                style: context.textTheme.labelMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: isSelected
+                                      ? colorScheme.primary
+                                      : (rec == null
+                                          ? colorScheme.onSurfaceVariant
+                                          : colorScheme.onSurface),
+                                ),
+                              ),
+                              if (hasFlag)
+                                Positioned(
+                                  top: 0,
+                                  right: 1,
+                                  child: Container(
+                                    width: 8,
+                                    height: 8,
+                                    decoration: BoxDecoration(
+                                      color: colorScheme.primary,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: colorScheme.surface,
+                                        width: 1,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  }(),
+                ),
+            ],
+          ),
+        ],
       ],
     );
   }
@@ -313,7 +422,6 @@ class _MpMonthRingCalendarState extends State<MpMonthRingCalendar> {
 
     final pct = ((present + late * 0.5) / total).clamp(0.0, 1.0);
     if (present == total) return (1.0, context.semanticColors.success);
-    if (absent > 0 && present < total - 1) return (pct, colorScheme.error);
     if (absent > 0) return (pct, colorScheme.error);
     return (pct, Colors.amber);
   }
@@ -337,11 +445,13 @@ class _DayRingPainter extends CustomPainter {
     final center = Offset(size.width / 2, size.height / 2);
     final radius = (size.width - strokeWidth) / 2;
 
-    final trackPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth
-      ..color = trackColor;
-    canvas.drawCircle(center, radius, trackPaint);
+    if (trackColor.a > 0) {
+      final trackPaint = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = strokeWidth
+        ..color = trackColor;
+      canvas.drawCircle(center, radius, trackPaint);
+    }
 
     if (progress <= 0) return;
     final ringPaint = Paint()
@@ -366,6 +476,35 @@ class _DayRingPainter extends CustomPainter {
       old.ringColor != ringColor ||
       old.trackColor != trackColor ||
       old.strokeWidth != strokeWidth;
+}
+
+class _LegendStreakBar extends StatelessWidget {
+  const _LegendStreakBar({required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 14,
+            height: 6,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.45),
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+          const SizedBox(width: 4),
+          Text(
+            'Streak',
+            style: context.textTheme.labelSmall?.copyWith(
+              fontSize: 10,
+              color: context.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      );
 }
 
 class _LegendDot extends StatelessWidget {
@@ -455,7 +594,7 @@ class _SelectedDayCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Devotee was on break on this date.',
+                    'On break on this date.',
                     style: context.textTheme.bodySmall?.copyWith(
                       color: colorScheme.onSurfaceVariant,
                     ),

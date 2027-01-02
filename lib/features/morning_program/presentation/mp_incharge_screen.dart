@@ -878,7 +878,7 @@ class _SummaryBar extends StatelessWidget {
     final fifthFilter = summary.unmarkedCount > 0
         ? (
             filter: MpAttendanceFilter.unmarked,
-            label: 'Unmarked',
+            label: 'Pending',
             count: summary.unmarkedCount,
             dot: colorScheme.outline,
           )
@@ -1217,9 +1217,9 @@ class _ActivityStatusChip extends StatelessWidget {
     if (code == 'MORNING_CLASS' || e.activityName.toLowerCase().contains('class')) {
       return 'Class';
     }
-    if (code == 'MANGAL_ARTI') return 'Mangal';
-    if (code == 'NARASIMHA_ARTI') return 'Naras.';
-    if (code == 'TULSI_ARTI') return 'Tulsi';
+    if (code == 'MANGAL_ARTI') return 'MA';
+    if (code == 'NARASIMHA_ARTI') return 'NA';
+    if (code == 'TULSI_ARTI') return 'TA';
     final rawFirst = e.activityName.split(' ').first;
     return rawFirst.length > 6 ? '${rawFirst.substring(0, 5)}.' : rawFirst;
   }

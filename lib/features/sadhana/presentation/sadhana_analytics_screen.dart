@@ -704,8 +704,18 @@ class _SadhanaAnalyticsScreenState
       ),
     );
 
+    final wrappedBody = PopScope(
+      canPop: _selectedSliceId == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _selectedSliceId != null) {
+          setState(() => _selectedSliceId = null);
+        }
+      },
+      child: body,
+    );
+
     if (widget.embedded) {
-      return body;
+      return wrappedBody;
     }
 
     return Scaffold(
@@ -725,7 +735,7 @@ class _SadhanaAnalyticsScreenState
           ),
         ],
       ),
-      body: body,
+      body: wrappedBody,
     );
   }
 }

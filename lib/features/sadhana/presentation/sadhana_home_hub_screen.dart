@@ -39,36 +39,44 @@ class _SadhanaHomeHubScreenState extends State<SadhanaHomeHubScreen> {
   @override
   Widget build(BuildContext context) {
     final switcher = _buildSwitcher();
-    return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 280),
-      switchInCurve: Curves.easeOutCubic,
-      switchOutCurve: Curves.easeInCubic,
-      transitionBuilder: (child, animation) {
-        final key = child.key;
-        final isMp = key == const ValueKey('home-mp');
-        final offset = Offset(isMp ? 0.08 : -0.08, 0);
-        return FadeTransition(
-          opacity: animation,
-          child: SlideTransition(
-            position: Tween<Offset>(
-              begin: offset,
-              end: Offset.zero,
-            ).animate(animation),
-            child: child,
-          ),
-        );
+    return PopScope(
+      canPop: _selected == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _selected != 0) {
+          setState(() => _selected = 0);
+        }
       },
-      child: _selected == 0
-          ? SadhanaAnalyticsScreen(
-              key: const ValueKey('home-sadhana'),
-              embedded: true,
-              topSwitcher: switcher,
-            )
-          : MyMorningProgramScreen(
-              key: const ValueKey('home-mp'),
-              embedded: true,
-              topSwitcher: switcher,
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 280),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeInCubic,
+        transitionBuilder: (child, animation) {
+          final key = child.key;
+          final isMp = key == const ValueKey('home-mp');
+          final offset = Offset(isMp ? 0.08 : -0.08, 0);
+          return FadeTransition(
+            opacity: animation,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: offset,
+                end: Offset.zero,
+              ).animate(animation),
+              child: child,
             ),
+          );
+        },
+        child: _selected == 0
+            ? SadhanaAnalyticsScreen(
+                key: const ValueKey('home-sadhana'),
+                embedded: true,
+                topSwitcher: switcher,
+              )
+            : MyMorningProgramScreen(
+                key: const ValueKey('home-mp'),
+                embedded: true,
+                topSwitcher: switcher,
+              ),
+      ),
     );
   }
 }
